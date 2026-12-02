@@ -99,12 +99,17 @@ namespace mxslc
             return defaults;
         }
 
+        DebugInfo get_debug_info(const mx::ElementPtr& element)
+        {
+            return DebugInfo{fs::path{element->getSourceUri()}};
+        }
+
         Parameter to_parameter(const mx::InputPtr& input, const size_t index)
         {
             const TypePtr type = Type::of(input);
             const string& name = input->getName();
             ExprPtr expr = create_expression<NullExpression>();
-            return Parameter{AttributeList{}, ModifierList{}, type, name, std::move(expr), index};
+            return Parameter{AttributeList{}, ModifierList{}, type, name, std::move(expr), index, get_debug_info(input)};
         }
 
         ParameterList get_parameters(const mx::NodeDefPtr& nd)
@@ -141,7 +146,7 @@ namespace mxslc
             const string template_type_name = string_utils::get_postfix(nd->getName(), '_');
             TypePtr template_type = scope.has_type(template_type_name) ? scope.get_type(template_type_name) : nullptr;
             ParameterList params = get_parameters(nd);
-            FuncPtr func = create_function(std::move(mods), std::move(type), name, std::move(template_type), std::move(params), nd);
+            FuncPtr func = create_function(std::move(mods), std::move(type), name, std::move(template_type), std::move(params), nd, get_debug_info(nd));
             func->init();
             return func;
         }
@@ -157,7 +162,7 @@ namespace mxslc
 
         for (const mx::TypeDefPtr& td : doc->getTypeDefs())
         {
-            TypePtr type = create_type(td->getName());
+            TypePtr type = create_type(td->getName(), get_debug_info(td));
             scope.add_type(std::move(type));
         }
 

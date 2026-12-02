@@ -9,6 +9,7 @@
 #include "TokenType.h"
 #include "utils/container_utils.h"
 #include "errors/CompileError.h"
+#include "Token.h"
 
 namespace mxslc::runtime
 {

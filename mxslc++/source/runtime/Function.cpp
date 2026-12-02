@@ -42,12 +42,14 @@ namespace mxslc::runtime
         string name,
         TypePtr template_type,
         ParameterList params,
-        mx::NodeDefPtr node_def
+        mx::NodeDefPtr node_def,
+        DebugInfo debug_info
     ) : mods_{std::move(mods)},
         return_type_{std::move(return_type)},
         name_{std::move(name)},
         template_type_{std::move(template_type)},
-        params_{std::move(params)}
+        params_{std::move(params)},
+        debug_info_{std::move(debug_info)}
     {
         set_node_def(std::move(node_def));
     }
@@ -58,14 +60,16 @@ namespace mxslc::runtime
         string name,
         TypePtr template_type,
         optional<ParameterList> params,
-        StmtPtr body
+        StmtPtr body,
+        DebugInfo debug_info
     ) : mods_{std::move(mods)},
         return_type_{std::move(return_type)},
         name_{std::move(name)},
         template_type_{std::move(template_type)},
         params_{std::move(params).value_or(ParameterList{})},
         body_{std::move(body)},
-        is_parameterless_{not params.has_value()}
+        is_parameterless_{not params.has_value()},
+        debug_info_{std::move(debug_info)}
     {
         // set default function behaviour if none are specified in functions modifier list
         const ModifierList behaviour_mods = mods_.only(TokenType::Nodedef, TokenType::Nodegraph, TokenType::Inline, TokenType::Comptime);
@@ -207,6 +211,14 @@ namespace mxslc::runtime
             var = scope().get_variable(var->name());
     }
 
+    void Function::set_class_type(weak_ptr<Type> type)
+    {
+        class_type_ = std::move(type);
+
+        // invalid signature hash
+        signature_hash_ = std::nullopt;
+    }
+
     string Function::header() const
     {
         string mods_string = mods_.to_string();
@@ -228,6 +240,34 @@ namespace mxslc::runtime
             result += ')';
         }
         return result;
+    }
+
+    string Function::signature() const
+    {
+        string result;
+        result += return_type_->to_string() + ' ';
+        if (has_class_type())
+            result += class_type()->to_string() + '.';
+        result += name_;
+        result += '(';
+
+        for (const Parameter& param : params_)
+        {
+            result += param.type()->to_string();
+
+            if (param.index()+1 < params_.size())
+                result += ", ";
+        }
+
+        result += ')';
+        return result;
+    }
+
+    size_t Function::signature_hash() const
+    {
+        if (not signature_hash_)
+            signature_hash_ = std::hash<std::string>{}(signature());
+        return *signature_hash_;
     }
 
     string Function::to_string() const

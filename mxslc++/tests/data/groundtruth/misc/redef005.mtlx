@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <nodedef name="ND_myfunc" node="myfunc">
+    <input name="a" type="float" value="0" />
+    <output name="out" type="integer" />
+  </nodedef>
+  <nodegraph name="NG_myfunc" nodedef="ND_myfunc">
+    <output name="out" type="integer" value="0" />
+  </nodegraph>
+  <nodedef name="ND_myfunc2" node="myfunc">
+    <input name="a" type="integer" value="0" />
+    <output name="out" type="integer" />
+  </nodedef>
+  <nodegraph name="NG_myfunc2" nodedef="ND_myfunc2">
+    <output name="out" type="integer" value="0" />
+  </nodegraph>
+</materialx>

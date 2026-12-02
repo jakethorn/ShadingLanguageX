@@ -544,9 +544,9 @@ namespace mxslc
         AttributeList attrs = attributes();
         ModifierList mods = modifiers();
         TypePtr type_ = type();
-        string name = match(TokenType::Identifier).lexeme();
+        const Token name = match(TokenType::Identifier);
         ExprPtr expr = consume('=') ? expression() : nullptr;
-        return Parameter{std::move(attrs), std::move(mods), std::move(type_), std::move(name), std::move(expr), index};
+        return Parameter{std::move(attrs), std::move(mods), std::move(type_), name.lexeme(), std::move(expr), index, name};
     }
 
     vector<TypePtr> Parser::template_list()
@@ -973,7 +973,7 @@ namespace mxslc
     {
         TypePtr type_ = type();
         Token name = match(TokenType::Identifier);
-        return create_expression<VariableDefinitionExpression>(std::move(mods), std::move(type_), std::move(name));
+        return create_expression<VariableDefinitionExpression>(std::move(mods), std::move(type_), string{name.lexeme()}, std::move(name));
     }
 
     ExprPtr Parser::typeof_operator()

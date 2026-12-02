@@ -10,6 +10,8 @@ add_library(mxslc_lib
         CompileOptions.cpp
         errors/CompileError.cpp
         errors/AmbiguousFunctionError.cpp
+        errors/error_messages.cpp
+        errors/DebugInfo.cpp
         decompile/SourceCode.cpp
         decompile/decompile.cpp
         decompile/Decompiler.cpp

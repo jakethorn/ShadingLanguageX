@@ -19,7 +19,7 @@ namespace
     // Graph reduction is disabled so the function call stays a node, which means
     // the second assignment has to clear the node connection from the first.
     const string VALUE_AFTER_NODE_CONNECTION =
-        "color3 add(\n"
+        "color3 _add(\n"
         "    color3 v1 = {1,1,1},\n"
         "    color3 v2 = {1,1,1})\n"
         "{\n"
@@ -28,13 +28,13 @@ namespace
         "\n"
         "color3 c = {1,1,1};\n"
         "mutable surfaceshader surface = standard_surface();\n"
-        "surface.base_color = add({2,2,2}, {1,1,1});\n"
+        "surface.base_color = _add({2,2,2}, {1,1,1});\n"
         "surface.base_color = c;\n";
 
     // The same input, with the assignments swapped: a plain value first, then a
     // function result, so the node connection has to clear the value instead.
     const string NODE_CONNECTION_AFTER_VALUE =
-        "color3 add(\n"
+        "color3 _add(\n"
         "    color3 v1 = {1,1,1},\n"
         "    color3 v2 = {1,1,1})\n"
         "{\n"
@@ -44,7 +44,7 @@ namespace
         "color3 c = {1,1,1};\n"
         "mutable surfaceshader surface = standard_surface();\n"
         "surface.base_color = c;\n"
-        "surface.base_color = add({2,2,2}, {1,1,1});\n";
+        "surface.base_color = _add({2,2,2}, {1,1,1});\n";
 }
 
 TEST(value_override_tests, value_replaces_a_previous_node_connection)

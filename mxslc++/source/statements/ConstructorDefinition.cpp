@@ -36,7 +36,7 @@ namespace mxslc::statements
             vector<Parameter> dup_params;
             dup_params.reserve(params.size());
             for (const Parameter& param : params)
-                dup_params.emplace_back(param.attributes(), param.modifiers(), param.type(), param.name(), nullptr, param.index());
+                dup_params.emplace_back(param.attributes(), param.modifiers(), param.type(), param.name(), nullptr, param.index(), param.debug_info());
             return ParameterList{std::move(dup_params)};
         }
 

@@ -1,0 +1,15 @@
+library_names001.mxsl, line 17: The function signature 'float invert(0.25)' is ambiguous
+Possible matches:
+float invert<float>(float in, float amount)
+default color3 invert<color3>(color3 in, color3 amount)
+default color4 invert<color4>(color4 in, color4 amount)
+default vector2 invert<vector2>(vector2 in, vector2 amount)
+default vector3 invert<vector3>(vector3 in, vector3 amount)
+default vector4 invert<vector4>(vector4 in, vector4 amount)
+color3 invert(color3 in, float amount)
+color4 invert(color4 in, float amount)
+vector2 invert(vector2 in, float amount)
+vector3 invert(vector3 in, float amount)
+vector4 invert(vector4 in, float amount)
+float invert<float>(float in)
+vector2 invert<vector2>(vector2 in)

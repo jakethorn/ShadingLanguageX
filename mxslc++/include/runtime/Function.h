@@ -28,7 +28,8 @@ namespace mxslc::runtime
             string name,
             TypePtr template_type,
             ParameterList params,
-            mx::NodeDefPtr node_def
+            mx::NodeDefPtr node_def,
+            DebugInfo debug_info = {}
         );
 
         Function(
@@ -37,7 +38,8 @@ namespace mxslc::runtime
             string name,
             TypePtr template_type,
             optional<ParameterList> params,
-            StmtPtr body
+            StmtPtr body,
+            DebugInfo debug_info = {}
         );
 
         ~Function() override;
@@ -62,6 +64,7 @@ namespace mxslc::runtime
         mx::NodeDefPtr node_def() const { return node_def_; }
         mx::NodeGraphPtr node_graph() const { return node_graph_; }
         bool is_initialized() const { return is_initialized_; }
+        const DebugInfo& debug_info() const { return debug_info_; }
 
         void set_node_def(mx::NodeDefPtr node_def);
         void set_node_graph(mx::NodeGraphPtr node_graph);
@@ -80,13 +83,15 @@ namespace mxslc::runtime
         void update_nonlocal_variables();
 
         TypePtr class_type() const { return class_type_.lock(); }
-        void set_class_type(weak_ptr<Type> type) { class_type_ = std::move(type); }
+        void set_class_type(weak_ptr<Type> type);
         bool has_class_type() const { return not class_type_.expired(); }
 
         bool mutates_instance() const { return mutates_instance_; }
         void set_mutates_instance(const bool value) { mutates_instance_ = value; }
 
         string header() const;
+        string signature() const;
+        size_t signature_hash() const;
         string to_string() const override;
 
     private:
@@ -96,6 +101,7 @@ namespace mxslc::runtime
         TypePtr template_type_;
         ParameterList params_;
         StmtPtr body_;
+        DebugInfo debug_info_;
 
         mx::NodeDefPtr node_def_;
         mx::NodeGraphPtr node_graph_;
@@ -111,6 +117,9 @@ namespace mxslc::runtime
 
         bool is_parameterless_{false};
         mutable VarPtr parameterless_cache_;
+
+        // cached for efficiency
+        mutable optional<size_t> signature_hash_;
     };
 }
 

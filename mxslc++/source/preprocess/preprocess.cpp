@@ -7,7 +7,6 @@
 #include "preprocess/parse_primitive.h"
 #include "utils/container_utils.h"
 #include "utils/token_utils.h"
-#include "utils/io_utils.h"
 #include "utils/Logger.h"
 
 namespace mxslc::preprocess
@@ -61,11 +60,10 @@ namespace mxslc::preprocess
     {
         set_current_working_directory();
         define_file_macros();
-        define_macro(LINE, 1);
 
         if (is_main())
         {
-            for (const fs::path& path : opts_.includes)
+            for (const fs::path& path : opts_.includes())
                 include_file(path);
         }
 
@@ -110,7 +108,7 @@ namespace mxslc::preprocess
     {
         vector<Token> tokens = consume_and_expand_until(TokenType::Newline);
         fs::path path = parse_primitive(std::move(tokens)).cast<fs::path>();
-        opts_.libraries.push_back(std::move(path));
+        opts_.add_library(std::move(path));
     }
 
     void Preprocessor::process_version()
@@ -237,7 +235,7 @@ namespace mxslc::preprocess
         }
 
         if (token == TokenType::Newline)
-            define_macro(LINE, token.line() + 1);
+            define_macro(LINE, token.debug_info().line() + 1);
         else
             add_token(std::move(token));
     }
@@ -346,6 +344,8 @@ namespace mxslc::preprocess
 
     void Preprocessor::define_file_macros() const
     {
+        define_macro(LINE, 1);
+
         if (path_)
             define_macro(FILE, "\"" + path_->filename().string() + "\"");
         else

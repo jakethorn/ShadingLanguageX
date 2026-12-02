@@ -83,6 +83,7 @@ namespace mxslc::statements
             value = create_variable(type_);
 
         const VarPtr var = create_variable(mods_.without(TokenType::Global, TokenType::Geomprop), type_, value);
+        var->set_debug_info(token_);
         var->add_to_scope(name_);
 
         if (is_global)

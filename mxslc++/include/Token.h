@@ -8,6 +8,7 @@
 #include "common.h"
 #include "TokenType.h"
 #include "Primitive.h"
+#include "errors/DebugInfo.h"
 #include "runtime/utils/monomorphize.h"
 
 namespace mxslc
@@ -22,11 +23,11 @@ namespace mxslc
         Token(const TokenType type) : Token{type, type.to_string()} { }
         Token(const TokenType type, string lexeme) : type_{type}, lexeme_(std::move(lexeme)) { }
 
+        void set_debug_info(DebugInfo debug_info) { debug_info_ = std::move(debug_info); }
+
         TokenType type() const { return type_; }
         const string& lexeme() const { return lexeme_; }
-        string filename() const;
-        const fs::path& path() const;
-        size_t line() const { return line_; }
+        const DebugInfo& debug_info() const { return debug_info_; }
 
         Token monomorphize(const TypePtr& template_type) const override;
 
@@ -37,10 +38,6 @@ namespace mxslc
         {
             return literal().as<T>();
         }
-
-        void set_path(SharedPathPtr path) { path_ = std::move(path); }
-        void set_path(const fs::path& path) { path_ = std::make_shared<fs::path>(path); }
-        void set_line(const size_t line) { line_ = line; }
 
         string to_string() const override { return lexeme_; }
 
@@ -78,8 +75,7 @@ namespace mxslc
     private:
         TokenType type_;
         string lexeme_;
-        SharedPathPtr path_;
-        size_t line_{0};
+        DebugInfo debug_info_;
     };
 }
 

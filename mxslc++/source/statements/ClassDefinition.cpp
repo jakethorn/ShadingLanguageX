@@ -47,7 +47,7 @@ namespace mxslc::statements
 
     void ClassDefinition::execute_impl() const
     {
-        const TypePtr class_type = create_type(name_);
+        const TypePtr class_type = create_type(name_, token_);
         add_fields(class_type);
         scope().add_type(class_type);
         add_methods_and_constructors(class_type);

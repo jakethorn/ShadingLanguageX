@@ -27,7 +27,6 @@ namespace mxslc
         static void warning(const string& message);
         static void error(const string& message);
         static void error(const CompileError& e);
-        static void assert(bool condition, const string& message);
 
         static void disable();
         static void disable(Level level);

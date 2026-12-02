@@ -1,6 +1,1 @@
-types011.mxsl, line 7: The function signature '(float, color3, color4, vector2, vector3, vector4, boolean, integer, matrix33, matrix44, string or filename) foo<integer>()' is ambiguous
-Possible matches:
-inline string foo<vector2>()
-inline string foo<vector3>()
-inline string foo<BSDF>()
-inline string foo<matrix44>()
+types011.mxsl, line 2: Function already defined in types011.mxsl, line 2: string foo()

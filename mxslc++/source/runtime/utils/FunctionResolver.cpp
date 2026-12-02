@@ -2,8 +2,6 @@
 // Created by jaket on 27/06/2026.
 //
 
-#include <cassert>
-
 #include "runtime/utils/FunctionResolver.h"
 
 #include "errors/AmbiguousFunctionError.h"
@@ -53,7 +51,13 @@ namespace mxslc::runtime_utils
         }
 
         if (checked_funcs.empty())
-            checked_funcs = scope().get_functions(*query_.name);
+        {
+            FunctionQuery simple_query;
+            if (query_.class_type) simple_query.class_type = query_.class_type;
+            if (query_.name) simple_query.name = query_.name;
+
+            checked_funcs = scope().get_functions(simple_query);
+        }
 
         if (underlying_errors_.empty())
             throw AmbiguousFunctionError{query_, checked_funcs};

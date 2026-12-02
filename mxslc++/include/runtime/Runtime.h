@@ -29,24 +29,23 @@ namespace mxslc::runtime
         static Runtime& create(CompileOptions opts);
         static Runtime& get();
 
-        const CompileOptions& compile_options() const { return opts_; }
+        CompileOptions& compile_options() { return opts_; }
         mx::DocumentPtr materialx_library() { return mtlx_lib_; }
+        Scope& scope() { return *scope_; }
+        Serializer& serializer() { return serializer_; }
+        Reflection& reflection() { return reflection_; }
+
+        void enter_scope(string name = "");
+        void enter_scope(FuncPtr func);
+        void exit_scope(const string& name = "");
 
         VarPtr global(const string& name) const;
 
-        Scope& scope();
-        void enter_scope(string name = "");
-        void enter_scope(FuncPtr func);
-        void exit_scope();
-
-        Serializer& serializer();
-        Reflection& reflection();
-
-        void finalise() const;
+        void finalise();
 
     private:
-        void add_libraries();
         void add_materialx_library();
+        void add_libraries();
         void check_unused_globals() const;
 
         CompileOptions opts_;

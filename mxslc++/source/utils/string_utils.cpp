@@ -35,6 +35,12 @@ namespace mxslc::string_utils
             str.replace(i, old_str.length(), new_str);
     }
 
+    void replace_all(string& str, const string& old_str, const string& new_str)
+    {
+        for (size_t i = str.find(old_str); i != string::npos; i = str.find(old_str, i + new_str.length()))
+            str.replace(i, old_str.length(), new_str);
+    }
+
     string format_float(const float value)
     {
         const float magnitude = std::fabs(value);

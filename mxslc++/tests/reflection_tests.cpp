@@ -95,12 +95,6 @@ class Light
 }
 
 using Ray = {vec3 origin, vec3 dir};
-using vector3 = float;
-
-float add(float a, float b)
-{
-    return a - b;
-}
 
 float brighten(float x)
 {

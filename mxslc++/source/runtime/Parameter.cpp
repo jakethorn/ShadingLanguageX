@@ -13,13 +13,14 @@
 
 namespace mxslc::runtime
 {
-    Parameter::Parameter(AttributeList attrs, ModifierList mods, TypePtr type, string name, ExprPtr expr, const size_t index)
+    Parameter::Parameter(AttributeList attrs, ModifierList mods, TypePtr type, string name, ExprPtr expr, const size_t index, DebugInfo debug_info)
         : attrs_{std::move(attrs)},
         mods_{std::move(mods)},
         type_{std::move(type)},
         name_{std::move(name)},
         expr_{std::move(expr)},
-        index_{index}
+        index_{index},
+        debug_info_{std::move(debug_info)}
     {
         mods_.validate(
             TokenType::Const,
@@ -46,7 +47,7 @@ namespace mxslc::runtime
     Parameter Parameter::monomorphize(const TypePtr& template_type) const
     {
         auto [type, expr] = runtime_utils::monomorphize_all(template_type, type_, expr_);
-        return Parameter{attrs_, mods_, std::move(type), name_, std::move(expr), index_};
+        return Parameter{attrs_, mods_, std::move(type), name_, std::move(expr), index_, debug_info_};
     }
 
     void Parameter::init()
@@ -67,6 +68,7 @@ namespace mxslc::runtime
     VarPtr Parameter::evaluate() const
     {
         VarPtr value = expr_->evaluate();
+        value->set_debug_info(debug_info_);
         if (not initial_value_)
             initial_value_ = value->copy();
         return value;

@@ -36,74 +36,35 @@ namespace mxslc
             return dst_path;
         }
 
-        fs::path get_stdlib_path(const CompileOptions& opts)
+        void invoke_entry_function()
         {
-            string searched_dirs;
-
-            for (const fs::path& include_dir : opts.search_directories())
-            {
-                const fs::path lib_dir = include_dir / "libraries";
-                searched_dirs += lib_dir.string() + "\n";
-
-                const fs::path stdlib_path = lib_dir / "stdlib.mxsl";
-
-                if (not fs::is_regular_file(stdlib_path))
-                    continue;
-
-                return stdlib_path;
-            }
-
-            throw CompileError{"ShadingLanguageX standard library could not be found.\nSearched directories:\n" + searched_dirs};
-        }
-
-        void parse_and_execute(vector<Token> tokens)
-        {
-            const vector<StmtPtr> stmts = parse(std::move(tokens));
-            for (const StmtPtr& stmt : stmts)
-                stmt->execute();
-        }
-
-        void invoke_entry_function(const CompileOptions& opts)
-        {
+            const CompileOptions& opts = Runtime::get().compile_options();
             if (opts.has_entry_function())
-                runtime_utils::invoke_function(*opts.func_name, opts.entry_function_arguments());
+                runtime_utils::invoke_function(opts.entry_function(), opts.entry_function_arguments());
         }
 
-        Runtime& compile(string source, CompileOptions opts, const optional<fs::path>& src_path)
+        Runtime& compile(const string& source, const optional<fs::path>& src_path, CompileOptions opts)
         {
+            // add default compile options
             opts.add_default_search_directories();
+            opts.add_default_includes();
 
-            const fs::path stdlib_path = get_stdlib_path(opts);
-            vector<Token> stdlib_tokens = scan_file(stdlib_path);
-            preprocess::preprocess(stdlib_tokens, opts, stdlib_path);
-
+            // scan and preprocess tokens
             vector<Token> tokens = scan_string(source, src_path);
             preprocess::preprocess(tokens, opts, src_path);
 
-            Runtime& runtime = Runtime::create(opts);
+            // create runtime
+            Runtime& runtime = Runtime::create(std::move(opts));
 
-            runtime.enter_scope("mxsl_stdlib");
-            {
-                parse_and_execute(std::move(stdlib_tokens));
+            // parse and execute statements
+            const vector<StmtPtr> stmts = parse(std::move(tokens));
+            for (const StmtPtr& stmt : stmts)
+                stmt->execute();
 
-                if (opts.debug_mode())
-                    Debugger::create(std::move(source), src_path);
+            // invoke entry function if there is one
+            invoke_entry_function();
 
-                runtime.enter_scope("global");
-                {
-                    parse_and_execute(std::move(tokens));
-                    invoke_entry_function(opts);
-
-                    if (opts.reflection_enabled())
-                        runtime.reflection().collect_info();
-                }
-                runtime.exit_scope();
-
-                if (opts.debug_mode())
-                    Debugger::close();
-            }
-            runtime.exit_scope();
-
+            // finalise runtime and return
             runtime.finalise();
             return runtime;
         }
@@ -111,22 +72,22 @@ namespace mxslc
 
     Runtime& compile(const fs::path& src_path)
     {
-        return compile(io_utils::read_file(src_path), {}, src_path);
+        return compile(io_utils::read_file(src_path), src_path, {});
     }
 
     Runtime& compile(const fs::path& src_path, const CompileOptions& opts)
     {
-        return compile(io_utils::read_file(src_path), opts, src_path);
+        return compile(io_utils::read_file(src_path), src_path, opts);
     }
 
     Runtime& compile(const string& source)
     {
-        return compile(source, {}, std::nullopt);
+        return compile(source, std::nullopt, {});
     }
 
     Runtime& compile(const string& source, const CompileOptions& opts)
     {
-        return compile(source, opts, std::nullopt);
+        return compile(source, std::nullopt, opts);
     }
 
     mx::DocumentPtr compile_to_document(const fs::path& src_path)

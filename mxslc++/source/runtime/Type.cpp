@@ -30,7 +30,7 @@ namespace mxslc::runtime
     TypePtr Type::Void = resolve("void");
     TypePtr Type::Auto = resolve("auto");
 
-    Type::Type(string name) : name_{std::move(name)} { }
+    Type::Type(string name, DebugInfo debug_info) : name_{std::move(name)}, debug_info_{std::move(debug_info)} { }
 
     Type::Type(vector<Field> fields) : fields_{std::move(fields)}
     {

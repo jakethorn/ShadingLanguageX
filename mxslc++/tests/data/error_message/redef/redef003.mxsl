@@ -1,0 +1,9 @@
+void myfunc(float a, int b, filename c)
+{
+
+}
+
+void myfunc(float x, int y, filename z)
+{
+
+}

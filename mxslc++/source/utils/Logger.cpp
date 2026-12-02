@@ -40,12 +40,6 @@ namespace mxslc
         error(e.what());
     }
 
-    void Logger::assert(const bool condition, const string& message)
-    {
-        if (condition)
-            error(message);
-    }
-
     void Logger::disable()
     {
         disable(Debug);

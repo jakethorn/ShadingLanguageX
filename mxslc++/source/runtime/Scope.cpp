@@ -13,7 +13,7 @@
 #include "runtime/variables/Variable.h"
 #include "utils/container_utils.h"
 #include "errors/CompileError.h"
-#include "runtime/interface.h"
+#include "errors/error_messages.h"
 
 namespace mxslc::runtime
 {
@@ -36,10 +36,9 @@ namespace mxslc::runtime
 
     pair<mx::NodeGraphPtr, FuncPtr> Scope::node_graph() const
     {
-        if (const mx::NodeGraphPtr& node_graph = std::dynamic_pointer_cast<mx::NodeGraph>(graph_))
-            return {node_graph, graph_func_};
-
-        throw CompileError{"Not in a node graph"};
+        const mx::NodeGraphPtr& node_graph = std::dynamic_pointer_cast<mx::NodeGraph>(graph_);
+        assert(node_graph != nullptr);
+        return {node_graph, graph_func_};
     }
 
     bool Scope::is_inline() const
@@ -62,7 +61,7 @@ namespace mxslc::runtime
     void Scope::add_variable(string name, VarPtr var)
     {
         if (contains(variables_, name))
-            throw CompileError{"Variable already defined: " + name};
+            throw variable_redefined_error(variables_[name]);
 
         var->set_name(name);
         var->defining_scope_ = this;
@@ -75,7 +74,7 @@ namespace mxslc::runtime
             return variables_.at(name);
         if (parent_)
             return parent_->get_variable(name);
-        throw CompileError{"Variable not defined: " + name};
+        throw variable_undefined_error(name);
     }
 
     vector<VarPtr> Scope::get_all_variables()
@@ -104,7 +103,7 @@ namespace mxslc::runtime
             return true;
         if (parent_)
             return parent_->is_variable_local(var) and is_inline();
-        throw CompileError{"Variable not defined: " + var->name()};
+        throw variable_undefined_error(var);
     }
 
     bool Scope::is_variable_local(const string& name) const
@@ -116,7 +115,15 @@ namespace mxslc::runtime
     {
         assert(func->is_initialized());
         func->defining_scope_ = this;
-        functions_[func->name()].push_back(std::move(func));
+
+        vector<FuncPtr>& fs = functions_[func->name()];
+        for (const FuncPtr& f : fs)
+        {
+            if (f->signature_hash() == func->signature_hash())
+                throw function_redefined_error(f);
+        }
+
+        fs.push_back(std::move(func));
     }
 
     FuncPtr Scope::get_function(const FunctionQuery& query) const
@@ -165,7 +172,7 @@ namespace mxslc::runtime
         assert(type->has_name());
 
         if (contains(types_, type->name()))
-            throw CompileError{"Type '" + type->name() + "' already defined"};
+            throw type_redefined_error(types_[type->name()]);
 
         resolve_fields(type);
         type->set_resolved();
@@ -177,7 +184,7 @@ namespace mxslc::runtime
     void Scope::add_alias(const string& name, TypePtr type)
     {
         if (contains(types_, name))
-            throw CompileError{"Type '" + name + "' already defined"};
+            throw type_redefined_error(type);
 
         type = resolve_type(type);
         types_.emplace(name, type);
@@ -218,7 +225,7 @@ namespace mxslc::runtime
             return types_.at(name);
         if (parent_)
             return parent_->get_type(name);
-        throw CompileError{"Type '" + name + "' not defined"};
+        throw type_undefined_error(name);
     }
 
     vector<string> Scope::get_all_function_names() const

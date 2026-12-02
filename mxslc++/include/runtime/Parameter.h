@@ -19,7 +19,7 @@ namespace mxslc::runtime
     class Parameter : public Monomorphizable<Parameter>, public Stringable, protected RuntimeAware
     {
     public:
-        Parameter(AttributeList attrs, ModifierList mods, TypePtr type, string name, ExprPtr expr, size_t index);
+        Parameter(AttributeList attrs, ModifierList mods, TypePtr type, string name, ExprPtr expr, size_t index, DebugInfo debug_info = {});
 
         const AttributeList& attributes() const { return attrs_; }
         const ModifierList& modifiers() const { return mods_; }
@@ -33,6 +33,7 @@ namespace mxslc::runtime
         const string& name() const { return name_; }
         const ExprPtr& expression() const { return expr_; }
         size_t index() const { return index_; }
+        const DebugInfo& debug_info() const { return debug_info_; }
 
         Parameter monomorphize(const TypePtr& template_type) const override;
         void init();
@@ -50,6 +51,7 @@ namespace mxslc::runtime
         string name_;
         ExprPtr expr_;
         size_t index_;
+        DebugInfo debug_info_;
 
         mutable VarPtr initial_value_;
     };

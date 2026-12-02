@@ -14,8 +14,8 @@ namespace mxslc::expressions
     class VariableDefinitionExpression final : public Expression
     {
     public:
-        VariableDefinitionExpression(ModifierList mods, TypePtr type, Token name);
-        VariableDefinitionExpression(StmtPtr var_def, ExprPtr identifier);
+        VariableDefinitionExpression(ModifierList mods, TypePtr type, string name, Token token);
+        VariableDefinitionExpression(StmtPtr var_def, ExprPtr identifier, Token token);
 
         ExprPtr monomorphize(const TypePtr& template_type) const override;
 
@@ -27,8 +27,6 @@ namespace mxslc::expressions
         VarPtr evaluate_impl() const override;
 
     private:
-        const string& name() const { return token_.lexeme(); }
-
         StmtPtr var_def_;
         ExprPtr identifier_;
     };

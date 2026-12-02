@@ -323,12 +323,12 @@ namespace mxslc::debug
         {
             if (src_path_)
             {
-                if (src_path_->filename().string() != stmt->token().filename())
+                if (src_path_->filename().string() != stmt->token().debug_info().filename())
                     return;
             }
             else
             {
-                if (not stmt->token().filename().empty())
+                if (not stmt->token().debug_info().filename().empty())
                     return;
             }
         }
@@ -397,7 +397,7 @@ namespace mxslc::debug
                   << string(line_number_width + 3 + code_width, '-') << "-+-"
                   << string(output_width, '-') << '\n';
 
-        const size_t line = stmt ? stmt->token().line() : -1;
+        const size_t line = stmt ? stmt->token().debug_info().line() : -1;
         for (size_t i = 0; i < content_lines; ++i)
         {
             const bool has_scope = i >= scope_offset;

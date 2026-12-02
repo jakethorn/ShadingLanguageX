@@ -1,0 +1,1 @@
+redef004.mxsl, line 6: Function already defined in redef004.mxsl, line 1: void myfunc(float, integer, filename)

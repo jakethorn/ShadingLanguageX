@@ -12,17 +12,18 @@
 
 namespace mxslc::expressions
 {
-    VariableDefinitionExpression::VariableDefinitionExpression(ModifierList mods, TypePtr type, Token name)
+    VariableDefinitionExpression::VariableDefinitionExpression(ModifierList mods, TypePtr type, string name, Token token)
         : VariableDefinitionExpression{
-            create_statement<VariableDefinition>(std::move(mods), std::move(type), name.lexeme(), nullptr),
-            create_expression<Identifier>(name)
+            create_statement<VariableDefinition>(std::move(mods), std::move(type), name, nullptr),
+            create_expression<Identifier>(name),
+            std::move(token)
         }
     {
 
     }
 
-    VariableDefinitionExpression::VariableDefinitionExpression(StmtPtr var_def, ExprPtr identifier)
-        : Expression{var_def->token()}, var_def_{std::move(var_def)}, identifier_{std::move(identifier)}
+    VariableDefinitionExpression::VariableDefinitionExpression(StmtPtr var_def, ExprPtr identifier, Token token)
+        : Expression{std::move(token)}, var_def_{std::move(var_def)}, identifier_{std::move(identifier)}
     {
 
     }
@@ -31,7 +32,8 @@ namespace mxslc::expressions
     {
         return create_expression<VariableDefinitionExpression>(
             var_def_->monomorphize(template_type),
-            identifier_->monomorphize(template_type)
+            identifier_->monomorphize(template_type),
+            token_
         );
     }
 

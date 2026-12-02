@@ -212,7 +212,7 @@ options:
                 return;
             }
 
-            clargs.options.func_name = argv.pop_front();
+            clargs.options.set_entry_function(argv.pop_front());
         }
 
         bool has_more_args(const Span<string>& argv)

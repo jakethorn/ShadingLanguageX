@@ -23,8 +23,15 @@ namespace mxslc::runtime
 
         ScopePtr exit()
         {
-            parent_->is_youngest_ = true;
-            return std::move(parent_);
+            if (parent_)
+            {
+                parent_->is_youngest_ = true;
+                return std::move(parent_);
+            }
+            else
+            {
+                return nullptr;
+            }
         }
 
         const string& name() const { return name_; }

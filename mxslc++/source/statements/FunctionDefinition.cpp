@@ -75,7 +75,8 @@ namespace mxslc::statements
                     name_,
                     template_type,
                     runtime_utils::monomorphize(params_, template_type),
-                    runtime_utils::monomorphize(body_, template_type)
+                    runtime_utils::monomorphize(body_, template_type),
+                    token_
                 ));
             }
         }
@@ -87,7 +88,8 @@ namespace mxslc::statements
                 std::move(name_),
                 nullptr,
                 std::move(params_),
-                std::move(body_)
+                std::move(body_),
+                token_
             ));
         }
     }

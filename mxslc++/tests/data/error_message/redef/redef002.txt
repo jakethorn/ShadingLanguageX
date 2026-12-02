@@ -1,0 +1,1 @@
+redef002.mxsl, line 1: Function already defined in stdlib_defs.mtlx: vector3 normal(string)

@@ -1,0 +1,1 @@
+redef001.mxsl, line 6: Function already defined in redef001.mxsl, line 1: vector3 myfunc(string)

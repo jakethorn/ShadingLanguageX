@@ -208,8 +208,7 @@ namespace mxslc
                 continue;
             }
 
-            token.set_line(line);
-            token.set_path(shared_path);
+            token.set_debug_info({shared_path, line});
 
             if (token == TokenType::Newline)
             {
