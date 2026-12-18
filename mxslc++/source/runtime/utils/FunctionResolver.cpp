@@ -10,7 +10,6 @@
 #include "runtime/Function.h"
 #include "runtime/Scope.h"
 #include "runtime/Type.h"
-#include "utils/string_utils.h"
 
 namespace mxslc::runtime_utils
 {

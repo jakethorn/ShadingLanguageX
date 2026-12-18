@@ -33,6 +33,21 @@ namespace mxslc::runtime
         }
     }
 
+
+    ScopePtr Scope::exit()
+    {
+        if (parent_)
+        {
+            parent_->is_youngest_ = true;
+            return std::move(parent_);
+        }
+        else
+        {
+            return nullptr;
+        }
+    }
+
+
     pair<mx::NodeGraphPtr, FuncPtr> Scope::node_graph() const
     {
         const mx::NodeGraphPtr& node_graph = std::dynamic_pointer_cast<mx::NodeGraph>(graph_);

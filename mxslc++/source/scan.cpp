@@ -196,7 +196,7 @@ namespace mxslc
         }
     }
 
-    vector<Token> scan_string(string text, const optional<fs::path>& src_path)
+    vector<Token> scan_string(const string& text, const optional<fs::path>& src_path)
     {
         // initialise
         string_view view{text};

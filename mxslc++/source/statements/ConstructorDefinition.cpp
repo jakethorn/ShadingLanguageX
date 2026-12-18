@@ -46,7 +46,7 @@ namespace mxslc::statements
             for (const Parameter& param : params)
                 arg_list += param.name() + ", ";
 
-            string code = R"(
+            const string code = R"(
                 {
                     mutable )" + class_type->name() + R"( value;
                     value.__ctor__()" + arg_list + R"();
@@ -54,7 +54,7 @@ namespace mxslc::statements
                 }
             )";
 
-            vector<Token> tokens = scan_string(std::move(code));
+            vector<Token> tokens = scan_string(code);
             Parser parser{std::move(tokens)};
             return parser.block_statement();
         }

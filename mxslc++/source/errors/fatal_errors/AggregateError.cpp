@@ -8,10 +8,14 @@ namespace mxslc
 {
     string AggregateError::to_string(const vector<ShadingLanguageXError>& errors)
     {
-        string message = "The ShadingLanguageX compiler encountered " + std::to_string(errors.size()) + " error(s)\n";
+        if (errors.size() == 1)
+            return errors.front().what();
 
+        string message = "The ShadingLanguageX compiler encountered " + std::to_string(errors.size()) + " errors:\n";
+
+        int i{1};
         for (const ShadingLanguageXError& error : errors)
-            message += error.what() + "\n"s;
+            message += std::to_string(i++) + ") " + error.what();
 
         return message;
     }

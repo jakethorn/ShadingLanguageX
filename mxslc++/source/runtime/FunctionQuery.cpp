@@ -230,10 +230,34 @@ namespace mxslc::runtime
         return default_funcs;
     }
 
+    namespace
+    {
+        string argument_to_string(const Argument& arg)
+        {
+            // mods
+            string result = arg.modifiers().to_string();
+            if (not result.empty())
+                result += ' ';
+
+            // type
+            if (arg.is_initialized() or arg.try_init())
+                result += arg.type()->to_string();
+            else
+                result += "<inferred type>";
+
+            // name
+            if (arg.is_named())
+                result += " " + arg.name();
+
+            return result;
+        }
+    }
+
     string FunctionQuery::to_string() const
     {
         string result;
 
+        // return type
         if (return_types != nullptr and not return_types->empty())
         {
             string types = type_utils::to_string(*return_types);
@@ -241,15 +265,19 @@ namespace mxslc::runtime
             result += types + ' ';
         }
 
+        // class type
         if (class_type != nullptr and *class_type != nullptr)
             result += (*class_type)->to_string() + ".";
 
+        // name
         if (name != nullptr)
             result += *name;
 
+        // template type
         if (template_type != nullptr and *template_type != nullptr)
             result += '<' + (*template_type)->to_string() + '>';
 
+        // arguments
         if (is_parameterless == nullptr or not *is_parameterless)
         {
             result += '(';
@@ -257,22 +285,7 @@ namespace mxslc::runtime
             {
                 vector<string> arg_strings;
                 for (const Argument& arg : *args)
-                {
-                    string arg_string = arg.modifiers().to_string();
-                    if (not arg_string.empty())
-                        arg_string += ' ';
-
-                    if (arg.try_init())
-                        arg_string += arg.type()->to_string();
-                    else
-                        arg_string += "<inferred type>";
-
-                    if (arg.is_named())
-                        arg_string += " " + arg.name();
-
-                    arg_strings.push_back(std::move(arg_string));
-                }
-
+                    arg_strings.push_back(argument_to_string(arg));
                 result += join(arg_strings, ", ");
             }
             result += ')';

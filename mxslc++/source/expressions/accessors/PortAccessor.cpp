@@ -6,7 +6,6 @@
 
 #include <cassert>
 
-#include "errors/compile_errors/CompileError.h"
 #include "runtime/Runtime.h"
 #include "runtime/Scope.h"
 #include "runtime/Type.h"

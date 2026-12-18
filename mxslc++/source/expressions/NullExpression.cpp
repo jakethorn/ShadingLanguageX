@@ -5,7 +5,6 @@
 #include "expressions/NullExpression.h"
 
 #include "runtime/interface.h"
-#include "errors/compile_errors/CompileError.h"
 #include "expressions/interface.h"
 #include "serialize/values/interface.h"
 #include "serialize/values/NullValue.h"
