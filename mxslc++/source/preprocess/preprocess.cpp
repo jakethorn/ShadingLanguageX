@@ -72,9 +72,9 @@ namespace mxslc::preprocess
                 else if (token == "endif")    throw PreprocessError{"Encountered #endif without an opening #if directive."};
                 else throw PreprocessError{"Unknown preprocessor directive: #" + token.lexeme() + "."};
             }
-            catch (CompileError& e)
+            catch (ShadingLanguageXError& e)
             {
-                // add debug info to compile error
+                // add debug info to error
                 e.set_debug_info(token);
                 throw;
             }

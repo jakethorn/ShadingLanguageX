@@ -20,6 +20,7 @@ namespace mxslc
     RuntimeError function_redefined_error(const FuncPtr& func);
     RuntimeError type_undefined_error(const string& name);
     RuntimeError type_redefined_error(const TypePtr& type);
+    RuntimeError type_redefined_error(const string& name);
 
     TypeError binary_op_error(const string& op, const string& lhs_type, const string& rhs_type);
     TypeError unary_op_error(const string& op, const string& rhs_type);

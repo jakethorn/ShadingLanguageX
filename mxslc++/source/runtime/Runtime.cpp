@@ -38,6 +38,13 @@ namespace mxslc::runtime
         return *instance_;
     }
 
+    Scope& Runtime::scope()
+    {
+        if (scope_ == nullptr)
+            throw InternalError{"Scope is not available."};
+        return *scope_;
+    }
+
     Runtime& Runtime::get()
     {
         if (instance_ == nullptr)

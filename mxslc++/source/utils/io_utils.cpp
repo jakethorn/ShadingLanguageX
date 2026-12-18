@@ -136,6 +136,10 @@ namespace mxslc::io_utils
             dirs.push_back(get_executable_directory());
             return dirs;
         }
+        catch (const IOError&)
+        {
+            throw;
+        }
         catch (const std::exception& e)
         {
             throw IOError{"Error occurred while getting default search directories:\n"s + e.what()};

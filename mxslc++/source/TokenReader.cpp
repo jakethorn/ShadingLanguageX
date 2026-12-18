@@ -14,7 +14,7 @@ namespace mxslc
 
     TokenReader::TokenReader(vector<Token> tokens) : tokens_{std::move(tokens)}
     {
-        if (not tokens.empty())
+        if (not tokens_.empty())
             debug_info_ = tokens_.front().debug_info();
     }
 

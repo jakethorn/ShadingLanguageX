@@ -29,7 +29,13 @@ int main(const int argc, char* argv[])
     }
     catch (const ShadingLanguageXError& e)
     {
+        Logger::error(e);
+        return 1;
+    }
+    catch (const std::exception& e)
+    {
         Logger::error(e.what());
+        return 1;
     }
 
     return 0;

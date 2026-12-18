@@ -107,9 +107,17 @@ namespace mxslc
             return;
         }
 
+        // header
         what_ = format_header(category_, location) + "\n\n";
-        what_ += message_ + "\n\n";
 
+        // message block
+        what_ += message_ + "\n";
+
+        // only add newline is necessary
+        if (message_.empty() or message_.back() != '\n')
+            what_ += '\n';
+
+        // context block
         if (has_debug_info())
         {
             const ErrorContext context = ErrorReporter::get_error_context(*debug_info_);

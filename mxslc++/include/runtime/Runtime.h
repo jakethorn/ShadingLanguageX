@@ -31,7 +31,7 @@ namespace mxslc::runtime
 
         CompileOptions& compile_options() { return opts_; }
         mx::DocumentPtr materialx_library() { return mtlx_lib_; }
-        Scope& scope() { return *scope_; }
+        Scope& scope();
         Serializer& serializer() { return serializer_; }
         Reflection& reflection() { return reflection_; }
 

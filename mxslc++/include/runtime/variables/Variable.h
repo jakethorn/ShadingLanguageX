@@ -34,7 +34,7 @@ namespace mxslc::runtime
 
         const string& name() const;
 
-        void set_debug_info(DebugInfo debug_info) { debug_info_ = std::move(debug_info); }
+        void set_debug_info(const DebugInfo& debug_info);
         const DebugInfo& debug_info() const { return debug_info_; }
 
         virtual bool is_assignable() const;

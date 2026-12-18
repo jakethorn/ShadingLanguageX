@@ -198,7 +198,7 @@ namespace mxslc::runtime
     void Scope::add_alias(const string& name, TypePtr type)
     {
         if (contains(types_, name))
-            throw type_redefined_error(type);
+            throw type_redefined_error(name);
 
         type = resolve_type(type);
         types_.emplace(name, type);

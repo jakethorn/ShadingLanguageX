@@ -77,6 +77,12 @@ namespace mxslc::runtime
         return name_;
     }
 
+    void Variable::set_debug_info(const DebugInfo& debug_info)
+    {
+        if (debug_info_.path() == nullptr and debug_info_.line() == 0)
+            debug_info_ = debug_info;
+    }
+
     void Variable::set_name(string name)
     {
         name_ = std::move(name);

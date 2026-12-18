@@ -97,6 +97,11 @@ namespace mxslc
         return RuntimeError{std::move(message)};
     }
 
+    RuntimeError type_redefined_error(const string& name)
+    {
+        return RuntimeError{"Type already defined: " + name + "."};
+    }
+
     TypeError binary_op_error(const string& op, const string& lhs_type, const string& rhs_type)
     {
         return TypeError{"Operator '" + op + "' not supported for values of type '" + lhs_type + "' and '" + rhs_type + "'."};

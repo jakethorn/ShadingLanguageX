@@ -1,0 +1,8 @@
+-- Runtime error -------------------------------------- errmsg106.mxsl:8
+
+Variable with the name 'a' already defined in errmsg106.mxsl, line 1.
+
+   7 | 
+-> 8 | float a = 4.0;
+
+
