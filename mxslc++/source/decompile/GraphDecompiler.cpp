@@ -8,11 +8,10 @@
 
 #include "decompile/Decompiler.h"
 #include "decompile/decompile_utils.h"
-#include "errors/CompileError.h"
+#include "errors/DecompileError.h"
 #include "serialize/name_prefix_utils.h"
 #include "utils/container_utils.h"
 #include "utils/mtlx_utils.h"
-#include "utils/string_utils.h"
 
 namespace mxslc::decompile
 {
@@ -1898,7 +1897,7 @@ namespace mxslc::decompile
     {
         // the outputs of a node expression with multiple outputs are not written by the compiler yet
         if (node->getType() == mx::MULTI_OUTPUT_TYPE_STRING)
-            throw CompileError{"The node " + node->getNamePath() + " cannot be decompiled, because node expressions with multiple outputs are not supported yet"};
+            throw DecompileError{"The node " + node->getNamePath() + " cannot be decompiled, because node expressions with multiple outputs are not supported yet."};
 
         // the inputs of a node expression take the types of its arguments, so each argument is written without its
         // context, e.g., `1.0` for a float input and `node foo<vec2>` for a vector2 input

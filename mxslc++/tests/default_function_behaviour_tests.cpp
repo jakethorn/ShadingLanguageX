@@ -7,7 +7,7 @@
 #include "common.h"
 #include "CompileOptions.h"
 #include "compile.h"
-#include "errors/CompileError.h"
+#include "errors/compile_errors/CompileError.h"
 
 using namespace mxslc;
 

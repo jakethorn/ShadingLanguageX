@@ -1,1 +1,7 @@
-bad_expr010.mxsl, line 1: Cannot assign an expression of type float to a variable or parameter of type string
+-- Type error --------------------------------------- bad_expr010.mxsl:1
+
+An expression of type float cannot be assigned to a variable of type string.
+
+-> 1 | string s = 1.0;
+
+

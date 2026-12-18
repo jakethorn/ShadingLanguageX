@@ -35,7 +35,6 @@ namespace mxslc
     private:
         SharedPathPtr path_;
         size_t line_{0};
-
     };
 }
 

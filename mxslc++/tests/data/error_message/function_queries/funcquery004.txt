@@ -1,5 +1,13 @@
-funcquery004.mxsl, line 16: The function signature 'foo(1)' is ambiguous
+-- Function resolution error ---------------------- funcquery004.mxsl:16
+
+The function signature is ambiguous:
+    foo(integer)
 Possible matches:
-void foo(string s)
-void foo(integer i, string s = "")
-void foo(integer i, float f = 3.14)
+    void foo(string s)
+    void foo(integer i, string s = "")
+    void foo(integer i, float f = 3.14)
+
+   15 | 
+-> 16 | foo(1);
+
+

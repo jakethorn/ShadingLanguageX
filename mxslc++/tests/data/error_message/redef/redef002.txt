@@ -1,1 +1,8 @@
-redef002.mxsl, line 1: Function already defined in stdlib_defs.mtlx: vector3 normal(string)
+-- Runtime error --------------------------------------- redef002.mxsl:1
+
+Function already defined in stdlib_defs.mtlx: vector3 normal(string).
+
+-> 1 | vec3 normal(string space)
+   2 | {
+
+

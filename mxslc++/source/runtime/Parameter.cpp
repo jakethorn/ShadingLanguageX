@@ -8,7 +8,7 @@
 #include "expressions/Expression.h"
 #include "runtime/Type.h"
 #include "runtime/utils/monomorphize.h"
-#include "errors/CompileError.h"
+#include "errors/compile_errors/CompileError.h"
 #include "runtime/variables/Variable.h"
 
 namespace mxslc::runtime
@@ -35,10 +35,10 @@ namespace mxslc::runtime
             mods_.add(TokenType::Mutable);
 
         if (is_const() and is_mutable())
-            throw CompileError{"Parameters cannot be both const and mutable (ref and out parameters are mutable by default)"};
+            throw CompileError{debug_info_, "A parameter cannot be both const and mutable (ref and out parameters are mutable by default)."};
 
         if (mods_.contains(TokenType::Ref) and mods_.contains(TokenType::Out))
-            throw CompileError{"Parameters cannot be both ref and out"};
+            throw CompileError{debug_info_, "A parameter cannot be both ref and out."};
 
         if (is_uniform())
             attrs_.add(Attribute::Uniform);
@@ -61,7 +61,7 @@ namespace mxslc::runtime
         }
         else if (type_->is_auto())
         {
-            throw CompileError{"Auto parameter '" + name_ + "' must have an initializer"};
+            throw CompileError{debug_info_, "A parameter with the type 'auto' must have an initializer."};
         }
     }
 

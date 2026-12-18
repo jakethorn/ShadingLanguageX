@@ -4,7 +4,8 @@
 
 #include "runtime/utils/FunctionResolver.h"
 
-#include "errors/AmbiguousFunctionError.h"
+#include "errors/compile_errors/AmbiguousFunctionError.h"
+#include "errors/compile_errors/RuntimeError.h"
 #include "runtime/ArgumentList.h"
 #include "runtime/Function.h"
 #include "runtime/Scope.h"
@@ -118,9 +119,9 @@ namespace mxslc::runtime_utils
 
     namespace
     {
-        bool is_function_resolution_error(const string& error_message)
+        bool is_function_resolution_error(const CompileError& error)
         {
-            return not string_utils::starts_with(error_message, "Cannot assign");
+            return error.category() == "Function resolution error";
         }
     }
 
@@ -135,8 +136,8 @@ namespace mxslc::runtime_utils
             if (arg.is_initialized() or arg.try_init(target_types))
                 initialized_arg_count++;
 
-            if (arg.has_error() and is_function_resolution_error(arg.error_message()))
-                underlying_errors_.emplace_back(arg.error_message());
+            if (arg.has_error() and is_function_resolution_error(arg.error()))
+                underlying_errors_.emplace_back(arg.error().message());
         }
 
         return initialized_arg_count;
@@ -169,7 +170,7 @@ namespace mxslc::runtime_utils
             return nullptr;
         if (default_funcs.size() == 1)
             return default_funcs.front();
-        throw CompileError{"More than one default function found during function resolution"};
+        throw RuntimeError{"More than one default function found during function resolution."};
     }
 
     void FunctionResolver::perform_implicit_casts(const FuncPtr& func) const

@@ -6,7 +6,7 @@
 
 #include "expressions/FunctionCall.h"
 
-#include "errors/AmbiguousFunctionError.h"
+#include "errors/compile_errors/AmbiguousFunctionError.h"
 #include "expressions/MethodCall.h"
 #include "expressions/ThisExpression.h"
 #include "expressions/interface.h"
@@ -145,7 +145,7 @@ namespace mxslc::expressions
             arg.validate(param);
 
             if (func_->is_nodegraph() and not param.is_out())
-                throw CompileError{"Arguments cannot be passed to nodegraph functions"};
+                throw CompileError{"Arguments cannot be passed to nodegraph functions."};
         }
     }
 

@@ -38,6 +38,6 @@ namespace mxslc::primitive_utils
         FRACT_VEC_IF(mx::Color4)
 #undef FRACT_VEC_IF
 
-        throw CompileError{"Cannot fract a value of type '" + in.type_name() + "'"};
+        throw TypeError{"Cannot fract a value of type '" + in.type_name() + "'."};
     }
 }

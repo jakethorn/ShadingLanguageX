@@ -1,1 +1,9 @@
-test19.mxsl, line 9: Temporary variable being passed to ref or out parameter 'p'
+-- Runtime error ----------------------------------------- test19.mxsl:9
+
+Temporary variable being passed to ref or out parameter 'p'.
+
+    8 | 
+->  9 | float x = foo({3.0, 4.0});
+   10 | float y = x * 2.0;
+
+

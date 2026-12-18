@@ -213,10 +213,10 @@ namespace mxslc
             for (size_t i = 0; i < T::numRows(); ++i)
             {
                 result += i > 0 ? ", " : "";
-                result += row_type + "{";
+                result += row_type + '{';
                 for (size_t j = 0; j < T::numColumns(); ++j)
                     result += (j > 0 ? ", " : "") + string_utils::format_float(m[i][j]);
-                result += "}";
+                result += '}';
             }
             return result;
         }
@@ -251,7 +251,7 @@ namespace mxslc
                 return "creatematrix(" + matrix_rows(v) + ")";
             else IF_VISITED_TYPE_IS(mx::Matrix44)
                 return "creatematrix(" + matrix_rows(v) + ")";
-            throw CompileError{"Unknown primitive type: " + type_utils::name_of<VISITED_TYPE>()};
+            throw InternalError{"Invalid primitive type."};
         });
     }
 }

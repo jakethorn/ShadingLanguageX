@@ -8,6 +8,7 @@
 #include <MaterialXCore/Definition.h>
 #include <MaterialXCore/Node.h>
 
+#include "CompileOptions.h"
 #include "runtime/ModifierList.h"
 #include "runtime/ParameterList.h"
 #include "utils/RuntimeAware.h"
@@ -95,6 +96,8 @@ namespace mxslc::runtime
         string to_string() const override;
 
     private:
+        TokenType::Enum behaviour_to_modifier(FunctionBehaviour behaviour) const;
+
         ModifierList mods_;
         TypePtr return_type_;
         string name_;

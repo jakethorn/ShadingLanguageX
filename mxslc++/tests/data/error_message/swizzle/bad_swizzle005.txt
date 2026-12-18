@@ -1,1 +1,8 @@
-bad_swizzle005.mxsl, line 2: Variable of type 'color3' does not have a port or valid swizzle with the name: xyz
+-- Type error ------------------------------------ bad_swizzle005.mxsl:2
+
+Variable of type 'color3' does not have a port or swizzle with the name: xyz.
+
+   1 | mutable color3 c;
+-> 2 | constant(c.xyz);
+
+

@@ -13,7 +13,7 @@
 #include "utils/container_utils.h"
 #include "utils/io_utils.h"
 #include "utils/Span.h"
-#include "errors/CompileError.h"
+#include "errors/compile_errors/CompileError.h"
 #include "runtime/interface.h"
 
 namespace mxslc
@@ -143,7 +143,7 @@ options:
             {
                 return parse_utils::parse_literal(str);
             }
-            catch (const CompileError&)
+            catch (const ShadingLanguageXError&)
             {
                 return std::nullopt;
             }

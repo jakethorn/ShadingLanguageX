@@ -6,7 +6,7 @@
 
 #include <iostream>
 
-#include "errors/CompileError.h"
+#include "errors/ShadingLanguageXError.h"
 #include "utils/container_utils.h"
 
 namespace mxslc
@@ -35,7 +35,7 @@ namespace mxslc
         print(Error, message);
     }
 
-    void Logger::error(const CompileError& e)
+    void Logger::error(const ShadingLanguageXError& e)
     {
         error(e.what());
     }

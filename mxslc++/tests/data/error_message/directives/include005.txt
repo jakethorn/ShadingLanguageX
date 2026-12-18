@@ -1,1 +1,8 @@
+-- Preprocess error ------------------------------------- circle2.mxsl:1
+
 Circular dependency detected in circle2.mxsl when including circle1.mxsl
+
+-> 1 | #include "circle1.mxsl"
+   2 | float b;
+
+

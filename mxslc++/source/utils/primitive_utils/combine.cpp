@@ -38,7 +38,7 @@ namespace mxslc::primitive_utils
             }
             else
             {
-                throw CompileError{"Cannot combine a value of type '" + p.type_name() + "'"};
+                throw TypeError{"Cannot combine a value of type '" + p.type_name() + "'."};
             }
         }
 
@@ -53,6 +53,6 @@ namespace mxslc::primitive_utils
         COMBINE_IF(mx::Color4)
 #undef COMBINE_IF
 
-        throw CompileError{"Number of channels (" + std::to_string(channels.size()) + ") cannot combine to a value of type '" + type->name() + "'"};
+        throw TypeError{"Number of channels (" + std::to_string(channels.size()) + ") cannot combine to a value of type '" + type->name() + "'."};
     }
 }

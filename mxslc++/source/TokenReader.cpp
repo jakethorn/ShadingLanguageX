@@ -5,11 +5,18 @@
 #include "TokenReader.h"
 
 #include "common.h"
+#include "errors/error_messages.h"
 #include "utils/container_utils.h"
 
 namespace mxslc
 {
     using namespace container_utils;
+
+    TokenReader::TokenReader(vector<Token> tokens) : tokens_{std::move(tokens)}
+    {
+        if (not tokens.empty())
+            debug_info_ = tokens_.front().debug_info();
+    }
 
     size_t TokenReader::size() const
     {
@@ -35,20 +42,6 @@ namespace mxslc
         return tokens_[index_ + n];
     }
 
-    Span<Token> TokenReader::peek_until(const TokenType type, size_t max_tokens) const
-    {
-        max_tokens = std::min(max_tokens, size());
-        for (size_t i = 0; i < max_tokens; ++i)
-        {
-            if (tokens_[index_ + i] == type)
-            {
-                return Span{tokens_, index_, i+1};
-            }
-        }
-
-        return Span{tokens_, index_, max_tokens};
-    }
-
     Token TokenReader::consume()
     {
         check_bounds();
@@ -60,7 +53,7 @@ namespace mxslc
         if (empty())
             return std::nullopt;
         if (contains(types, peek().type()))
-            return std::move(tokens_[index_++]);
+            return consume();
         return std::nullopt;
     }
 
@@ -69,17 +62,14 @@ namespace mxslc
         Token token = consume();
         if (token == TokenType::Identifier or token.type().is_keyword())
             return token;
-        throw CompileError{token, "Unexpected token: " + token.lexeme()};
+        throw SyntaxError{token, "Unexpected token: " + token.lexeme() + "."};
     }
 
     void TokenReader::check_bounds(const size_t n) const
     {
         if (index_ + n >= tokens_.size())
-        {
-            if (tokens_.empty())
-                throw CompileError{"Unexpected end of tokens"};
-            else
-                throw CompileError{tokens_.back(), "Unexpected end of tokens"};
-        }
+            throw end_of_file_error(debug_info_);
+        else
+            debug_info_ = tokens_[index_ + n].debug_info();
     }
 }

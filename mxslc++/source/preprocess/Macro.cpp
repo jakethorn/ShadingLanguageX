@@ -6,6 +6,7 @@
 
 #include "scan.h"
 #include "common.h"
+#include "errors/compile_errors/PreprocessError.h"
 #include "preprocess/preprocess.h"
 #include "utils/container_utils.h"
 
@@ -23,6 +24,6 @@ namespace mxslc::preprocess
     void Macro::validate() const
     {
         if (Token{name_} != TokenType::Identifier or contains(Preprocessor::DIRECTIVES, name_))
-            throw CompileError{"Invalid macro name: " + name_};
+            throw PreprocessError{"Invalid macro name: " + name_ + "."};
     }
 }

@@ -78,6 +78,7 @@ namespace mxslc::runtime
         bool is_external() const { return is_external_; }
         void set_is_external();
 
+        string signature() const;
         string to_string() const override;
 
     protected:

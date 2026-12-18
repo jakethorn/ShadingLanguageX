@@ -43,6 +43,7 @@ namespace mxslc::runtime
         void init() const;
         void init(const TypePtr& type) const;
         void init(const vector<TypePtr>& types) const;
+        bool try_init() const;
         bool try_init(const vector<TypePtr>& types) const;
         void update() const;
         void reset() const;
@@ -56,7 +57,7 @@ namespace mxslc::runtime
         void validate(const Parameter& param) const;
 
         bool has_error() const;
-        const string& error_message() const;
+        const CompileError& error() const;
 
         string to_string() const override;
 

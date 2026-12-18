@@ -8,7 +8,6 @@
 #include <cctype>
 
 #include "debug/Debugger.h"
-#include "errors/CompileError.h"
 #include "runtime/Scope.h"
 #include "runtime/Runtime.h"
 #include "runtime/Type.h"
@@ -302,7 +301,7 @@ namespace mxslc::debug
     Debugger& Debugger::get()
     {
         if (instance_ == nullptr)
-            throw CompileError{"Debugger not created"};
+            throw InternalError{"Debugger not created."};
         return *instance_;
     }
 

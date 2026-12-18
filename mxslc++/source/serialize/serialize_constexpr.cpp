@@ -124,7 +124,7 @@ namespace mxslc::serialize
             if (VarPtr basic_value = CONSTEXPR_FUNCS.at(category)(type, comptime_values))
             {
                 if (not basic_value->type()->equals(type))
-                    throw CompileError{"Comptime expressions evaluated to a variable of type " + basic_value->type()->to_string() + ", not " + type->to_string()};
+                    throw TypeError{"Comptime expression did not evaluate to a " + type->to_string() + ", but instead evaluated to a " + basic_value->type()->to_string() + "."};
                 return basic_value;
             }
         }

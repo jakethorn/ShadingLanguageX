@@ -17,7 +17,8 @@
 #include "runtime/Runtime.h"
 #include "statements/Statement.h"
 #include "utils/io_utils.h"
-#include "errors/CompileError.h"
+#include "errors/ErrorReporter.h"
+#include "errors/fatal_errors/ConfigurationError.h"
 #include "preprocess/preprocess.h"
 #include "runtime/utils/invoke.h"
 
@@ -45,13 +46,16 @@ namespace mxslc
 
         Runtime& compile(const string& source, const optional<fs::path>& src_path, CompileOptions opts)
         {
+            // clear errors before next compile
+            ErrorReporter::clear();
+
             // add default compile options
             opts.add_default_search_directories();
             opts.add_default_includes();
 
             // scan and preprocess tokens
             vector<Token> tokens = scan_string(source, src_path);
-            preprocess::preprocess(tokens, opts, src_path);
+            preprocess::preprocess(tokens, src_path, opts);
 
             // create runtime
             Runtime& runtime = Runtime::create(std::move(opts));
@@ -64,8 +68,9 @@ namespace mxslc
             // invoke entry function if there is one
             invoke_entry_function();
 
-            // finalise runtime and return
+            // finalise runtime
             runtime.finalise();
+
             return runtime;
         }
     }
@@ -156,7 +161,7 @@ namespace mxslc
     fs::path compile_to_file(const string& source, const CompileOptions& opts)
     {
         if (not opts.output_file)
-            throw CompileError{"Please specify output file using CompileOptions.output_file."};
+            throw ConfigurationError{"Please specify output file using CompileOptions.output_file."};
         const string mtlx = compile_to_string(source, opts);
         io_utils::save_file(*opts.output_file, mtlx);
         return *opts.output_file;

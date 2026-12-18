@@ -9,6 +9,7 @@
 #include <MaterialXFormat/Util.h>
 #include <MaterialXFormat/XmlIo.h>
 
+#include "errors/fatal_errors/ConfigurationError.h"
 #include "expressions/interface.h"
 #include "expressions/NullExpression.h"
 #include "runtime/interface.h"
@@ -237,6 +238,6 @@ namespace mxslc
                 return;
         }
 
-        throw CompileError{"MaterialX version " + latest_version + " libraries could not be found.\nSearched directories:\n" + searched_dirs};
+        throw ConfigurationError{"MaterialX version " + latest_version + " libraries could not be found.\nSearched directories:\n" + searched_dirs};
     }
 }

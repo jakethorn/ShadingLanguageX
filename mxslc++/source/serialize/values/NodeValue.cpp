@@ -6,6 +6,7 @@
 
 #include <cassert>
 
+#include "errors/compile_errors/SerializeError.h"
 #include "utils/mtlx_utils.h"
 #include "serialize/name_prefix_utils.h"
 #include "serialize/values/interface.h"
@@ -72,7 +73,7 @@ namespace mxslc::serialize::values
         const mx::NodeGraphPtr node_graph = input->getParent()->asA<mx::NodeGraph>();
 
         if (node_graph->getParent() != node_->getParent())
-            throw CompileError{"Invalid node graph input. You cannot reference variables from an enclosing function in a nodegraph function."};
+            throw SerializeError{"Invalid node graph input. You cannot reference variables from an enclosing function in a nodegraph function."};
 
         mtlx_utils::set_connected_node(input, node_);
     }

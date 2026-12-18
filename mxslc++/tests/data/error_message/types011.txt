@@ -1,1 +1,9 @@
-types011.mxsl, line 2: Function already defined in types011.mxsl, line 2: string foo()
+-- Runtime error --------------------------------------- types011.mxsl:2
+
+Function already defined in types011.mxsl, line 2: string foo().
+
+   1 | 
+-> 2 | inline string foo<vec2, vec3, BSDF, mat4>()
+   3 | {
+
+

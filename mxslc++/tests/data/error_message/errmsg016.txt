@@ -1,1 +1,7 @@
-errmsg016.mxsl, line 1: Type not defined: Point
+-- Runtime error -------------------------------------- errmsg016.mxsl:1
+
+Type not defined: Point.
+
+-> 1 | Point p = {1.0, 2.0};
+
+

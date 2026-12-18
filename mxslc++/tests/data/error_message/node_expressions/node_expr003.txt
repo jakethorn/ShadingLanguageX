@@ -1,1 +1,9 @@
-node_expr003.mxsl, line 4: Ambiguously typed node expression
+-- Type error -------------------------------------- node_expr003.mxsl:4
+
+Unable to infer the type of the node expression: nodekarma:foo.
+
+   3 | vec3 nm2 = node karma:foo();
+-> 4 | auto nm3 = node karma:foo();
+   5 | vec2 nm4 = node bar<vec2>(a=1, b=2, c=3);
+
+

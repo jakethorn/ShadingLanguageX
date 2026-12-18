@@ -5,8 +5,8 @@
 #ifndef MXSLC_AMBIGUOUSFUNCTIONERROR_H
 #define MXSLC_AMBIGUOUSFUNCTIONERROR_H
 
-#include "CompileError.h"
 #include "common.h"
+#include "CompileError.h"
 
 namespace mxslc::runtime
 {
@@ -22,7 +22,9 @@ namespace mxslc
         AmbiguousFunctionError(const FunctionQuery& query, const vector<FuncPtr>& funcs);
 
     private:
-        static string format(const FunctionQuery& query, const vector<FuncPtr>& funcs);
+        static string format_message(const FunctionQuery& query, const vector<FuncPtr>& funcs);
+
+        inline static const string CATEGORY = "Function resolution error";
     };
 }
 

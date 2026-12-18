@@ -6,12 +6,15 @@
 
 #include <cassert>
 
+#include "errors/error_messages.h"
 #include "runtime/interface.h"
 #include "runtime/Scope.h"
 #include "runtime/Type.h"
 #include "serialize/Serializer.h"
 #include "serialize/values/interface.h"
-#include "errors/CompileError.h"
+#include "errors/compile_errors/CompileError.h"
+#include "errors/compile_errors/RuntimeError.h"
+#include "errors/compile_errors/ValueError.h"
 #include "serialize/node_name_utils.h"
 #include "serialize/name_prefix_utils.h"
 #include "serialize/values/CompileTimeValue.h"
@@ -59,9 +62,9 @@ namespace mxslc::runtime
         mods_ = std::move(mods);
         mods_.validate(TokenType::Const, TokenType::Mutable, TokenType::Comptime, TokenType::Uniform);
         if (is_const() and is_mutable())
-            throw CompileError{"Variables cannot be both const and mutable"};
+            throw CompileError{"A variable cannot be both const and mutable."};
         if (mods_.contains(TokenType::Comptime) and mods_.contains(TokenType::Geomprop))
-            throw CompileError{"Variables cannot be both comptime and geomprop"};
+            throw CompileError{"A variable cannot be both comptime and geomprop."};
     }
 
     const TypePtr& Variable::type() const
@@ -153,7 +156,7 @@ namespace mxslc::runtime
     VarPtr Variable::child(const size_t index)
     {
         if (index >= children_.size())
-            throw CompileError{"Index out of bounds: " + std::to_string(index)};
+            throw out_of_range_error(index, children_.size());
 
         return children_.at(index);
     }
@@ -195,9 +198,9 @@ namespace mxslc::runtime
         if (is_initialized_)
         {
             if (is_temporary())
-                throw CompileError{"Cannot assign value to a temporary variable"};
+                throw RuntimeError{"A value cannot be assigned to a temporary variable."};
             if (not is_assignable())
-                throw CompileError{"Cannot assign value to non-mutable variable: " + name_};
+                throw RuntimeError{"A value cannot be assigned to a non-mutable variable: " + signature() + "\nUse the mutable modifier if you want to change a variable after its definition."};
         }
 
         if (other->has_value())
@@ -306,7 +309,7 @@ namespace mxslc::runtime
             return value->get();
         if (const NullValuePtr& value = cast_value<NullValue>(value_impl()))
             return Primitive{};
-        throw CompileError{"Variable is not available at compile-time"};
+        throw ValueError{"You are trying to use a value that is not known at compile-time (e.g. position()) as part of a compile-time operation (e.g. the condition of an if-statement)."};
     }
 
     void Variable::set_is_external()
@@ -314,6 +317,11 @@ namespace mxslc::runtime
         is_external_ = true;
         for (const VarPtr& child : children_)
             child->set_is_external();
+    }
+
+    string Variable::signature() const
+    {
+        return (not mods_.empty() ? mods_.to_string() + " " : "") + type_->to_string() + " " + name_;
     }
 
     string Variable::to_string() const
@@ -338,7 +346,7 @@ namespace mxslc::runtime
     void Variable::copy_value(ValuePtr value)
     {
         if (is_comptime() and not is_value_compile_time(value))
-            throw CompileError{"Cannot assign a non-compile-time value to a comptime variable"};
+            throw ValueError{"A non compile-time value cannot be assigned to a comptime variable."};
 
         if (is_temporary() or is_local())
         {

@@ -4,6 +4,7 @@
 
 #include "expressions/DefaultGeomPropExpression.h"
 
+#include "errors/compile_errors/MaterialXError.h"
 #include "expressions/interface.h"
 #include "runtime/interface.h"
 #include "runtime/Runtime.h"
@@ -29,7 +30,7 @@ namespace mxslc::expressions
         geomprop_ = doc->getGeomPropDef(name_);
 
         if (geomprop_ == nullptr)
-            throw CompileError{"Unknown defaultgeomprop name: '" + name_ + "'"};
+            throw MaterialXError{"Geometric property not defined: " + name_ + "."};
     }
 
     TypePtr DefaultGeomPropExpression::type_impl() const

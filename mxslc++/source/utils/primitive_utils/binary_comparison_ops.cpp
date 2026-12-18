@@ -2,6 +2,7 @@
 // Created by jaket on 11/07/2026.
 //
 
+#include "errors/error_messages.h"
 #include "utils/primitive_utils.h"
 #include "runtime/Type.h"
 
@@ -30,7 +31,7 @@ namespace mxslc::primitive_utils
         COMPARISON_OP_IF(string, OP)
         COMPARISON_OP_IF(fs::path, OP)
 
-        throw CompileError{"Binary operator " TO_STRING(OP) " not supported for values of type '" + in1.type_name() + "' and '" + in2.type_name() + "'"};
+        throw binary_op_error(TO_STRING(OP), in1.type_name(), in2.type_name());
 #undef OP
     }
 
@@ -50,7 +51,7 @@ namespace mxslc::primitive_utils
         COMPARISON_OP_IF(string, OP)
         COMPARISON_OP_IF(fs::path, OP)
 
-        throw CompileError{"Binary operator " TO_STRING(OP) " not supported for values of type '" + in1.type_name() + "' and '" + in2.type_name() + "'"};
+        throw binary_op_error(TO_STRING(OP), in1.type_name(), in2.type_name());
 #undef OP
     }
 
@@ -61,7 +62,7 @@ namespace mxslc::primitive_utils
         COMPARISON_OP_IF(int, OP)
         COMPARISON_OP_IF(bool, OP)
 
-        throw CompileError{"Binary operator " TO_STRING(OP) " not supported for values of type '" + in1.type_name() + "' and '" + in2.type_name() + "'"};
+        throw binary_op_error(TO_STRING(OP), in1.type_name(), in2.type_name());
 #undef OP
     }
 
@@ -72,7 +73,7 @@ namespace mxslc::primitive_utils
         COMPARISON_OP_IF(int, OP)
         COMPARISON_OP_IF(bool, OP)
 
-        throw CompileError{"Binary operator " TO_STRING(OP) " not supported for values of type '" + in1.type_name() + "' and '" + in2.type_name() + "'"};
+        throw binary_op_error(TO_STRING(OP), in1.type_name(), in2.type_name());
 #undef OP
     }
 
@@ -83,7 +84,7 @@ namespace mxslc::primitive_utils
         COMPARISON_OP_IF(int, OP)
         COMPARISON_OP_IF(bool, OP)
 
-        throw CompileError{"Binary operator " TO_STRING(OP) " not supported for values of type '" + in1.type_name() + "' and '" + in2.type_name() + "'"};
+        throw binary_op_error(TO_STRING(OP), in1.type_name(), in2.type_name());
 #undef OP
     }
 
@@ -94,7 +95,7 @@ namespace mxslc::primitive_utils
         COMPARISON_OP_IF(int, OP)
         COMPARISON_OP_IF(bool, OP)
 
-        throw CompileError{"Binary operator " TO_STRING(OP) " not supported for values of type '" + in1.type_name() + "' and '" + in2.type_name() + "'"};
+        throw binary_op_error(TO_STRING(OP), in1.type_name(), in2.type_name());
 #undef OP
     }
 }

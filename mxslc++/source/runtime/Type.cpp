@@ -6,10 +6,11 @@
 
 #include "runtime/Type.h"
 
+#include "errors/error_messages.h"
 #include "runtime/utils/monomorphize.h"
 #include "utils/string_utils.h"
-#include "errors/CompileError.h"
 #include "runtime/interface.h"
+#include "errors/compile_errors/TypeError.h"
 
 namespace mxslc::runtime
 {
@@ -97,7 +98,7 @@ namespace mxslc::runtime
         if (index < fields_.size())
             return fields_.at(index);
 
-        throw CompileError{"Expression of type " + to_string() + " does not have a field at index " + std::to_string(index)};
+        throw out_of_range_error(index, fields_.size());
     }
 
     const Field& Type::field(const string& name) const
@@ -108,7 +109,7 @@ namespace mxslc::runtime
                 return field;
         }
 
-        throw CompileError{"Expression of type " + to_string() + " does not have a field with the name " + name};
+        throw TypeError{"Expression of type " + to_string() + " does not have a field with the name " + name + "."};
     }
 
     size_t Type::field_index(const string& name) const
@@ -121,7 +122,7 @@ namespace mxslc::runtime
             ++i;
         }
 
-        throw CompileError{"Expression of type " + to_string() + " does not have a field with the name " + name};
+        throw TypeError{"Expression of type " + to_string() + " does not have a field with the name " + name + "."};
     }
 
     void Type::add_method(weak_ptr<Function> method)
@@ -330,7 +331,7 @@ namespace mxslc::runtime
         for (const Field& field : fields_)
         {
             if (field.has_name() != has_names)
-                throw CompileError{"Either all type fields must be named or none them\nType: " + to_string()};
+                throw TypeError{"Either all type fields must be named or none them\nType: " + to_string()};
         }
     }
 
@@ -356,7 +357,7 @@ namespace mxslc::runtime
         if (not has_fields())
             return result;
 
-        result += "{";
+        result += '{';
         for (const Field& field : fields_)
         {
             result += field.to_string();
@@ -366,7 +367,7 @@ namespace mxslc::runtime
         result.pop_back();
         result.pop_back();
 
-        result += "}";
+        result += '}';
         return result;
     }
 }

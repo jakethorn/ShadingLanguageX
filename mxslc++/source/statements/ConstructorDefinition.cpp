@@ -56,7 +56,7 @@ namespace mxslc::statements
 
             vector<Token> tokens = scan_string(std::move(code));
             Parser parser{std::move(tokens)};
-            return parser.function_body();
+            return parser.block_statement();
         }
     }
 

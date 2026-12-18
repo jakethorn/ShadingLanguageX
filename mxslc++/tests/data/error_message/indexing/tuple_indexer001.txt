@@ -1,1 +1,8 @@
-tuple_indexer001.mxsl, line 3: Fields of type '{float, vector2}' must all be the same type to be accessed using an index that is not known at compile-time
+-- Type error ---------------------------------- tuple_indexer001.mxsl:3
+
+Fields of type '{float, vector2}' must all be the same type to be accessed using an index that is not known at compile-time.
+
+   2 | int i = geompropvalue("i", 0);
+-> 3 | float b = a[i];
+
+

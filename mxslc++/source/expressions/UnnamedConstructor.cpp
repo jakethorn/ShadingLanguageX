@@ -4,12 +4,11 @@
 
 #include "expressions/UnnamedConstructor.h"
 
+#include "errors/compile_errors/RuntimeError.h"
 #include "runtime/interface.h"
 #include "runtime/Runtime.h"
-#include "runtime/Scope.h"
 #include "runtime/Type.h"
 #include "runtime/utils/monomorphize.h"
-#include "errors/CompileError.h"
 #include "expressions/interface.h"
 
 namespace mxslc::expressions
@@ -32,7 +31,7 @@ namespace mxslc::expressions
             try_init_expressions(types);
 
             if (initialized_expr_count_ == prev_initialized_expr_count)
-                throw CompileError{init_error_message(types)};
+                throw RuntimeError{init_error_message(types)};
         }
     }
 
@@ -132,13 +131,13 @@ namespace mxslc::expressions
 
     string UnnamedConstructor::init_error_message(const vector<TypePtr>& types) const
     {
-        string message = "Cannot assign the unnamed constructor to a variable or parameter of type " + type_utils::to_string(types);
+        string message = "Cannot assign the unnamed constructor to a variable of type " + type_utils::to_string(types);
         message += "\nUnderlying errors:\n";
 
         for (size_t i = 0; i < exprs_.size(); ++i)
         {
             if (exprs_[i]->has_error())
-                message += "Argument " + std::to_string(i) + ": " + exprs_[i]->error_message() + "\n";
+                message += "Argument " + std::to_string(i) + ": " + exprs_[i]->error().message() + "\n";
         }
 
         return message;

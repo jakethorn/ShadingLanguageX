@@ -37,63 +37,83 @@ namespace mxslc
         }
     }
 
-    CompileError variable_undefined_error(const string& name)
+    RuntimeError variable_undefined_error(const string& name)
     {
-        return CompileError{"Variable not defined: " + name};
+        return RuntimeError{"Variable not defined: " + name + "."};
     }
 
-    CompileError variable_undefined_error(const VarPtr& var)
+    RuntimeError variable_undefined_error(const VarPtr& var)
     {
         return variable_undefined_error(var->name());
     }
 
-    CompileError variable_redefined_error(const VarPtr& var)
+    RuntimeError variable_redefined_error(const VarPtr& var)
     {
         const string& var_name = var->name();
 
         string message = debug_info_switch(
             var->debug_info(),
-            "Variable already defined in $filename, line $line: " + var_name,
-            "Variable already defined in $filename: " + var_name,
-            "Variable already defined on line $line: " + var_name,
-            "Variable already defined: " + var_name
+            "Variable with the name '" + var_name + "' already defined in $filename, line $line.",
+            "Variable with the name '" + var_name + "' already defined in $filename.",
+            "Variable with the name '" + var_name + "' already defined on line $line.",
+            "Variable with the name '" + var_name + "' already defined."
         );
 
-        return CompileError{std::move(message)};
+        return RuntimeError{std::move(message)};
     }
 
-    CompileError function_redefined_error(const FuncPtr& func)
+    RuntimeError function_redefined_error(const FuncPtr& func)
     {
         const string func_sig = func->signature();
 
         string message = debug_info_switch(
             func->debug_info(),
-            "Function already defined in $filename, line $line: " + func_sig,
-            "Function already defined in $filename: " + func_sig,
-            "Function already defined on line $line: " + func_sig,
-            "Function already defined: " + func_sig
+            "Function already defined in $filename, line $line: " + func_sig + ".",
+            "Function already defined in $filename: " + func_sig + ".",
+            "Function already defined on line $line: " + func_sig + ".",
+            "Function already defined: " + func_sig + "."
         );
 
-        return CompileError{std::move(message)};
+        return RuntimeError{std::move(message)};
     }
 
-    CompileError type_undefined_error(const string& name)
+    RuntimeError type_undefined_error(const string& name)
     {
-        return CompileError{"Type not defined: " + name};
+        return RuntimeError{"Type not defined: " + name + "."};
     }
 
-    CompileError type_redefined_error(const TypePtr& type)
+    RuntimeError type_redefined_error(const TypePtr& type)
     {
         const string& type_name = type->name();
 
         string message = debug_info_switch(
             type->debug_info(),
-            "Type already defined in $filename, line $line: " + type_name,
-            "Type already defined in $filename: " + type_name,
-            "Type already defined on line $line: " + type_name,
-            "Type already defined: " + type_name
+            "Type already defined in $filename, line $line: " + type_name + ".",
+            "Type already defined in $filename: " + type_name + ".",
+            "Type already defined on line $line: " + type_name + ".",
+            "Type already defined: " + type_name + "."
         );
 
-        return CompileError{std::move(message)};
+        return RuntimeError{std::move(message)};
+    }
+
+    TypeError binary_op_error(const string& op, const string& lhs_type, const string& rhs_type)
+    {
+        return TypeError{"Operator '" + op + "' not supported for values of type '" + lhs_type + "' and '" + rhs_type + "'."};
+    }
+
+    TypeError unary_op_error(const string& op, const string& rhs_type)
+    {
+        return TypeError{"Prefix operator '" + op + "' not supported for a value of type '" + rhs_type + "'."};
+    }
+
+    InternalError end_of_file_error(DebugInfo debug_info)
+    {
+        string message = "The compiler encountered the end of " + (debug_info.path() ? debug_info.path()->filename().string() : "the file") + " before it expected to, you likely have a syntax error in the code.";
+
+        if (debug_info.path() or debug_info.line() > 0)
+            return InternalError{std::move(debug_info), std::move(message)};
+        else
+            return InternalError{std::move(message)};
     }
 }

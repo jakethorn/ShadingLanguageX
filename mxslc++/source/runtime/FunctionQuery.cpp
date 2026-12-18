@@ -7,7 +7,7 @@
 #include "runtime/Function.h"
 #include "runtime/Type.h"
 #include "runtime/ArgumentList.h"
-#include "errors/CompileError.h"
+#include "errors/fatal_errors/InternalError.h"
 #include "utils/string_utils.h"
 
 namespace mxslc::runtime
@@ -90,7 +90,7 @@ namespace mxslc::runtime
         if (matches.empty())
         {
             if (throw_on_fail)
-                throw CompileError{"No matches found"};
+                throw InternalError{"No function matches found."};
             else
                 return nullptr;
         }
@@ -108,7 +108,7 @@ namespace mxslc::runtime
             else
             {
                 if (throw_on_fail)
-                    throw CompileError{"Too many matches found"};
+                    throw InternalError{"Too many function matches found."};
                 else
                     return nullptr;
             }
@@ -238,7 +238,7 @@ namespace mxslc::runtime
         {
             string types = type_utils::to_string(*return_types);
             string_utils::replace_last(types, ", ", " or ");
-            result += types + " ";
+            result += types + ' ';
         }
 
         if (class_type != nullptr and *class_type != nullptr)
@@ -248,14 +248,34 @@ namespace mxslc::runtime
             result += *name;
 
         if (template_type != nullptr and *template_type != nullptr)
-            result += "<" + (*template_type)->to_string() + ">";
+            result += '<' + (*template_type)->to_string() + '>';
 
         if (is_parameterless == nullptr or not *is_parameterless)
         {
-            result += "(";
+            result += '(';
             if (args != nullptr)
-                result += args->to_string();
-            result += ")";
+            {
+                vector<string> arg_strings;
+                for (const Argument& arg : *args)
+                {
+                    string arg_string = arg.modifiers().to_string();
+                    if (not arg_string.empty())
+                        arg_string += ' ';
+
+                    if (arg.try_init())
+                        arg_string += arg.type()->to_string();
+                    else
+                        arg_string += "<inferred type>";
+
+                    if (arg.is_named())
+                        arg_string += " " + arg.name();
+
+                    arg_strings.push_back(std::move(arg_string));
+                }
+
+                result += join(arg_strings, ", ");
+            }
+            result += ')';
         }
 
         return result;

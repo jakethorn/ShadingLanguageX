@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 #include "compile.h"
-#include "errors/CompileError.h"
+#include "errors/compile_errors/CompileError.h"
 #include "utils/data_utils.h"
 
 namespace fs = std::filesystem;
@@ -29,14 +29,14 @@ TEST_P(failure_tests, compiler_throws_compile_error)
             {
                 mxslc::compile_to_string(input_path);
             }
-            catch(const mxslc::CompileError& e)
+            catch(const mxslc::ShadingLanguageXError& e)
             {
-                std::cout << "Caught expected error: " << e.what() << std::endl;
+                std::cout << "Caught expected error: " << e.what() << '\n';
                 throw;
             }
         },
-        mxslc::CompileError
-    ) << "\nFailed to throw CompileError: " << input_path << "\n\n" << read_file(input_path);
+        mxslc::ShadingLanguageXError
+    ) << "\nFailed to throw ShadingLanguageXError: " << input_path << "\n\n" << read_file(input_path);
 }
 
 vector<fs::path> get_failure_files()

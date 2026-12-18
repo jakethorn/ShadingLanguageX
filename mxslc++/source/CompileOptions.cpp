@@ -4,6 +4,8 @@
 
 #include "CompileOptions.h"
 
+#include "errors/fatal_errors/ConfigurationError.h"
+#include "errors/fatal_errors/IOError.h"
 #include "runtime/interface.h"
 #include "runtime/variables/Variable.h"
 #include "utils/container_utils.h"
@@ -103,7 +105,7 @@ namespace mxslc
         const string key = normalise_source_name(name);
         const auto it = sources_.find(key);
         if (it == sources_.end())
-            throw CompileError{"Source does not exist: " + name};
+            throw IOError{"Source does not exist: " + name};
 
         return it->second;
     }
@@ -166,7 +168,7 @@ namespace mxslc
     {
         if (has_macro(name))
             return macros_.at(name);
-        throw CompileError{"Macro does not exist: " + name};
+        throw ConfigurationError{"Macro does not exist: " + name + "."};
     }
 
     bool CompileOptions::has_macro(const string& name) const
@@ -206,11 +208,11 @@ namespace mxslc
         globals_.clear();
     }
 
-    const VarPtr &CompileOptions::get_global(const string& name) const
+    const VarPtr& CompileOptions::get_global(const string& name) const
     {
         if (has_global(name))
             return globals_.at(name);
-        throw CompileError{"Global does not exist: " + name};
+        throw ConfigurationError{"Global does not exist: " + name + "."};
     }
 
     bool CompileOptions::has_global(const string& name) const

@@ -4,6 +4,7 @@
 
 #include "serialize/values/DefaultGeomPropValue.h"
 
+#include "errors/compile_errors/SerializeError.h"
 #include "runtime/Type.h"
 #include "utils/mtlx_utils.h"
 #include "serialize/values/interface.h"
@@ -22,7 +23,7 @@ namespace mxslc::serialize::values
 
     void DefaultGeomPropValue::set_as_node_input(const mx::InputPtr& input) const
     {
-        throw CompileError{"defaultgeomprop attributes can only be used on NodeDef/NodeGraph inputs"};
+        throw SerializeError{"defaultgeomprop attributes can only be used on NodeDef/NodeGraph inputs."};
     }
 
     void DefaultGeomPropValue::set_as_node_def_input(const mx::InputPtr& input) const
@@ -32,7 +33,7 @@ namespace mxslc::serialize::values
 
     void DefaultGeomPropValue::set_as_node_graph_output(const mx::OutputPtr& output) const
     {
-        throw CompileError{"defaultgeomprop attributes can only be used on NodeDef/NodeGraph inputs"};
+        throw SerializeError{"defaultgeomprop attributes can only be used on NodeDef/NodeGraph inputs."};
     }
 
     void DefaultGeomPropValue::set_as_node_graph_input(const mx::InputPtr& input) const

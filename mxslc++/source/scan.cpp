@@ -9,7 +9,7 @@
 
 #include "utils/io_utils.h"
 #include "utils/container_utils.h"
-#include "errors/CompileError.h"
+#include "errors/ErrorReporter.h"
 
 namespace mxslc
 {
@@ -166,7 +166,7 @@ namespace mxslc
             return false;
         }
 
-        Token next_token(const string_view text, const size_t line)
+        Token next_token(const string_view text)
         {
             if (Token token; try_match_whitespace(text, token)
                              or try_match_compound_symbol(text, token)
@@ -180,43 +180,71 @@ namespace mxslc
             {
                 return token;
             }
+            else
+            {
+                return Token{TokenType::Unknown, string{text.front()}};
+            }
+        }
 
-            throw CompileError{"Scanning error on line " + std::to_string(line) + ", character: " + text.front()};
+        void report_error(string_view& text, const Token& token)
+        {
+            // report bad token
+            ErrorReporter::report("Scanning error", token, "Unsupported character: " + token.lexeme() + ".");
+
+            // fast-forward to end of line
+            text.remove_prefix(std::min(text.find('\n'), text.size()));
         }
     }
 
-    vector<Token> scan_string(string_view text, const optional<fs::path>& src_path)
+    vector<Token> scan_string(string text, const optional<fs::path>& src_path)
     {
-        vector<Token> tokens;
-        size_t line = 1;
+        // initialise
+        string_view view{text};
         const SharedPathPtr shared_path = copy_to_shared_ptr(src_path);
+        size_t line = 1;
+        vector<Token> tokens;
 
-        while (not text.empty())
+        // add file to error reporter for better error diagnostics
+        if (src_path)
+            ErrorReporter::add_file(*src_path, text);
+
+        // scan
+        while (not view.empty())
         {
-            Token token = next_token(text, line);
-            text.remove_prefix(token.lexeme().length());
+            // get next token
+            Token token = next_token(view);
+            token.set_debug_info({shared_path, line});
 
-            if (token == TokenType::Whitespace)
+            // move forward through the text
+            view.remove_prefix(token.lexeme().length());
+
+            // handle special tokens
+            if (token == TokenType::Unknown)
+            {
+                report_error(view, token);
+                continue;
+            }
+            else if (token == TokenType::Whitespace)
             {
                 continue;
             }
-
-            if (token == TokenType::Comment)
+            else if (token == TokenType::Comment)
             {
                 const string& comment = token.lexeme();
                 line += std::count(comment.begin(), comment.end(), '\n');
                 continue;
             }
-
-            token.set_debug_info({shared_path, line});
-
-            if (token == TokenType::Newline)
+            else if (token == TokenType::Newline)
             {
                 ++line;
             }
 
+            // add token to list
             tokens.push_back(std::move(token));
         }
+
+        // throw errors (if any)
+        ErrorReporter::throw_if_errors();
 
         return tokens;
     }

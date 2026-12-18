@@ -9,7 +9,7 @@
 
 namespace mxslc
 {
-    class CompileError;
+    class ShadingLanguageXError;
 
     class Logger
     {
@@ -26,7 +26,7 @@ namespace mxslc
         static void info(const string& message);
         static void warning(const string& message);
         static void error(const string& message);
-        static void error(const CompileError& e);
+        static void error(const ShadingLanguageXError& e);
 
         static void disable();
         static void disable(Level level);
