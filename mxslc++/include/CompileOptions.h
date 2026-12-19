@@ -47,11 +47,11 @@ namespace mxslc
         void add_include(fs::path include);
         void add_default_includes();
         void clear_includes();
-        vector<fs::path> includes() const { return includes_; };
+        const vector<fs::path>& includes() const { return includes_; }
 
         void add_library(fs::path library);
         void clear_libraries();
-        vector<fs::path> libraries() const { return libraries_; };
+        const vector<fs::path>& libraries() const { return libraries_; }
 
         // In-memory sources, keyed by the path as written in an #include or
         // #library directive. They take precedence over the file system, so a

@@ -2,25 +2,25 @@
 // Created by jaket on 27/06/2026.
 //
 
-#include "errors/compile_errors/AmbiguousFunctionError.h"
+#include "errors/compile_errors/FunctionResolutionError.h"
 #include "runtime/Function.h"
 #include "runtime/FunctionQuery.h"
 #include "runtime/Type.h"
 
 namespace mxslc
 {
-    AmbiguousFunctionError::AmbiguousFunctionError(const string& message) : CompileError{CATEGORY, message}
+    FunctionResolutionError::FunctionResolutionError(const string& message) : CompileError{CATEGORY, message}
     {
 
     }
 
-    AmbiguousFunctionError::AmbiguousFunctionError(const FunctionQuery& query, const vector<FuncPtr>& funcs)
-        : AmbiguousFunctionError{format_message(query, funcs)}
+    FunctionResolutionError::FunctionResolutionError(const FunctionQuery& query, const vector<FuncPtr>& funcs)
+        : FunctionResolutionError{format_message(query, funcs)}
     {
 
     }
 
-    string AmbiguousFunctionError::format_message(const FunctionQuery& query, const vector<FuncPtr>& funcs)
+    string FunctionResolutionError::format_message(const FunctionQuery& query, const vector<FuncPtr>& funcs)
     {
         const string func_type = query.has_class_type() ? "method" : "function";
         const string func_name = query.has_class_type() ? (*query.class_type)->to_string() + "." + *query.name : *query.name;

@@ -6,7 +6,7 @@
 
 #include "expressions/Expression.h"
 
-#include "errors/compile_errors/AmbiguousFunctionError.h"
+#include "errors/compile_errors/FunctionResolutionError.h"
 #include "errors/compile_errors/CompileError.h"
 #include "errors/fatal_errors/InternalError.h"
 #include "runtime/Runtime.h"
@@ -69,7 +69,7 @@ namespace mxslc::expressions
             init_subexpressions(target_types);
             init_impl(target_types);
         }
-        catch (const AmbiguousFunctionError& e)
+        catch (const FunctionResolutionError& e)
         {
             error_ = e;
             is_initialized_ = false;

@@ -5,12 +5,11 @@
 #ifndef MXSLC_INTERNALERROR_H
 #define MXSLC_INTERNALERROR_H
 
-#include "common.h"
 #include "errors/ShadingLanguageXError.h"
 
 namespace mxslc
 {
-    class InternalError final : public ShadingLanguageXError
+    class InternalError : public ShadingLanguageXError
     {
     public:
         explicit InternalError(string message) : ShadingLanguageXError{CATEGORY, std::move(message)} { }

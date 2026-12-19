@@ -4,7 +4,7 @@
 
 #include "runtime/utils/FunctionResolver.h"
 
-#include "errors/compile_errors/AmbiguousFunctionError.h"
+#include "errors/compile_errors/FunctionResolutionError.h"
 #include "errors/compile_errors/RuntimeError.h"
 #include "runtime/ArgumentList.h"
 #include "runtime/Function.h"
@@ -60,9 +60,9 @@ namespace mxslc::runtime_utils
         }
 
         if (underlying_errors_.empty())
-            throw AmbiguousFunctionError{query_, checked_funcs};
+            throw FunctionResolutionError{query_, checked_funcs};
         else
-            throw AmbiguousFunctionError{underlying_errors_[0]};
+            throw FunctionResolutionError{underlying_errors_[0]};
     }
 
     FuncPtr FunctionResolver::resolve(const Scope*& scope, vector<FuncPtr>& checked_funcs) const

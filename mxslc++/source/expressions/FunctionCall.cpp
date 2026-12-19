@@ -6,7 +6,7 @@
 
 #include "expressions/FunctionCall.h"
 
-#include "errors/compile_errors/AmbiguousFunctionError.h"
+#include "errors/compile_errors/FunctionResolutionError.h"
 #include "expressions/MethodCall.h"
 #include "expressions/ThisExpression.h"
 #include "expressions/interface.h"

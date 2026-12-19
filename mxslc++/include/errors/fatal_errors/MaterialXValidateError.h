@@ -5,14 +5,14 @@
 #ifndef MXSLC_MATERIALXVALIDATEERROR_H
 #define MXSLC_MATERIALXVALIDATEERROR_H
 
-#include "errors/ShadingLanguageXError.h"
+#include "errors/fatal_errors/InternalError.h"
 
 namespace mxslc
 {
-    class MaterialXValidateError : public ShadingLanguageXError
+    class MaterialXValidateError final : public InternalError
     {
     public:
-        explicit MaterialXValidateError(const string& message) : ShadingLanguageXError{format_message(message)} { }
+        explicit MaterialXValidateError(const string& message) : InternalError{format_message(message)} { }
 
     private:
         static string format_message(const string& message)
