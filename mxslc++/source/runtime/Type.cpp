@@ -341,7 +341,7 @@ namespace mxslc::runtime
         for (const Field& field : fields_)
         {
             if (field.has_name() != has_names)
-                throw TypeError{"Either all type fields must be named or none them\nType: " + to_string()};
+                throw TypeError{"Either all type fields must be named or none of them.\nType: " + to_string()};
         }
     }
 
