@@ -315,6 +315,16 @@ namespace mxslc::runtime
         return type;
     }
 
+    TypePtr Type::unnamed_struct(const vector<TypePtr>& field_types)
+    {
+        for (const TypePtr& field_type : field_types)
+            assert(field_type->is_resolved());
+
+        TypePtr type = create_type(field_types);
+        type->set_resolved();
+        return type;
+    }
+
     TypePtr Type::resolve(const string& name)
     {
         TypePtr type = create_type(name);

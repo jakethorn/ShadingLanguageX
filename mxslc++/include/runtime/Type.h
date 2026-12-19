@@ -108,6 +108,7 @@ namespace mxslc::runtime
         static TypePtr tuple_of(TypePtr template_type);
         static vector<TypePtr> tuples_of(const vector<TypePtr>& template_types);
         static TypePtr unnamed_struct(TypePtr field_type, size_t field_count);
+        static TypePtr unnamed_struct(const vector<TypePtr>& field_types);
 
     private:
         void set_resolved() { is_resolved_ = true; }
