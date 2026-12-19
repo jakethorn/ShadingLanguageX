@@ -6,12 +6,13 @@
 #define MXSLC_DEBUGINFO_H
 
 #include "common.h"
+#include "utils/Stringable.h"
 
 namespace mxslc
 {
     class Token;
 
-    class DebugInfo
+    class DebugInfo : public Stringable
     {
     public:
         DebugInfo() = default;
@@ -24,13 +25,13 @@ namespace mxslc
         // Token copier
         DebugInfo(const Token& token);
 
+        bool empty() const { return path_ == nullptr and line_ == 0; }
+
         const SharedPathPtr& path() const { return path_; }
+        string filename() const { return path_ ? path_->filename().string() : ""; }
         size_t line() const { return line_; }
 
-        string filename() const
-        {
-            return path_ ? path_->filename().string() : "";
-        }
+        string to_string() const override;
 
     private:
         SharedPathPtr path_;

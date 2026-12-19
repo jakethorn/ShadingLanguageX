@@ -79,7 +79,7 @@ namespace mxslc::runtime
 
     void Variable::set_debug_info(const DebugInfo& debug_info)
     {
-        if (debug_info_.path() == nullptr and debug_info_.line() == 0)
+        if (debug_info_.empty())
             debug_info_ = debug_info;
     }
 

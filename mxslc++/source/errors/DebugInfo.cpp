@@ -11,4 +11,15 @@ namespace mxslc
     {
 
     }
+
+    string DebugInfo::to_string() const
+    {
+        if (path_ and line_ > 0)
+            return filename() + ':' + std::to_string(line_);
+        if (path_)
+            return filename();
+        if (line_ > 0)
+            return "line " + std::to_string(line_);
+        return "";
+    }
 }

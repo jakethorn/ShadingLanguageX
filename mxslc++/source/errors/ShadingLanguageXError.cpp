@@ -13,16 +13,6 @@ namespace mxslc
         // 80 - len("[ERROR]")
         constexpr size_t HEADER_WIDTH = 72;
 
-        string format_location(const DebugInfo& debug_info)
-        {
-            const string filename = debug_info.filename();
-            const string line = debug_info.line() > 0 ? std::to_string(debug_info.line()) : "";
-
-            if (filename.empty())
-                return line.empty() ? "" : "line " + line;
-            return line.empty() ? filename : filename + ":" + line;
-        }
-
         string format_header(const string& category, const string& location)
         {
             const string title = "-- " + (category.empty() ? "ERROR" : category) + " ";
@@ -79,12 +69,12 @@ namespace mxslc
 
     bool ShadingLanguageXError::has_debug_info() const
     {
-        return debug_info_.has_value() and (debug_info_->path() != nullptr or debug_info_->line() > 0);
+        return not debug_info_.empty();
     }
 
     const DebugInfo& ShadingLanguageXError::debug_info() const
     {
-        return *debug_info_;
+        return debug_info_;
     }
 
     void ShadingLanguageXError::set_message(string message)
@@ -100,7 +90,7 @@ namespace mxslc
 
     void ShadingLanguageXError::update_what()
     {
-        const string location = has_debug_info() ? format_location(*debug_info_) : "";
+        const string location = debug_info_.to_string();
         if (category_.empty() and location.empty())
         {
             what_ = message_;
@@ -120,7 +110,7 @@ namespace mxslc
         // context block
         if (has_debug_info())
         {
-            const ErrorContext context = ErrorReporter::get_error_context(*debug_info_);
+            const ErrorContext context = ErrorReporter::get_error_context(debug_info_);
             if (not context.empty())
                 what_ += context.to_string() + "\n\n";
         }

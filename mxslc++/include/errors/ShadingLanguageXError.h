@@ -36,7 +36,7 @@ namespace mxslc
         void update_what();
 
         string category_;
-        optional<DebugInfo> debug_info_;
+        DebugInfo debug_info_;
         string message_;
 
         string what_;
