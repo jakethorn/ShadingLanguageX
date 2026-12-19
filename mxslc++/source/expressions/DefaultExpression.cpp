@@ -32,7 +32,7 @@ namespace mxslc::expressions
         else if (types.size() == 1)
             type_ = types[0];
         else
-            throw CompileError{"Ambiguous default expression"};
+            throw TypeError{"Unable to infer the type of the default expression."};
     }
 
     TypePtr DefaultExpression::type_impl() const

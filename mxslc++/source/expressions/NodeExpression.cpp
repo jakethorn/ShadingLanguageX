@@ -39,13 +39,13 @@ namespace mxslc::expressions
             node_type_ = types[0];
 
         if (node_type_ == nullptr or node_type_->is_auto())
-            throw CompileError{"Ambiguously typed node expression"};
+            throw TypeError{"Unable to infer the type of the node expression: node" + category_ + "."};
 
         // check all arguments are named
         for (const Argument& arg : args_)
         {
             if (not arg.is_named())
-                throw CompileError{"Node expression arguments must be named"};
+                throw CompileError{"Node expression arguments must be named."};
         }
     }
 

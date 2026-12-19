@@ -1,1 +1,8 @@
-switch110.mxsl, line 2: Missing switch case predicate
+-- Syntax error --------------------------------------- switch110.mxsl:2
+
+Missing switch case predicate.
+
+   1 | float i = randomfloat();
+-> 2 | float a = switch(i) { case : 1.0, 2.0 };
+
+

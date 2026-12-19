@@ -108,13 +108,13 @@ class CompileOptions:
     def includes(self) -> list[pathlib.Path]:
         ...
     @includes.setter
-    def includes(self, arg0: collections.abc.Sequence[os.PathLike | str | bytes]) -> None:
+    def includes(self, arg1: collections.abc.Sequence[os.PathLike | str | bytes]) -> None:
         ...
     @property
     def libraries(self) -> list[pathlib.Path]:
         ...
     @libraries.setter
-    def libraries(self, arg0: collections.abc.Sequence[os.PathLike | str | bytes]) -> None:
+    def libraries(self, arg1: collections.abc.Sequence[os.PathLike | str | bytes]) -> None:
         ...
     @property
     def macros(self) -> dict[str, Macro]:

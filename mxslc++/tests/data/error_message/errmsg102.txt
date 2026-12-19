@@ -1,0 +1,26 @@
+The ShadingLanguageX compiler encountered 3 errors:
+1) -- Scanning error ------------------------------------- errmsg102.mxsl:1
+
+Unsupported character: '.
+
+-> 1 | int i = ';
+   2 | int i = @;
+
+
+2) -- Scanning error ------------------------------------- errmsg102.mxsl:3
+
+Unsupported character: `.
+
+   2 | int i = @;
+-> 3 | int i = `;
+   4 | int i = ¬;
+
+
+3) -- Scanning error ------------------------------------- errmsg102.mxsl:4
+
+Unsupported character: �.
+
+   3 | int i = `;
+-> 4 | int i = ¬;
+
+

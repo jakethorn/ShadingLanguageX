@@ -1,1 +1,7 @@
-errmsg001.mxsl, line 1: Cannot assign an expression of type string to a variable or parameter of type float
+-- Type error ----------------------------------------- errmsg001.mxsl:1
+
+An expression of type string cannot be assigned to a variable of type float.
+
+-> 1 | float f = "hello world";
+
+

@@ -1,1 +1,7 @@
-errmsg012.mxsl, line 1: Unexpected end of tokens
+-- Internal error ------------------------------------- errmsg012.mxsl:1
+
+The compiler encountered the end of errmsg012.mxsl before it expected to, you likely have a syntax error in the code.
+
+-> 1 | x
+
+

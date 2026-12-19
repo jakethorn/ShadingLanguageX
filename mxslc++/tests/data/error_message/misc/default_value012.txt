@@ -1,3 +1,11 @@
-default_value012.mxsl, line 2: No function could be found with the signature 'surfacematerial("hello")'
+-- Function resolution error ------------------- default_value012.mxsl:2
+
+No function could be found with the signature:
+    surfacematerial(string)
 Possible match:
-material surfacematerial(surfaceshader surfaceshader, surfaceshader backsurfaceshader, displacementshader displacementshader)
+    material surfacematerial(surfaceshader surfaceshader, surfaceshader backsurfaceshader, displacementshader displacementshader)
+
+   1 | surfacematerial("");
+-> 2 | surfacematerial("hello");
+
+

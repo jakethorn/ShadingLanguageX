@@ -8,7 +8,7 @@
 
 #include "CompileOptions.h"
 #include "compile.h"
-#include "errors/CompileError.h"
+#include "errors/fatal_errors/IOError.h"
 #include "utils/data_utils.h"
 
 using std::string;
@@ -69,7 +69,7 @@ TEST(compile_options_sources, unsupplied_include_still_fails)
 {
     const mxslc::CompileOptions opts;
 
-    EXPECT_THROW(mxslc::compile_to_string(ROOT, opts), mxslc::CompileError);
+    EXPECT_THROW(mxslc::compile_to_string(ROOT, opts), mxslc::IOError);
 }
 
 TEST(compile_options_sources, clearing_sources_removes_them)
@@ -81,7 +81,7 @@ TEST(compile_options_sources, clearing_sources_removes_them)
     opts.clear_sources();
 
     EXPECT_FALSE(opts.has_source("a.mxsl"));
-    EXPECT_THROW(mxslc::compile_to_string(ROOT, opts), mxslc::CompileError);
+    EXPECT_THROW(mxslc::compile_to_string(ROOT, opts), mxslc::IOError);
 }
 
 TEST(compile_options_sources, self_contained_compile_is_unaffected)

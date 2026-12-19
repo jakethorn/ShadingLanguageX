@@ -1,3 +1,11 @@
-wrong_param_002.mxsl, line 6: No function could be found with the signature 'integer foo(a = 1, c = 2)'
+-- Function resolution error -------------------- wrong_param_002.mxsl:6
+
+No function could be found with the signature:
+    integer foo(integer a, integer c)
 Possible match:
-integer foo(integer a, integer b)
+    integer foo(integer a, integer b)
+
+   5 | 
+-> 6 | int c = foo(a = 1, c = 2);
+
+

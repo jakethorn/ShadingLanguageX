@@ -2,6 +2,7 @@
 // Created by jaket on 16/07/2026.
 //
 
+#include "errors/error_messages.h"
 #include "utils/primitive_utils.h"
 
 namespace mxslc::primitive_utils
@@ -21,7 +22,7 @@ namespace mxslc::primitive_utils
         const int i = which.is_null() ? 0 : which.cast<int>();
 
         if (i >= ins.size())
-            throw CompileError{"Index out of bounds in switch"};
+            throw out_of_range_error(i, ins.size());
 
         Primitive result = ins[i];
 
@@ -35,6 +36,6 @@ namespace mxslc::primitive_utils
             if (not in.is_null())
                 return Primitive{in.type()};
 
-        throw CompileError{"Cannot determine return type of switch"};
+        throw TypeError{"Cannot determine return type of switch."};
     }
 }

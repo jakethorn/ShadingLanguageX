@@ -21,11 +21,7 @@ namespace mxslc::runtime
         explicit Scope(ScopePtr parent);
         Scope(string name, ScopePtr parent);
 
-        ScopePtr exit()
-        {
-            parent_->is_youngest_ = true;
-            return std::move(parent_);
-        }
+        ScopePtr exit();
 
         const string& name() const { return name_; }
 

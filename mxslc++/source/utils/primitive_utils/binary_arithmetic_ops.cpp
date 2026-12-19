@@ -2,6 +2,7 @@
 // Created by jaket on 11/07/2026.
 //
 
+#include "errors/error_messages.h"
 #include "utils/primitive_utils.h"
 #include "runtime/Type.h"
 
@@ -29,7 +30,7 @@ namespace mxslc::primitive_utils
         ARITHMETIC_OP_IF(mx::Matrix44, OP)
         ARITHMETIC_OP_IF(string, OP)
 
-        throw CompileError{"Binary operator " TO_STRING(OP) " not supported for values of type '" + in1.type_name() + "' and '" + in2.type_name() + "'"};
+        throw binary_op_error(TO_STRING(OP), in1.type_name(), in2.type_name());
 #undef OP
     }
 
@@ -47,7 +48,7 @@ namespace mxslc::primitive_utils
         ARITHMETIC_OP_IF(mx::Matrix33, -)
         ARITHMETIC_OP_IF(mx::Matrix44, -)
 
-        throw CompileError{"Binary operator " TO_STRING(OP) " not supported for values of type '" + in1.type_name() + "' and '" + in2.type_name() + "'"};
+        throw binary_op_error(TO_STRING(OP), in1.type_name(), in2.type_name());
 #undef OP
     }
 
@@ -65,7 +66,7 @@ namespace mxslc::primitive_utils
         ARITHMETIC_OP_IF(mx::Matrix33, OP)
         ARITHMETIC_OP_IF(mx::Matrix44, OP)
 
-        throw CompileError{"Binary operator " TO_STRING(OP) " not supported for values of type '" + in1.type_name() + "' and '" + in2.type_name() + "'"};
+        throw binary_op_error(TO_STRING(OP), in1.type_name(), in2.type_name());
 #undef OP
     }
 
@@ -87,7 +88,7 @@ namespace mxslc::primitive_utils
         if (in1.is_a<string>() and in2.is_a<string>())
             return Primitive{in1.cast<fs::path>() / in2.cast<fs::path>()}.cast<string>();
 
-        throw CompileError{"Binary operator " TO_STRING(OP) " not supported for values of type '" + in1.type_name() + "' and '" + in2.type_name() + "'"};
+        throw binary_op_error(TO_STRING(OP), in1.type_name(), in2.type_name());
 #undef OP
     }
 
@@ -123,7 +124,7 @@ return func(in1.cast<type>(), in2.cast<type>());
         MODULO_IF(mx::Color3, vmod)
         MODULO_IF(mx::Color4, vmod)
 
-        throw CompileError{"Binary operator % not supported for values of type '" + in1.type_name() + "' and '" + in2.type_name() + "'"};
+        throw binary_op_error("%", in1.type_name(), in2.type_name());
 #undef MODULO_IF
     }
 
@@ -165,7 +166,7 @@ return func(in1.cast<type>(), in2.cast<type>());
         POWER_IF(mx::Color3, vpow)
         POWER_IF(mx::Color4, vpow)
 
-        throw CompileError{"Binary operator ^ not supported for values of type '" + in1.type_name() + "' and '" + in2.type_name() + "'"};
+        throw binary_op_error("^", in1.type_name(), in2.type_name());
 #undef POWER_IF
     }
 }

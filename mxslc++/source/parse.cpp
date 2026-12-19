@@ -48,9 +48,14 @@
 #include "statements/VariableDefinition.h"
 #include "statements/UsingDeclaration.h"
 #include "statements/VariableAssignment.h"
+#include "errors/ErrorReporter.h"
+#include "errors/fatal_errors/InternalError.h"
+#include "errors/compile_errors/SyntaxError.h"
 
 namespace mxslc
 {
+    using container_utils::contains;
+
     namespace
     {
         ExprPtr as_tuple(vector<ExprPtr> exprs)
@@ -71,37 +76,69 @@ namespace mxslc
 
     vector<StmtPtr> Parser::parse()
     {
-        Token debug_info;
+        vector<StmtPtr> stmts;
+
         try
         {
-            vector<StmtPtr> statements;
             while (not empty())
             {
-                if (consume(';'))
-                    continue;
-
-                debug_info = peek();
-
-                if (consume(TokenType::Break))
-                    match(';');
-
-                statements.push_back(statement());
+                // null statements means an error occurred
+                // the error would have been reported to ErrorReporter, so we can just ignore it and continue
+                if (StmtPtr stmt = statement())
+                    stmts.push_back(std::move(stmt));
             }
-
-            return statements;
         }
-        catch (CompileError& e)
+        // some syntax errors are so bad they create internal errors (most commonly unexpected eof errors)
+        // guard against them here, reporting them only if there are no syntax errors
+        catch (const InternalError&)
         {
-            e.set_debug_info(debug_info);
-            throw;
+            if (ErrorReporter::empty())
+                throw;
         }
+
+        ErrorReporter::throw_if_errors();
+
+        return stmts;
     }
 
     StmtPtr Parser::statement()
     {
-        AttributeList attrs = attributes();
-        StmtPtr stmt = bare_statement();
-        stmt->set_attributes(std::move(attrs));
+        DebugInfo debug_info;
+        StmtPtr stmt;
+
+        try
+        {
+            // grab debug info
+            debug_info = peek().debug_info();
+
+            // place breakpoint here to debug parser
+            if (consume(TokenType::Break))
+                match(';');
+
+            // parse statement
+            AttributeList attrs = attributes();
+            stmt = bare_statement();
+            stmt->set_attributes(std::move(attrs));
+
+            // accept multiple semicolons after statement
+            consume_while(';');
+        }
+        catch (const CompileError& e)
+        {
+            // report compile error
+            ErrorReporter::report(debug_info, e);
+
+            // fast-forward to next statement
+            consume_until(';');
+            consume();
+        }
+        catch (InternalError& e)
+        {
+            // set debug info and re-throw
+            e.set_debug_info(debug_info);
+            throw;
+        }
+
         return stmt;
     }
 
@@ -162,6 +199,11 @@ namespace mxslc
             }
         }
 
+        if (peek() == '{')
+        {
+            return block_statement();
+        }
+
         mods.validate(TokenType::Comptime);
 
         ExprPtr expr = expression(mods);
@@ -176,7 +218,7 @@ namespace mxslc
             return expression_statement(std::move(expr));
         }
 
-        throw CompileError{peek(), "Invalid statement"};
+        throw SyntaxError{peek(), "Unexpected token: " + peek().lexeme() + "."};
     }
 
     StmtPtr Parser::print_statement()
@@ -293,14 +335,35 @@ namespace mxslc
 
     StmtPtr Parser::function_definition(ModifierList mods, TypePtr type)
     {
-        Token name = match(TokenType::Identifier);
-        vector<TypePtr> template_types = template_list();
+        Token name;
+        vector<TypePtr> template_types;
+        optional<ParameterList> params;
 
-        optional<ParameterList> params = optional_list<Parameter, ParameterList>('(', ')', [this](const size_t i){ return parameter(i); });
-        if (not params)
-            match(TokenType::FatArrow);
+        try
+        {
+            // parse function header
+            name = match(TokenType::Identifier);
+            template_types = template_list();
 
-        StmtPtr body = function_body();
+            params = optional_list<Parameter, ParameterList>('(', ')', [this](const size_t i){ return parameter(i); });
+            if (not params)
+                match(TokenType::FatArrow);
+        }
+        catch (const CompileError& e)
+        {
+            // report compile error
+            ErrorReporter::report(name, e);
+
+            // fast-forward to body
+            do
+            {
+                consume_until(')', TokenType::FatArrow);
+                consume();
+            } while (peek() != '{');
+        }
+
+        // parse function body
+        StmtPtr body = block_statement();
 
         return create_statement<FunctionDefinition>(
             std::move(mods),
@@ -315,10 +378,28 @@ namespace mxslc
 
     StmtPtr Parser::class_definition()
     {
-        Token token = match(TokenType::Class);
-        string name = match(TokenType::Identifier).lexeme();
-        vector<TypePtr> template_types = template_list();
-        TypePtr parent = consume(':') ? type() : nullptr;
+        Token token;
+        string name;
+        vector<TypePtr> template_types;
+        TypePtr parent;
+
+        try
+        {
+            // parse class header
+            token = match(TokenType::Class);
+            name = match(TokenType::Identifier).lexeme();
+            template_types = template_list();
+            parent = consume(':') ? type() : nullptr;
+        }
+        catch (const CompileError& e)
+        {
+            // report compile error
+            ErrorReporter::report(token, e);
+
+            // fast-forward to body
+            consume_until('{');
+            consume();
+        }
 
         match('{');
         vector<StmtPtr> body;
@@ -336,9 +417,30 @@ namespace mxslc
 
     StmtPtr Parser::constructor_definition()
     {
-        ModifierList mods = modifiers();
-        Token class_name = match(TokenType::Identifier);
-        ParameterList params = list<Parameter>('(', ')', [this](const size_t i){ return parameter(i); });
+        ModifierList mods;
+        Token class_name;
+        ParameterList params;
+
+        try
+        {
+            // parse constructor header
+            mods = modifiers();
+            class_name = match(TokenType::Identifier);
+            params = list<Parameter>('(', ')', [this](const size_t i){ return parameter(i); });
+        }
+        catch (const CompileError& e)
+        {
+            // report compile error
+            ErrorReporter::report(class_name, e);
+
+            // fast-forward to body
+            do
+            {
+                consume_until(')');
+                consume();
+            } while (peek() != '{');
+        }
+
         StmtPtr body = block_statement();
 
         return create_statement<ConstructorDefinition>(
@@ -363,14 +465,37 @@ namespace mxslc
 
     StmtPtr Parser::for_loop()
     {
-        Token token = match(TokenType::For);
-        match('(');
-        ModifierList mods = modifiers();
-        TypePtr type_ = type();
-        string name = match(TokenType::Identifier).lexeme();
-        match(TokenType::From);
-        ExprPtr range_expr = expression();
-        match(')');
+        Token token;
+        ModifierList mods;
+        TypePtr type_;
+        string name;
+        ExprPtr range_expr;
+
+        try
+        {
+            // parse for loop header
+            token = match(TokenType::For);
+            match('(');
+            mods = modifiers();
+            type_ = type();
+            name = match(TokenType::Identifier).lexeme();
+            match(TokenType::From);
+            range_expr = expression();
+            match(')');
+        }
+        catch (const CompileError& e)
+        {
+            // report compile error
+            ErrorReporter::report(token, e);
+
+            // fast-forward to body
+            do
+            {
+                consume_until(')');
+                consume();
+            } while (peek() != '{');
+        }
+
         StmtPtr body = block_statement();
 
         return create_statement<ForEachLoop>(std::move(token), std::move(mods), std::move(type_), std::move(name), std::move(range_expr), std::move(body));
@@ -387,17 +512,38 @@ namespace mxslc
         Token token = match('{');
         vector<StmtPtr> body;
         while (not consume('}'))
-            body.push_back(statement());
-
+        {
+            if (StmtPtr stmt = statement())
+                body.push_back(std::move(stmt));
+        }
         return create_statement<BlockStatement>(std::move(body), std::move(token));
     }
 
     StmtPtr Parser::if_statement()
     {
-        Token token = match(TokenType::If);
-        match('(');
-        ExprPtr cond_expr = expression();
-        match(')');
+        Token token;
+        ExprPtr cond_expr;
+
+        try
+        {
+            token = match(TokenType::If);
+            match('(');
+            cond_expr = expression();
+            match(')');
+        }
+        catch (const CompileError& e)
+        {
+            // report compile error
+            ErrorReporter::report(token, e);
+
+            // fast-forward to body
+            do
+            {
+                consume_until(')');
+                consume();
+            } while (peek() != '{');
+        }
+
         StmtPtr then_block = block_statement();
 
         StmtPtr else_block = nullptr;
@@ -418,7 +564,7 @@ namespace mxslc
 
     StmtPtr Parser::document_attribute()
     {
-        Token token = match("@@"s);
+        Token token = match("@@");
         Attribute attr = attribute();
         return create_statement<DocumentAttribute>(std::move(token), std::move(attr));
     }
@@ -544,9 +690,9 @@ namespace mxslc
         AttributeList attrs = attributes();
         ModifierList mods = modifiers();
         TypePtr type_ = type();
-        string name = match(TokenType::Identifier).lexeme();
+        const Token name = match(TokenType::Identifier);
         ExprPtr expr = consume('=') ? expression() : nullptr;
-        return Parameter{std::move(attrs), std::move(mods), std::move(type_), std::move(name), std::move(expr), index};
+        return Parameter{std::move(attrs), std::move(mods), std::move(type_), name.lexeme(), std::move(expr), index, name};
     }
 
     vector<TypePtr> Parser::template_list()
@@ -554,17 +700,6 @@ namespace mxslc
         if (peek() == '<')
             return list<TypePtr>('<', '>', [this](const size_t){ return type(); });
         return {};
-    }
-
-    StmtPtr Parser::function_body()
-    {
-        vector<StmtPtr> body;
-
-        Token token = match('{');
-        while (not consume('}'))
-            body.push_back(statement());
-
-        return create_statement<BlockStatement>(std::move(body), std::move(token));
     }
 
     StmtPtr Parser::return_statement()
@@ -857,7 +992,7 @@ namespace mxslc
             return node_expression();
         }
 
-        throw CompileError{peek(), "Invalid expression"};
+        throw SyntaxError{peek(), "Unexpected token: " + peek().lexeme() + "."};
     }
 
     ExprPtr Parser::if_expression(ExprPtr else_expr)
@@ -884,7 +1019,7 @@ namespace mxslc
         }
 
         if (else_expr == nullptr)
-            throw CompileError{peek(), "Missing else branch in if-expression"};
+            throw SyntaxError{peek(), "Missing else branch in if-expression."};
 
         return create_expression<IfExpression>(std::move(cond_expr), std::move(then_expr), std::move(else_expr), std::move(token));
     }
@@ -898,7 +1033,7 @@ namespace mxslc
 
         vector<SwitchCase> cases = list<SwitchCase>('{', '}', [this](const size_t){ return switch_case(); });
         if (cases.empty())
-            throw CompileError{token, "Switch expression has no cases"};
+            throw SyntaxError{token, "Switch expression has no cases."};
 
         return create_expression<SwitchExpression>(std::move(which_expr), std::move(cases), std::move(token));
     }
@@ -973,7 +1108,7 @@ namespace mxslc
     {
         TypePtr type_ = type();
         Token name = match(TokenType::Identifier);
-        return create_expression<VariableDefinitionExpression>(std::move(mods), std::move(type_), std::move(name));
+        return create_expression<VariableDefinitionExpression>(std::move(mods), std::move(type_), string{name.lexeme()}, std::move(name));
     }
 
     ExprPtr Parser::typeof_operator()
@@ -1000,7 +1135,7 @@ namespace mxslc
         }
 
         if (name_tokens.empty())
-            throw CompileError{"Node expression is missing a name"};
+            throw SyntaxError{token, "Node expression is missing a name."};
 
         string name = Stringable::join(name_tokens);
 
@@ -1054,11 +1189,11 @@ namespace mxslc
             return SwitchCase{/*is_default*/true, expression()};
         }
 
-        if (consume(TokenType::Case))
+        if (const optional<Token> case_token = consume(TokenType::Case))
         {
             vector<Token> predicate = consume_until(TokenType::Colon);
             if (predicate.empty())
-                throw CompileError{peek(), "Missing switch case predicate"};
+                throw SyntaxError{*case_token, "Missing switch case predicate."};
 
             match(':');
             return SwitchCase{std::move(predicate), expression()};
@@ -1078,14 +1213,21 @@ namespace mxslc
 
         if (peek(0) == '{')
         {
+            static const vector<TokenType> valid_tokens = {
+                TokenType::Const, TokenType::Mutable, TokenType::Uniform, TokenType::Identifier, ',', '<', '>'
+            };
+
             size_t i = 1;
             size_t count = 1;
             while (count > 0)
             {
-                if (peek(i) == '{')
+                Token token = peek(i);
+                if (token == '{')
                     count++;
-                else if (peek(i) == '}')
+                else if (token == '}')
                     count--;
+                else if (not contains(valid_tokens, token))
+                    return false;
                 i++;
             }
 

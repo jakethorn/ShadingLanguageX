@@ -11,6 +11,7 @@
 #include "CompileOptions.h"
 #include "compile.h"
 #include "reflection/reflect.h"
+#include "runtime/interface.h"
 #include "runtime/Type.h"
 #include "runtime/variables/Variable.h"
 
@@ -24,6 +25,29 @@ TEST(global_tests, test_string_to_path)
     opts.add_global("albedo_path", "../brick.png");
 
     const fs::path input_path = get_test_data("globals/globals005.mxsl");
+    fs::path expected_path = input_path;
+    expected_path.replace_extension(".mtlx");
+
+    const string actual_output = compile_to_string(input_path, opts);
+
+    if constexpr (overwrite_data_files())
+        write_file(expected_path, actual_output);
+
+    const string expected_output = read_file(expected_path);
+    const bool passed = actual_output == expected_output;
+
+    EXPECT_TRUE(passed);
+    if (not passed)
+        print_debug_info(input_path, actual_output, expected_output);
+}
+
+// the tuple global is created outside of a compile, when there is no runtime scope to resolve its type with
+TEST(global_tests, test_tuple_global_created_outside_compile)
+{
+    CompileOptions opts;
+    opts.add_global("x", create_variable(vector<VarPtr>{create_variable(1.0f), create_variable(2.0f)}));
+
+    const fs::path input_path = get_test_data("globals/globals004.mxsl");
     fs::path expected_path = input_path;
     expected_path.replace_extension(".mtlx");
 

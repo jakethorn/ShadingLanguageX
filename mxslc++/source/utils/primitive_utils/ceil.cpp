@@ -39,6 +39,6 @@ namespace mxslc::primitive_utils
         CEIL_VEC_IF(mx::Color4)
 #undef CEIL_VEC_IF
 
-        throw CompileError{"Cannot ceil a value of type '" + in.type_name() + "'"};
+        throw TypeError{"Cannot ceil a value of type '" + in.type_name() + "'."};
     }
 }

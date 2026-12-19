@@ -5,22 +5,20 @@
 #ifndef MXSLC_MATERIALXVALIDATEERROR_H
 #define MXSLC_MATERIALXVALIDATEERROR_H
 
-#include <exception>
-
-#include "common.h"
+#include "errors/fatal_errors/InternalError.h"
 
 namespace mxslc
 {
-    class MaterialXValidateError : public std::runtime_error
+    class MaterialXValidateError final : public InternalError
     {
     public:
-        explicit MaterialXValidateError(const string& message) : std::runtime_error{format_message(message)} { }
+        explicit MaterialXValidateError(const string& message) : InternalError{format_message(message)} { }
 
     private:
         static string format_message(const string& message)
         {
             return message +
-                "\nAttention! mxslc produced an invalid MaterialX document."
+                "\nAttention! The ShadingLanguageX compiler produced an invalid MaterialX document."
                 "\nPlease copy the above output along with your code and open a new issue here: github.com/jakethorn/ShadingLanguageX/issues";
         }
     };

@@ -7,7 +7,7 @@
 #include "runtime/Parameter.h"
 #include "expressions/Literal.h"
 #include "expressions/VariableDefinitionExpression.h"
-#include "errors/CompileError.h"
+#include "errors/compile_errors/RuntimeError.h"
 #include "expressions/interface.h"
 
 namespace mxslc::runtime
@@ -18,7 +18,7 @@ namespace mxslc::runtime
         mods_.validate(TokenType::Ref, TokenType::Out, TokenType::Comptime, TokenType::Uniform);
 
         if (mods_.contains(TokenType::Ref) and mods_.contains(TokenType::Out))
-            throw CompileError{"An argument cannot be both ref and out"};
+            throw CompileError{"An argument cannot be both ref and out."};
 
         if (mods_.contains(TokenType::Uniform))
             attrs_.add(Attribute::Uniform);
@@ -65,6 +65,11 @@ namespace mxslc::runtime
         expr_->init(types);
     }
 
+    bool Argument::try_init() const
+    {
+        return expr_->try_init();
+    }
+
     bool Argument::try_init(const vector<TypePtr>& types) const
     {
         return expr_->try_init(types);
@@ -103,13 +108,13 @@ namespace mxslc::runtime
     void Argument::validate(const Parameter& param) const
     {
         if (mods_.contains(TokenType::Ref) and not param.modifiers().contains(TokenType::Ref))
-            throw CompileError{"Ref argument is being passed to a non-ref parameter"};
+            throw RuntimeError{"A ref argument is being passed to a non-ref parameter."};
 
         if (mods_.contains(TokenType::Out) and not param.modifiers().contains(TokenType::Out))
-            throw CompileError{"Out argument is being passed to a non-out parameter"};
+            throw RuntimeError{"An out argument is being passed to a non-out parameter."};
 
         if (cast_expression<VariableDefinitionExpression>(expr_) and not param.modifiers().contains(TokenType::Out))
-            throw CompileError{"Variable definition expressions can only be passed to out parameter"};
+            throw RuntimeError{"A variable definition expression can only be passed to an out parameter."};
     }
 
     bool Argument::has_error() const
@@ -117,9 +122,9 @@ namespace mxslc::runtime
         return expr_->has_error();
     }
 
-    const string& Argument::error_message() const
+    const CompileError& Argument::error() const
     {
-        return expr_->error_message();
+        return expr_->error();
     }
 
     string Argument::to_string() const

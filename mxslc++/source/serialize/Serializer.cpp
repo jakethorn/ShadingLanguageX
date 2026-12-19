@@ -20,7 +20,9 @@
 #include "runtime/ArgumentList.h"
 #include "runtime/Type.h"
 #include "runtime/Function.h"
-#include "errors/CompileError.h"
+#include "errors/compile_errors/RuntimeError.h"
+#include "errors/fatal_errors/ConfigurationError.h"
+#include "errors/fatal_errors/InternalError.h"
 #include "expressions/FunctionCall.h"
 #include "expressions/MethodCall.h"
 #include "utils/mtlx_utils.h"
@@ -46,7 +48,7 @@ namespace mxslc::serialize
                 return outputs[0]->getType();
             if (outputs.size() > 1)
                 return "multioutput";
-            throw CompileError{"Unable to serialize function type"};
+            throw InternalError{"Unable to serialize function type."};
         }
 
         void add_outputs_to_node_def(const mx::NodeDefPtr& node_def, const string& name, const TypePtr& type, bool is_uniform)
@@ -117,7 +119,7 @@ namespace mxslc::serialize
         if (stream >> major >> dot >> minor && dot == '.')
             doc_->setVersionIntegers(major, minor);
         else
-            throw CompileError{"Invalid MaterialX version: " + version};
+            throw ConfigurationError{"Invalid MaterialX version: " + version + "."};
     }
 
     void Serializer::set_reduce_graph(const bool value)
@@ -322,7 +324,7 @@ namespace mxslc::serialize
         const auto& [node_graph, func] = scope().node_graph();
 
         if (func->is_parameterless())
-            throw CompileError{"Cannot access nonlocal variables in parameterless function"};
+            throw RuntimeError{"Cannot access nonlocal variables in parameterless function."};
 
         // in the case that a nonlocal variable has been assigned a local value
         // we grab that instead of the nonlocal variables value
@@ -349,7 +351,7 @@ namespace mxslc::serialize
         const auto& [node_graph, func] = scope().node_graph();
 
         if (func->is_parameterless())
-            throw CompileError{"Cannot access nonlocal variables in parameterless function"};
+            throw RuntimeError{"Cannot access nonlocal variables in parameterless function."};
 
         const string output_name = with_prefix(NONLOCAL_OUT_PREFIX, var->name());
         value->set_as_node_graph_output(node_graph, output_name);

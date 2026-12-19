@@ -7,7 +7,7 @@
 #include "scan.h"
 #include "runtime/Type.h"
 #include "runtime/utils/monomorphize.h"
-#include "errors/CompileError.h"
+#include "errors/compile_errors/ValueError.h"
 
 namespace mxslc
 {
@@ -25,32 +25,41 @@ namespace mxslc
     Token Token::monomorphize(const TypePtr& template_type) const
     {
         Token t{type(), runtime_utils::monomorphize(lexeme(), template_type)};
-        t.set_line(line());
-        t.set_path(path_);
+        t.set_debug_info(debug_info_);
         return t;
-    }
-
-    string Token::filename() const
-    {
-        return path_ ? path_->filename().string() : "";
-    }
-
-    const fs::path& Token::path() const
-    {
-        static const fs::path empty_path;
-        return path_ ? *path_ : empty_path;
     }
 
     Primitive Token::literal() const
     {
         if (type_ == TokenType::Bool)
             return lexeme_ == "true";
-        if (type_ == TokenType::Int)
-            return std::stoi(lexeme_);
-        if (type_ == TokenType::Float)
-            return std::stof(lexeme_);
+
+        try
+        {
+            if (type_ == TokenType::Int)
+                return std::stoi(lexeme_);
+            if (type_ == TokenType::Float)
+                return std::stof(lexeme_);
+        }
+        catch (std::out_of_range&)
+        {
+            const string type_name = type_ == TokenType::Int ? "Integer" : "Float";
+            throw ValueError{debug_info_, type_name + " value out of range: " + lexeme_ + "."};
+        }
+        catch (std::invalid_argument&)
+        {
+            const string type_name = type_ == TokenType::Int ? "integer" : "float";
+            throw ValueError{debug_info_, "Invalid " + type_name + " value: " + lexeme_ + "."};
+        }
+
         if (type_ == TokenType::String)
+        {
+            if (lexeme_.size() < 2)
+                throw ValueError{debug_info_, "Invalid string literal: " + lexeme_ + "."};
+
             return lexeme_.substr(1, lexeme_.size() - 2);
-        throw CompileError{"Invalid literal"};
+        }
+
+        throw InternalError{"Not a literal: " + lexeme_ + "."};
     }
 }

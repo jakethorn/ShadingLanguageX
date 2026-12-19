@@ -12,7 +12,7 @@
 
 #include "common.h"
 #include "runtime/utils/type_utils.h"
-#include "errors/CompileError.h"
+#include "errors/compile_errors/TypeError.h"
 #include "utils/Stringable.h"
 
 #define COMMA ,
@@ -74,7 +74,7 @@ namespace mxslc
 
             if (is_a<T>())
                 return std::get<T>(value_);
-            throw CompileError{"Invalid access of primitive of type '" + type_name() + "' as a '" + type_utils::name_of<T>() + "'"};
+            throw TypeError{"Invalid access of primitive of type '" + type_name() + "' as a '" + type_utils::name_of<T>() + "'."};
         }
 
         template<typename T>
@@ -99,7 +99,7 @@ namespace mxslc
                     else if constexpr (std::is_constructible_v<T, VISITED_TYPE>)
                         return T(v);
                     else
-                        throw CompileError{"Invalid cast of primitive of type '" + type_utils::name_of<VISITED_TYPE>() + "' to '" + type_utils::name_of<T>() + "'"};
+                        throw TypeError{"Invalid cast of primitive of type '" + type_utils::name_of<VISITED_TYPE>() + "' to '" + type_utils::name_of<T>() + "'."};
                 },
                 value_
             );

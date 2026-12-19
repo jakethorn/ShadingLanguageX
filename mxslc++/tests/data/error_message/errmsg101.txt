@@ -1,0 +1,7 @@
+-- Runtime error -------------------------------------- errmsg101.mxsl:1
+
+A value cannot be assigned to a temporary variable.
+
+-> 1 | 1 = 1;
+
+

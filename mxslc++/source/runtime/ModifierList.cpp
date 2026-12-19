@@ -5,7 +5,7 @@
 #include "runtime/ModifierList.h"
 
 #include "Token.h"
-#include "errors/CompileError.h"
+#include "errors/compile_errors/CompileError.h"
 
 namespace mxslc::runtime
 {
@@ -22,7 +22,7 @@ namespace mxslc::runtime
             if (not contains(mod))
                 add(mod);
             else
-                throw CompileError{"Multiple '" + mod.to_string() + "' modifiers"};
+                throw CompileError{"Multiple instances of modifier: " + mod.to_string() + "."};
         }
     }
 

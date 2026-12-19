@@ -7,7 +7,7 @@
 #include "runtime/Function.h"
 #include "runtime/Type.h"
 #include "runtime/ArgumentList.h"
-#include "errors/CompileError.h"
+#include "errors/fatal_errors/InternalError.h"
 #include "utils/string_utils.h"
 
 namespace mxslc::runtime
@@ -90,7 +90,7 @@ namespace mxslc::runtime
         if (matches.empty())
         {
             if (throw_on_fail)
-                throw CompileError{"No matches found"};
+                throw InternalError{"No function matches found."};
             else
                 return nullptr;
         }
@@ -108,7 +108,7 @@ namespace mxslc::runtime
             else
             {
                 if (throw_on_fail)
-                    throw CompileError{"Too many matches found"};
+                    throw InternalError{"Too many function matches found."};
                 else
                     return nullptr;
             }
@@ -230,32 +230,65 @@ namespace mxslc::runtime
         return default_funcs;
     }
 
+    namespace
+    {
+        string argument_to_string(const Argument& arg)
+        {
+            // mods
+            string result = arg.modifiers().to_string();
+            if (not result.empty())
+                result += ' ';
+
+            // type
+            if (arg.is_initialized() or arg.try_init())
+                result += arg.type()->to_string();
+            else
+                result += "<inferred type>";
+
+            // name
+            if (arg.is_named())
+                result += " " + arg.name();
+
+            return result;
+        }
+    }
+
     string FunctionQuery::to_string() const
     {
         string result;
 
+        // return type
         if (return_types != nullptr and not return_types->empty())
         {
             string types = type_utils::to_string(*return_types);
             string_utils::replace_last(types, ", ", " or ");
-            result += types + " ";
+            result += types + ' ';
         }
 
+        // class type
         if (class_type != nullptr and *class_type != nullptr)
             result += (*class_type)->to_string() + ".";
 
+        // name
         if (name != nullptr)
             result += *name;
 
+        // template type
         if (template_type != nullptr and *template_type != nullptr)
-            result += "<" + (*template_type)->to_string() + ">";
+            result += '<' + (*template_type)->to_string() + '>';
 
+        // arguments
         if (is_parameterless == nullptr or not *is_parameterless)
         {
-            result += "(";
+            result += '(';
             if (args != nullptr)
-                result += args->to_string();
-            result += ")";
+            {
+                vector<string> arg_strings;
+                for (const Argument& arg : *args)
+                    arg_strings.push_back(argument_to_string(arg));
+                result += join(arg_strings, ", ");
+            }
+            result += ')';
         }
 
         return result;

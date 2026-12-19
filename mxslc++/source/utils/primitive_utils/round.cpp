@@ -39,6 +39,6 @@ namespace mxslc::primitive_utils
         ROUND_VEC_IF(mx::Color4)
 #undef ROUND_VEC_IF
 
-        throw CompileError{"Cannot round a value of type '" + in.type_name() + "'"};
+        throw TypeError{"Cannot round a value of type '" + in.type_name() + "'."};
     }
 }

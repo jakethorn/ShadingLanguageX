@@ -5,7 +5,7 @@
 #include "statements/Statement.h"
 
 #include "debug/Debugger.h"
-#include "errors/CompileError.h"
+#include "errors/compile_errors/CompileError.h"
 
 namespace mxslc::statements
 {

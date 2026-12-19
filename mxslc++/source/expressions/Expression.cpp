@@ -6,8 +6,9 @@
 
 #include "expressions/Expression.h"
 
-#include "errors/AmbiguousFunctionError.h"
-#include "errors/CompileError.h"
+#include "errors/compile_errors/FunctionResolutionError.h"
+#include "errors/compile_errors/CompileError.h"
+#include "errors/fatal_errors/InternalError.h"
 #include "runtime/Runtime.h"
 #include "runtime/Type.h"
 #include "runtime/variables/Variable.h"
@@ -36,9 +37,19 @@ namespace mxslc::expressions
         TRY_START
 
         if (not try_init(target_types))
-            throw CompileError{error_message_};
+        {
+            if (error_)
+                throw *error_;
+            else
+                throw InternalError{"An unknown error occurred."};
+        }
 
         TRY_END
+    }
+
+    bool Expression::try_init()
+    {
+        return try_init(vector<TypePtr>{});
     }
 
     bool Expression::try_init(const TypePtr& target_type)
@@ -58,9 +69,9 @@ namespace mxslc::expressions
             init_subexpressions(target_types);
             init_impl(target_types);
         }
-        catch (const AmbiguousFunctionError& e)
+        catch (const FunctionResolutionError& e)
         {
-            error_message_ = e.message();
+            error_ = e;
             is_initialized_ = false;
             return false;
         }
@@ -77,9 +88,9 @@ namespace mxslc::expressions
         const bool success = update_target_type(type, target_types);
 
         if (not success)
-            error_message_ = "Cannot assign an expression of type " + type->to_string() + " to a variable or parameter of type " + type_utils::to_string(target_types);
+            error_ = TypeError{"An expression of type " + type->to_string() + " cannot be assigned to a variable of type " + type_utils::to_string(target_types) + "."};
         else
-            error_message_ = "";
+            error_.reset();
 
         is_initialized_ = success;
         return success;
@@ -95,7 +106,7 @@ namespace mxslc::expressions
     void Expression::reset()
     {
         target_type_ = nullptr;
-        error_message_.clear();
+        error_.reset();
         is_initialized_ = false;
     }
 

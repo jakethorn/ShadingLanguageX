@@ -9,7 +9,7 @@
 #include "runtime/Scope.h"
 #include "runtime/Type.h"
 #include "expressions/Expression.h"
-#include "errors/CompileError.h"
+#include "errors/compile_errors/TemplateError.h"
 #include "runtime/interface.h"
 #include "runtime/utils/monomorphize.h"
 #include "statements/interface.h"
@@ -45,7 +45,7 @@ namespace mxslc::statements
     StmtPtr FunctionDefinition::monomorphize(const TypePtr& template_type) const
     {
         if (is_templated())
-            throw CompileError{"Nested templated functions is not supported"};
+            throw TemplateError{"Nested templated functions is not supported."};
 
         return create_statement<FunctionDefinition>(
             mods_,
@@ -75,7 +75,8 @@ namespace mxslc::statements
                     name_,
                     template_type,
                     runtime_utils::monomorphize(params_, template_type),
-                    runtime_utils::monomorphize(body_, template_type)
+                    runtime_utils::monomorphize(body_, template_type),
+                    token_
                 ));
             }
         }
@@ -87,7 +88,8 @@ namespace mxslc::statements
                 std::move(name_),
                 nullptr,
                 std::move(params_),
-                std::move(body_)
+                std::move(body_),
+                token_
             ));
         }
     }

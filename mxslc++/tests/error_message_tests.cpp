@@ -7,7 +7,6 @@
 #include <string>
 #include <vector>
 #include "compile.h"
-#include "errors/CompileError.h"
 #include "utils/comp_utils.h"
 #include "utils/data_utils.h"
 
@@ -31,15 +30,15 @@ TEST_P(error_message_tests, error_message_matches_groundtruth)
             {
                 mxslc::compile_to_string(input_path);
             }
-            catch(const mxslc::CompileError& e)
+            catch(const mxslc::ShadingLanguageXError& e)
             {
                 actual_output = e.what();
-                std::cout << "Caught expected error: " << e.what() << std::endl;
+                std::cout << "Caught expected error: " << e.what() << '\n';
                 throw;
             }
         },
-        mxslc::CompileError
-    ) << "\nFailed to throw CompileError: " << input_path;
+        mxslc::ShadingLanguageXError
+    ) << "\nFailed to throw ShadingLanguageXError: " << input_path;
 
     if constexpr (overwrite_data_files())
         write_file(expected_path, actual_output);

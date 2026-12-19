@@ -1,1 +1,8 @@
-errmsg004.mxsl, line 8: Cannot assign to a field using an index that is not known at compile-time
+-- Value error ---------------------------------------- errmsg004.mxsl:8
+
+You are trying to use a value that is not known at compile-time (e.g. position()) as part of a compile-time operation (assigning to the field of a tuple).
+
+   7 | Point p = {1, 2};
+-> 8 | p[foo()] = 3;
+
+

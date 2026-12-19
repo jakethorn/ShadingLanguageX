@@ -1,0 +1,8 @@
+float f = ();
+int i = 1 + 1;
+int j = 1 + 1();
+float foo()
+{
+    return 2.0;
+}
+int k = 1 + 1;

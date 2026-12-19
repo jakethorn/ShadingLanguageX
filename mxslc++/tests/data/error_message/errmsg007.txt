@@ -1,1 +1,9 @@
-errmsg007.mxsl, line 3: Cannot return a value from void function 'foo'
+-- Runtime error -------------------------------------- errmsg007.mxsl:3
+
+Cannot return a value from void function 'foo'.
+
+   2 | {
+-> 3 |     return 1;
+   4 | }
+
+

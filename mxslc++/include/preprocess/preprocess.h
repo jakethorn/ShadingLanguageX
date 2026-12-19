@@ -12,18 +12,13 @@
 
 namespace mxslc::preprocess
 {
-    vector<Token> preprocess(const fs::path& src_path, CompileOptions& opts, bool is_include = false);
-
-    void preprocess(vector<Token>& tokens, CompileOptions& opts);
-    void preprocess(vector<Token>& tokens, CompileOptions& opts, bool is_include);
-    void preprocess(vector<Token>& tokens, CompileOptions& opts, const optional<fs::path>& src_path);
-    void preprocess(vector<Token>& tokens, CompileOptions& opts, const optional<fs::path>& src_path, bool is_include);
+    void preprocess(vector<Token>& tokens, const optional<fs::path>& src_path, CompileOptions& opts);
 
     class Preprocessor : protected TokenReader
     {
     public:
-        Preprocessor(vector<Token> tokens, CompileOptions& opts, const optional<fs::path>& src_path = std::nullopt, bool is_include = false);
-        Preprocessor(const Preprocessor* parent, vector<Token> tokens, CompileOptions& opts, const optional<fs::path>& src_path = std::nullopt, bool is_include = false);
+        Preprocessor(vector<Token> tokens, const optional<fs::path>& src_path, CompileOptions& opts, bool is_include);
+        Preprocessor(const Preprocessor* parent, vector<Token> tokens, const optional<fs::path>& src_path, CompileOptions& opts, bool is_include);
 
         void preprocess();
 
@@ -77,7 +72,7 @@ namespace mxslc::preprocess
         vector<Token> expand_macros(const vector<Token>& tokens) const;
 
         Token match_directive();
-        Token match_macro();
+        string match_macro();
         vector<Token> consume_and_expand_until(TokenType token_type);
 
         void set_current_working_directory() const;
@@ -94,8 +89,8 @@ namespace mxslc::preprocess
 
         const Preprocessor* parent_;
         vector<Token> tokens_;
-        CompileOptions& opts_;
         optional<fs::path> path_;
+        CompileOptions& opts_;
         bool is_include_;
 
         vector<fs::path> included_files_;

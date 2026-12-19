@@ -16,7 +16,7 @@
 #include "compile.h"
 #include "CompileOptions.h"
 #include "decompile/Decompiler.h"
-#include "errors/CompileError.h"
+#include "errors/DecompileError.h"
 #include "utils/comp_utils.h"
 #include "utils/data_utils.h"
 
@@ -64,7 +64,7 @@ namespace
             function();
             return "";
         }
-        catch (const mxslc::CompileError& e)
+        catch (const mxslc::DecompileError& e)
         {
             return e.message();
         }
