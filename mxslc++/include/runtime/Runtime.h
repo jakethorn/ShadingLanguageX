@@ -45,7 +45,8 @@ namespace mxslc::runtime
 
     private:
         void add_materialx_library();
-        void add_libraries();
+        void add_slx_library();
+        void add_user_libraries();
         void check_unused_globals() const;
 
         CompileOptions opts_;

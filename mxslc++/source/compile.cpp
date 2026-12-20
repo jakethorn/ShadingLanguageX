@@ -51,7 +51,6 @@ namespace mxslc
 
             // add default compile options
             opts.add_default_search_directories();
-            opts.add_default_includes();
 
             // scan and preprocess tokens
             vector<Token> tokens = scan_string(source, src_path);

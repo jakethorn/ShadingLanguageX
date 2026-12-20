@@ -51,11 +51,6 @@ namespace mxslc
         includes_.push_back(std::move(include));
     }
 
-    void CompileOptions::add_default_includes()
-    {
-        includes_.insert(includes_.begin(), "libraries/stdlib.mxsl");
-    }
-
     void CompileOptions::clear_includes()
     {
         includes_.clear();

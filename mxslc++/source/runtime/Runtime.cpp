@@ -7,6 +7,9 @@
 #include <cassert>
 
 #include "CompileOptions.h"
+#include "parse.h"
+#include "scan.h"
+#include "statements/Statement.h"
 #include "runtime/Scope.h"
 #include "runtime/variables/Variable.h"
 #include "utils/load_mtlx.h"
@@ -14,6 +17,7 @@
 #include "error_handling/errors/CompileError.h"
 #include "runtime/Function.h"
 #include "runtime/interface.h"
+#include "utils/io_utils.h"
 #include "utils/Logger.h"
 
 namespace mxslc::runtime
@@ -24,7 +28,7 @@ namespace mxslc::runtime
 
     Runtime::Runtime(CompileOptions opts) : opts_{std::move(opts)}
     {
-        scope_ = create_scope("global");
+        scope_ = create_scope("mtlx_stdlib");
         scope_->set_graph(serializer_.document(), nullptr);
         serializer_.set_version(opts_.version);
         serializer_.set_reduce_graph(opts_.reduce_graph);
@@ -34,7 +38,10 @@ namespace mxslc::runtime
     {
         instance_ = std::make_unique<Runtime>(std::move(opts));
         instance_->add_materialx_library();
-        instance_->add_libraries();
+        instance_->enter_scope("mxsl_stdlib");
+        instance_->add_slx_library();
+        instance_->enter_scope("global");
+        instance_->add_user_libraries();
         return *instance_;
     }
 
@@ -90,8 +97,10 @@ namespace mxslc::runtime
         if (opts_.reflection_enabled())
             reflection_.collect_info();
 
-        // exit global scope
+        // exit scopes
         exit_scope("global");
+        exit_scope("mxsl_stdlib");
+        exit_scope("mtlx_stdlib");
 
         // check for any unused globals
         check_unused_globals();
@@ -105,7 +114,16 @@ namespace mxslc::runtime
         Logger::debug("Loaded MaterialX version " + opts_.version + " libraries.");
     }
 
-    void Runtime::add_libraries()
+    void Runtime::add_slx_library()
+    {
+        const fs::path path = io_utils::search(opts_.search_directories(), "libraries/stdlib.mxsl");
+        vector<Token> tokens = scan_file(path);
+        const vector<StmtPtr> stmts = parse(std::move(tokens));
+        for (const StmtPtr& stmt : stmts)
+            stmt->execute();
+    }
+
+    void Runtime::add_user_libraries()
     {
         for (const fs::path& path : opts_.libraries())
         {

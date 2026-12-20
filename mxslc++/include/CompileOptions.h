@@ -45,7 +45,6 @@ namespace mxslc
         vector<fs::path> search_directories() const;
 
         void add_include(fs::path include);
-        void add_default_includes();
         void clear_includes();
         const vector<fs::path>& includes() const { return includes_; }
 
