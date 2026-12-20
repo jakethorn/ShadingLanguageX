@@ -14,7 +14,7 @@ using namespace std::string_literals;
 namespace fs = std::filesystem;
 
 #define EXECUTABLE "mxslc"s
-#define DEFAULT_MTLX_VERSION "1.39.5"s
+#define DEFAULT_MTLX_VERSION "1.39.6"s
 
 TEST(parse_args_tests, test_input_filepath)
 {

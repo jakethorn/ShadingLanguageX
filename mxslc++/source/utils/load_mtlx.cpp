@@ -20,6 +20,7 @@
 #include "runtime/Function.h"
 #include "runtime/Type.h"
 #include "utils/container_utils.h"
+#include "utils/mtlx_utils.h"
 #include "utils/string_utils.h"
 
 namespace mxslc
@@ -156,7 +157,7 @@ namespace mxslc
     void add_library_to_scope(const mx::DocumentPtr& doc)
     {
         // add library defs to working document
-        Runtime::get().serializer().document()->setDataLibrary(doc);
+        mtlx_utils::add_data_library(Runtime::get().serializer().document(), doc);
 
         // add library defs to runtime scope
         Scope& scope = Runtime::get().scope();
@@ -196,7 +197,7 @@ namespace mxslc
         string get_latest_version(const string& version)
         {
             if (version == "1.38") return "1.38.10";
-            if (version == "1.39") return "1.39.5";
+            if (version == "1.39") return "1.39.6";
             return version;
         }
     }

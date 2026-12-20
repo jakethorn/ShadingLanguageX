@@ -575,7 +575,7 @@ Directives are processed before parsing. They run line-based and expand macros i
 |---|---|
 | `#include "path.mxsl"` | Paste the tokens of an SLX file. Each file is included at most once, later includes are skipped, and circular includes are an error. The path may be a macro or a string expression. `.mtlx` can't be included |
 | `#library "defs.mtlx"` | Load the NodeDefs in that MaterialX file as callable functions. They are **not** copied into the output, so the renderer must load that library too |
-| `#version 1.38.10` | Target MaterialX version: an unquoted number, which may come from macros (`#version MAJOR.MINOR.PATCH`). `1.38` means 1.38.10 and `1.39` means 1.39.5. It is honoured inside a taken `#if` branch |
+| `#version 1.38.10` | Target MaterialX version: an unquoted number, which may come from macros (`#version MAJOR.MINOR.PATCH`). `1.38` means 1.38.10 and `1.39` means 1.39.6. It is honoured inside a taken `#if` branch |
 | `#define NAME [tokens to end of line]` | Object-like or flag macro. Redefining replaces it. Expansion is recursive at use. **No function-like macros**, `#` or `##` |
 | `#undef NAME` | |
 | `#ifdef/#ifndef NAME`, `#if expr`, `#elif expr`, `#elifdef`, `#elifndef`, `#else`, `#endif` | Conditional compilation. `#if` evaluates literals after expansion with `+ - * / % ^ == != < <= > >= & \| !`, parentheses and chains (`#if 0.0 < X < 1.0`). There is no `defined()`, and an empty or undefined name is an error |

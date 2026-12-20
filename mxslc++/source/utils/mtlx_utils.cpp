@@ -213,6 +213,20 @@ namespace mxslc::mtlx_utils
         port->getParent()->removeChild(port->getName());
     }
 
+    void add_data_library(const mx::DocumentPtr& doc, const mx::ConstDocumentPtr& library)
+    {
+        if (not doc->hasDataLibrary())
+        {
+            doc->setDataLibrary(library);
+            return;
+        }
+
+        const mx::DocumentPtr data_library = mx::createDocument();
+        data_library->importLibrary(library);
+        data_library->setDataLibrary(doc->getDataLibrary());
+        doc->setDataLibrary(data_library);
+    }
+
     void validate(const mx::DocumentPtr& doc)
     {
         const auto [doc_major, doc_minor] = doc->getVersionIntegers();

@@ -26,7 +26,7 @@ export function readSettings(uri: vscode.Uri | undefined): SlxSettings {
     const folder = (uri && vscode.workspace.getWorkspaceFolder(uri)) ?? vscode.workspace.workspaceFolders?.[0];
     return {
         compile: {
-            materialxVersion: config.get<string>('materialxVersion', '1.39.5'),
+            materialxVersion: config.get<string>('materialxVersion', '1.39.6'),
             reduceGraph: config.get<boolean>('reduceGraph', true),
             defaultFunctionBehaviour: config.get<FunctionBehaviour>('defaultFunctionBehaviour', 'nodedef'),
             errorOnMissingGlobals: config.get<boolean>('errorOnMissingGlobals', false),

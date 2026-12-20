@@ -6,7 +6,7 @@ description: Write, debug, explain and compile ShadingLanguageX (SLX), the C-lik
 # ShadingLanguageX (SLX)
 
 SLX is a small C-like language whose programs compile to MaterialX documents. Everything here was
-verified against the mxslc++ compiler (v0.3.x, MaterialX 1.39.5 libraries). Where the official docs and
+verified against the mxslc++ compiler (v0.3.x, MaterialX 1.39.6 libraries). Where the official docs and
 the compiler disagree, this skill follows the compiler.
 
 ## Mental model: the compiler *runs* your program
@@ -213,7 +213,7 @@ user wants custom NodeDefs. The documentation's own examples write entry functio
 - [references/compiler.md](references/compiler.md): every CLI flag, response files, the Python, C++ and
   JS APIs, `CompileOptions`, search paths, MaterialX versions, the decompiler, the debugger, and common
   error messages with their fixes.
-- [references/stdlib.md](references/stdlib.md): SLX signatures for every MaterialX 1.39.5 node,
+- [references/stdlib.md](references/stdlib.md): SLX signatures for every MaterialX 1.39.6 node,
   calling conventions, SLX-only extensions, and a GLSL-to-SLX mapping. The file is about 50 KB, so
   read the header and then search for the node you need (for example `grep -n " image[<(]"`) instead of
   loading the whole listing.

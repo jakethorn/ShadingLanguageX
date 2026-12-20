@@ -77,7 +77,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: AcademySoftwareFoundation/MaterialX
-          ref: v1.39.5
+          ref: v1.39.6
           path: mxslc++/external/MaterialX
 
       - name: Cache Emscripten SDK
@@ -89,7 +89,7 @@ jobs:
 
       - name: Install Emscripten SDK
         # Only cloned/installed on a cache miss. Mirrors the version used by
-        # MaterialX 1.39.5's own JavaScript CI
+        # MaterialX 1.39.6's own JavaScript CI
         # (see MaterialX .github/workflows/main.yml -> Install Emscripten).
         if: steps.cache-emsdk.outputs.cache-hit != 'true'
         run: |
@@ -131,7 +131,7 @@ jobs:
           path: |
             mxslc++/javascript/build/materialx
             mxslc++/javascript/build/mtlx_install
-          key: mtlx-wasm-1.39.5-emsdk-4.0.8-${{ runner.os }}
+          key: mtlx-wasm-1.39.6-emsdk-4.0.8-${{ runner.os }}
 
       - name: Build JavaScript / WASM, run unit tests, build browser
         # Builds MaterialX to WebAssembly, builds the JsMxslc module with

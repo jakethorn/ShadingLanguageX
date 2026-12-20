@@ -13,7 +13,7 @@ const skip = engine.isBundled ? false : 'the JsMxslc files are not in media/lib'
 after(() => engine.dispose());
 
 const settings: CompileSettings = {
-    materialxVersion: '1.39.5',
+    materialxVersion: '1.39.6',
     reduceGraph: true,
     defaultFunctionBehaviour: 'nodedef',
     errorOnMissingGlobals: false,

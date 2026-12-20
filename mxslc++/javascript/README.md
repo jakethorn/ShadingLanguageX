@@ -44,7 +44,7 @@ const mx = await Mxslc();
 
 // Compile using a CompileOptions instance.
 const opts = new mx.CompileOptions();
-opts.version = '1.39.5';
+opts.version = '1.39.6';
 opts.reduceGraph = true;
 const mtlx2 = mx.compileSlxToMtlx('float z = add(1.0, 2.0);', opts);
 opts.delete();

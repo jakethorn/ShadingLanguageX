@@ -141,7 +141,7 @@ fs::path mtlx_path = mxslc::compile_to_file(fs::path{"mxsl/example.mxsl"}, fs::p
 ```python
 CompileOptions.__init__(
     output_file: str | pathlib.Path | None = None,
-    version: str = "1.39.5",
+    version: str = "1.39.6",
     macros: list[str | tuple[str, str] | Macro] = [],
     search_directories: list[str | pathlib.Path] = [],
     includes: list[str | pathlib.Path] = [],
@@ -245,7 +245,7 @@ struct CompileOptions
     // public fields
     optional<fs::path> output_file;
 
-    string version{"1.39.5"};
+    string version{"1.39.6"};
     bool reduce_graph{true};
     bool validate_graph{true};
     bool decompile_hints{false};

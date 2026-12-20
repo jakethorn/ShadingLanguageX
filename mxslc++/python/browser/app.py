@@ -50,7 +50,7 @@ def _api_compile():
     try:
         mxslc = _import_mxslc()
         options = mxslc.CompileOptions()
-        options.version = opts.get("version", "1.39.5")
+        options.version = opts.get("version", "1.39.6")
         options.reduce_graph = opts.get("reduce_graph", True)
         options.error_on_missing_globals = opts.get("error_on_missing_globals", True)
         options.error_on_unused_globals = opts.get("error_on_unused_globals", True)

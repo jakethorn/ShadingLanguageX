@@ -80,7 +80,7 @@ class CompileOptions:
     reduce_graph: bool
     validate_graph: bool
     version: str
-    def __init__(self, output_file: os.PathLike | str | bytes | None = None, version: str = '1.39.5', macros: list = [], search_directories: collections.abc.Sequence[os.PathLike | str | bytes] = [], includes: collections.abc.Sequence[os.PathLike | str | bytes] = [], libraries: collections.abc.Sequence[os.PathLike | str | bytes] = [], globals: collections.abc.Mapping[str, typing.Any] = {}, error_on_missing_globals: bool = True, error_on_unused_globals: bool = True, func_name: str | None = None, func_args: list = [], reduce_graph: bool = True, validate_graph: bool = True, sources: collections.abc.Mapping[str, str] = {}, default_function_behaviour: FunctionBehaviour = FunctionBehaviour.NodeDef) -> None:
+    def __init__(self, output_file: os.PathLike | str | bytes | None = None, version: str = '1.39.6', macros: list = [], search_directories: collections.abc.Sequence[os.PathLike | str | bytes] = [], includes: collections.abc.Sequence[os.PathLike | str | bytes] = [], libraries: collections.abc.Sequence[os.PathLike | str | bytes] = [], globals: collections.abc.Mapping[str, typing.Any] = {}, error_on_missing_globals: bool = True, error_on_unused_globals: bool = True, func_name: str | None = None, func_args: list = [], reduce_graph: bool = True, validate_graph: bool = True, sources: collections.abc.Mapping[str, str] = {}, default_function_behaviour: FunctionBehaviour = FunctionBehaviour.NodeDef) -> None:
         ...
     def add_source(self, name: str, contents: str) -> None:
         ...

@@ -65,7 +65,7 @@ test.describe('Compile (SLX -> MTLX)', () =>
     test('supports configuring CompileOptions', () =>
     {
         const opts = new mx.CompileOptions();
-        opts.version = '1.39.5';
+        opts.version = '1.39.6';
         opts.errorOnMissingGlobals = false;
         opts.errorOnUnusedGlobals = false;
 

@@ -277,7 +277,7 @@ To specify the output file name, use the `-o/--output-file` option:
 
 ### MaterialX Version
 
-By default, the compiler uses MaterialX 1.39.5. To specify a different version, use the `-v/--version` option:
+By default, the compiler uses MaterialX 1.39.6. To specify a different version, use the `-v/--version` option:
 
 ```bash
 > ./mxslc example.mxsl -v 1.39.4
@@ -490,7 +490,7 @@ options:
   -h, --help                                Show this help message and exit
   -o, --output-file OUTPUT_FILE             Output path of .mtlx file
   -d, --debug                               Enable debug mode
-  -v, --version VERSION                     Target MaterialX version (default: 1.39.5)
+  -v, --version VERSION                     Target MaterialX version (default: 1.39.6)
   -f, --func FUNC                           Name of entry function into the program
   -a, --args ARGS*                          Arguments to be passed to the entry function
   -g, --globals NAME VALUE*                 Values to be assigned to `global` variables
@@ -727,7 +727,7 @@ float y = add_two(12.0);
 
 In order to use standard MaterialX nodes, `mxslc` needs access to [MaterialX libraries](https://github.com/AcademySoftwareFoundation/MaterialX/tree/main/libraries).
 It looks for them in the `libraries/<version_number>` folder, next to the executable or Python module,
-for example, `/libraries/1.39.5`. By default, the compiler has access to MaterialX library versions `1.38.10`, `1.39.4` and `1.39.5`.
+for example, `/libraries/1.39.6`. By default, the compiler has access to MaterialX library versions `1.38.10`, `1.39.4`, `1.39.5` and `1.39.6`.
 If you require an additional library version, you will need to copy and paste them so the compiler can find them.
 
 ## Adding Support for a MaterialX Version

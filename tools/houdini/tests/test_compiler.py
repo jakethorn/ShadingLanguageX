@@ -13,26 +13,26 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 from slx_houdini import compiler, examples  # noqa: E402
 
-AVAILABLE = ["1.38.10", "1.39.4", "1.39.5"]
+AVAILABLE = ["1.38.10", "1.39.4", "1.39.5", "1.39.6"]
 
 
 class ChooseMaterialXVersionTests(unittest.TestCase):
     def test_exact_match(self):
-        self.assertEqual(compiler.choose_materialx_version("1.39.5", AVAILABLE), "1.39.5")
+        self.assertEqual(compiler.choose_materialx_version("1.39.6", AVAILABLE), "1.39.6")
 
     def test_newest_version_not_newer_than_houdini(self):
         self.assertEqual(compiler.choose_materialx_version("1.39.4", AVAILABLE), "1.39.4")
-        self.assertEqual(compiler.choose_materialx_version("1.39.9", AVAILABLE), "1.39.5")
+        self.assertEqual(compiler.choose_materialx_version("1.39.9", AVAILABLE), "1.39.6")
 
     def test_only_newer_versions_of_the_same_minor(self):
         self.assertEqual(compiler.choose_materialx_version("1.38.7", AVAILABLE), "1.38.10")
         self.assertEqual(compiler.choose_materialx_version("1.39.3", AVAILABLE), "1.39.4")
 
     def test_version_without_patch_uses_newest_of_its_minor(self):
-        self.assertEqual(compiler.choose_materialx_version("1.39", AVAILABLE), "1.39.5")
+        self.assertEqual(compiler.choose_materialx_version("1.39", AVAILABLE), "1.39.6")
 
     def test_unknown_houdini_version_uses_newest(self):
-        self.assertEqual(compiler.choose_materialx_version(None, AVAILABLE), "1.39.5")
+        self.assertEqual(compiler.choose_materialx_version(None, AVAILABLE), "1.39.6")
 
 
 class FindSourceFilesTests(unittest.TestCase):

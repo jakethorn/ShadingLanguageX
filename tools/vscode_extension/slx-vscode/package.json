@@ -244,9 +244,10 @@
             "enum": [
               "1.38.10",
               "1.39.4",
-              "1.39.5"
+              "1.39.5",
+              "1.39.6"
             ],
-            "default": "1.39.5",
+            "default": "1.39.6",
             "scope": "resource",
             "markdownDescription": "MaterialX version to compile against. A `#version` directive in the file takes precedence."
           },

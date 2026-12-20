@@ -21,7 +21,7 @@ mxslc @options.rsp
 |---|---|
 | *(action)* `compile` (default) / `decompile` | Compile `.mxsl` to `.mtlx`, or decompile `.mtlx` to `.mxsl` |
 | `-o, --output-file PATH` | Output path. Defaults to the input path with its extension swapped |
-| `-v, --version VERSION` | Target MaterialX version (default `1.39.5`). `1.38` means 1.38.10 and `1.39` means 1.39.5. `#version` in the source overrides it |
+| `-v, --version VERSION` | Target MaterialX version (default `1.39.6`). `1.38` means 1.38.10 and `1.39` means 1.39.6. `#version` in the source overrides it |
 | `-f, --func NAME` | Entry function, called after the file has executed |
 | `-a, --args V...` | Entry-function arguments, consumed until the next option |
 | `-g, --globals NAME VALUE ...` | Values for `global` variables. Repeatable, and takes pairs until the next option |
@@ -49,7 +49,7 @@ relative to the `.rsp` file's directory first. Arguments after `@file` are ignor
 
 ```text
 # shader.rsp
-shader.mxsl -o out/shader.mtlx -v 1.39.5
+shader.mxsl -o out/shader.mtlx -v 1.39.6
 -f main -a 0.5 "brick.png" true
 -g roughness 0.2 tint_strength 1
 --no-reduce-graph
@@ -98,7 +98,7 @@ d.decompile_node_def("ND_foo"); d.decompile_node_graph("NG_foo", with_dependenci
 | Field | Default | Notes |
 |---|---|---|
 | `output_file` | `None` | used by `*_to_file` |
-| `version` | `"1.39.5"` | MaterialX library version |
+| `version` | `"1.39.6"` | MaterialX library version |
 | `macros` | `[]` | items: `"NAME"`, `("NAME", "body")` or `mxslc.Macro("NAME", "body")` |
 | `search_directories` | `[]` | extra directories for `#include`/`#library` and `libraries/` |
 | `includes` | `[]` | files included before the main source, as if `#include`d at the top |
@@ -155,7 +155,7 @@ Link `mxslc_lib` and include `include/`. Everything lives in `namespace mxslc`.
 #include "decompile/Decompiler.h"
 
 mxslc::CompileOptions opts;
-opts.version = "1.39.5";
+opts.version = "1.39.6";
 opts.reduce_graph = false;
 opts.add_macro("USE_DISP");             // or add_macro("SCALE", "0.2")
 opts.add_search_directory("shaders/lib");
@@ -181,7 +181,7 @@ and validation failures throw `MaterialXValidateError`. `Decompiler` has the met
 import Mxslc from './JsMxslc.js';
 const mx = await Mxslc();
 const opts = new mx.CompileOptions();
-opts.version = '1.39.5';
+opts.version = '1.39.6';
 opts.reduceGraph = true;               // also errorOnMissingGlobals, errorOnUnusedGlobals
 opts.defaultFunctionBehaviour = mx.FunctionBehaviour.Inline;    // or NodeDef (default), NodeGraph, Comptime
 opts.addSource('utils.mxsl', code);    // also clearSources, addSearchDirectory, clearSearchDirectories, searchDirectories()
@@ -201,7 +201,7 @@ The JS API can't pass globals or an entry function, or compile or reflect a file
 ## MaterialX versions and library lookup
 
 - The compiler needs `libraries/stdlib.mxsl` (the SLX prelude) and `libraries/<version>/` (a copy of
-  MaterialX's `libraries` folder). Builds ship versions 1.38.10, 1.39.4 and 1.39.5.
+  MaterialX's `libraries` folder). Builds ship versions 1.38.10, 1.39.4, 1.39.5 and 1.39.6.
 - It looks for `libraries/` in these places, in order: the main source's directory (MaterialX libraries
   only, not `stdlib.mxsl`), the `search_directories` you added, the current working directory, the Python
   module directory, and the executable directory. To add a version, copy a MaterialX release's
