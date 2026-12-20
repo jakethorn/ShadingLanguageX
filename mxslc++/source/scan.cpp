@@ -9,7 +9,8 @@
 
 #include "utils/io_utils.h"
 #include "utils/container_utils.h"
-#include "errors/ErrorReporter.h"
+#include "error_handling/ErrorReporter.h"
+#include "error_handling/errors/CompileError.h"
 
 namespace mxslc
 {
@@ -189,7 +190,7 @@ namespace mxslc
         void report_error(string_view& text, const Token& token)
         {
             // report bad token
-            ErrorReporter::report("Scanning error", token, "Unsupported character: " + token.lexeme() + ".");
+            ErrorReporter::report(scanning_error(token, "Unsupported character: " + token.lexeme() + "."));
 
             // fast-forward to end of line
             text.remove_prefix(std::min(text.find('\n'), text.size()));

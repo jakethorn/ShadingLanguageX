@@ -6,7 +6,7 @@
 #define MXSLC_ERRORREPORTER_H
 
 #include "common.h"
-#include "ErrorContext.h"
+#include "error_handling/ErrorContext.h"
 
 namespace mxslc
 {
@@ -16,11 +16,8 @@ namespace mxslc
     class ErrorReporter
     {
     public:
-        static void report(string message);
         static void report(const ShadingLanguageXError& error);
-        static void report(DebugInfo debug_info, string message);
         static void report(DebugInfo debug_info, const ShadingLanguageXError& error);
-        static void report(string category, DebugInfo debug_info, string message);
 
         static size_t size();
         static bool empty();
@@ -28,7 +25,6 @@ namespace mxslc
         static void throw_if_errors();
         static void clear();
 
-        static void add_file(fs::path file);
         static void add_file(fs::path file, string contents);
         static ErrorContext get_error_context(const DebugInfo& debug_info, size_t context_size = 1);
 

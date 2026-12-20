@@ -48,9 +48,9 @@
 #include "statements/VariableDefinition.h"
 #include "statements/UsingDeclaration.h"
 #include "statements/VariableAssignment.h"
-#include "errors/ErrorReporter.h"
-#include "errors/fatal_errors/InternalError.h"
-#include "errors/compile_errors/SyntaxError.h"
+#include "error_handling/ErrorReporter.h"
+#include "error_handling/errors/InternalError.h"
+#include "error_handling/errors/CompileError.h"
 
 namespace mxslc
 {
@@ -218,7 +218,7 @@ namespace mxslc
             return expression_statement(std::move(expr));
         }
 
-        throw SyntaxError{peek(), "Unexpected token: " + peek().lexeme() + "."};
+        throw syntax_error(peek(), "Unexpected token: " + peek().lexeme() + ".");
     }
 
     StmtPtr Parser::print_statement()
@@ -992,7 +992,7 @@ namespace mxslc
             return node_expression();
         }
 
-        throw SyntaxError{peek(), "Unexpected token: " + peek().lexeme() + "."};
+        throw syntax_error(peek(), "Unexpected token: " + peek().lexeme() + ".");
     }
 
     ExprPtr Parser::if_expression(ExprPtr else_expr)
@@ -1019,7 +1019,7 @@ namespace mxslc
         }
 
         if (else_expr == nullptr)
-            throw SyntaxError{peek(), "Missing else branch in if-expression."};
+            throw syntax_error(peek(), "Missing else branch in if-expression.");
 
         return create_expression<IfExpression>(std::move(cond_expr), std::move(then_expr), std::move(else_expr), std::move(token));
     }
@@ -1033,7 +1033,7 @@ namespace mxslc
 
         vector<SwitchCase> cases = list<SwitchCase>('{', '}', [this](const size_t){ return switch_case(); });
         if (cases.empty())
-            throw SyntaxError{token, "Switch expression has no cases."};
+            throw syntax_error(token, "Switch expression has no cases.");
 
         return create_expression<SwitchExpression>(std::move(which_expr), std::move(cases), std::move(token));
     }
@@ -1135,7 +1135,7 @@ namespace mxslc
         }
 
         if (name_tokens.empty())
-            throw SyntaxError{token, "Node expression is missing a name."};
+            throw syntax_error(token, "Node expression is missing a name.");
 
         string name = Stringable::join(name_tokens);
 
@@ -1193,7 +1193,7 @@ namespace mxslc
         {
             vector<Token> predicate = consume_until(TokenType::Colon);
             if (predicate.empty())
-                throw SyntaxError{*case_token, "Missing switch case predicate."};
+                throw syntax_error(*case_token, "Missing switch case predicate.");
 
             match(':');
             return SwitchCase{std::move(predicate), expression()};

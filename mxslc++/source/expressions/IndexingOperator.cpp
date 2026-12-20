@@ -4,7 +4,7 @@
 
 #include "expressions/IndexingOperator.h"
 
-#include "errors/compile_errors/ValueError.h"
+#include "error_handling/errors/CompileError.h"
 #include "expressions/interface.h"
 #include "expressions/accessors/ChannelAccessor.h"
 #include "expressions/accessors/FieldAccessor.h"
@@ -69,7 +69,7 @@ namespace mxslc::expressions
     void IndexingOperator::assign_impl(const VarPtr& value) const
     {
         if (is_a<RuntimeFieldAccessor>(accessor_))
-            throw ValueError{"You are trying to use a value that is not known at compile-time (e.g. position()) as part of a compile-time operation (assigning to the field of a tuple)."};
+            throw value_error("You are trying to use a value that is not known at compile-time (e.g. position()) as part of a compile-time operation (assigning to the field of a tuple).");
 
         Expression::assign_impl(value);
     }

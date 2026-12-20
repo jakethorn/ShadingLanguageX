@@ -4,7 +4,7 @@
 
 #include "statements/ReturnStatement.h"
 
-#include "errors/compile_errors/RuntimeError.h"
+#include "error_handling/errors/CompileError.h"
 #include "expressions/Expression.h"
 #include "runtime/Function.h"
 #include "runtime/Runtime.h"
@@ -39,17 +39,17 @@ namespace mxslc::statements
         while (scope().function() == nullptr)
         {
             if (scope().parent() == nullptr)
-                throw RuntimeError{"Stack unwind error. There is likely a return statement in an invalid location."};
+                throw runtime_error("Stack unwind error. There is likely a return statement in an invalid location.");
             runtime().exit_scope();
         }
 
         const FuncPtr func = scope().function();
 
         if (func->is_void() and expr_)
-            throw RuntimeError{"Cannot return a value from void function '" + func->name() + "'."};
+            throw runtime_error("Cannot return a value from void function '" + func->name() + "'.");
 
         if (not func->is_void() and not expr_)
-            throw RuntimeError{"Must return a value from non-void function '" + func->name() + "'."};
+            throw runtime_error("Must return a value from non-void function '" + func->name() + "'.");
 
         if (expr_)
         {

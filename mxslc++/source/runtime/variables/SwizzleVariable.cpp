@@ -4,7 +4,7 @@
 
 #include "runtime/variables/SwizzleVariable.h"
 
-#include "errors/compile_errors/RuntimeError.h"
+#include "error_handling/errors/CompileError.h"
 #include "runtime/ArgumentList.h"
 #include "expressions/RuntimeExpression.h"
 #include "runtime/interface.h"
@@ -29,7 +29,7 @@ namespace mxslc::runtime
     void SwizzleVariable::copy_value_impl(ValuePtr value)
     {
         if (swizzle_utils::has_duplicate_channels(swizzle_))
-            throw RuntimeError{"Swizzle cannot have duplicate channels during an assignment."};
+            throw runtime_error("Swizzle cannot have duplicate channels during an assignment.");
 
         // lhs.swizzle = rhs
         // TODO this separate is useless if all child values are overridden anyway

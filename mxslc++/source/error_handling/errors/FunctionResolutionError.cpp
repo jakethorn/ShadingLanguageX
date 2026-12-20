@@ -2,7 +2,7 @@
 // Created by jaket on 27/06/2026.
 //
 
-#include "errors/compile_errors/FunctionResolutionError.h"
+#include "error_handling/errors/FunctionResolutionError.h"
 #include "runtime/Function.h"
 #include "runtime/FunctionQuery.h"
 #include "runtime/Type.h"

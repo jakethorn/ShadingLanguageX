@@ -2,7 +2,7 @@
 // Created by jaket on 17/12/2026.
 //
 
-#include "errors/fatal_errors/AggregateError.h"
+#include "error_handling/errors/AggregateError.h"
 
 namespace mxslc
 {

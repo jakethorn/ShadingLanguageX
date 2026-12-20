@@ -2,9 +2,9 @@
 // Created by jaket on 14/12/2026.
 //
 
-#include "errors/ShadingLanguageXError.h"
+#include "error_handling/errors/ShadingLanguageXError.h"
 #include "Token.h"
-#include "errors/ErrorReporter.h"
+#include "error_handling/ErrorReporter.h"
 
 namespace mxslc
 {

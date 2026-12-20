@@ -5,7 +5,7 @@
 #include "TokenReader.h"
 
 #include "common.h"
-#include "errors/error_messages.h"
+#include "error_handling/error_messages.h"
 #include "utils/container_utils.h"
 
 namespace mxslc
@@ -62,7 +62,7 @@ namespace mxslc
         Token token = consume();
         if (token == TokenType::Identifier or token.type().is_keyword())
             return token;
-        throw SyntaxError{token, "Unexpected token: " + token.lexeme() + "."};
+        throw syntax_error(token, "Unexpected token: " + token.lexeme() + ".");
     }
 
     void TokenReader::check_bounds(const size_t n) const

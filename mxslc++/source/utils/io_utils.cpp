@@ -22,7 +22,7 @@
     #include <dlfcn.h>
 #endif
 
-#include "errors/fatal_errors/IOError.h"
+#include "error_handling/errors/IOError.h"
 
 namespace mxslc::io_utils
 {

@@ -2,7 +2,7 @@
 // Created by jaket on 16/07/2026.
 //
 
-#include "errors/error_messages.h"
+#include "error_handling/error_messages.h"
 #include "utils/primitive_utils.h"
 
 namespace mxslc::primitive_utils
@@ -36,6 +36,6 @@ namespace mxslc::primitive_utils
             if (not in.is_null())
                 return Primitive{in.type()};
 
-        throw TypeError{"Cannot determine return type of switch."};
+        throw type_error("Cannot determine return type of switch.");
     }
 }

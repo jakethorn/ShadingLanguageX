@@ -6,9 +6,9 @@
 
 #include "expressions/Expression.h"
 
-#include "errors/compile_errors/FunctionResolutionError.h"
-#include "errors/compile_errors/CompileError.h"
-#include "errors/fatal_errors/InternalError.h"
+#include "error_handling/errors/FunctionResolutionError.h"
+#include "error_handling/errors/CompileError.h"
+#include "error_handling/errors/InternalError.h"
 #include "runtime/Runtime.h"
 #include "runtime/Type.h"
 #include "runtime/variables/Variable.h"
@@ -88,7 +88,7 @@ namespace mxslc::expressions
         const bool success = update_target_type(type, target_types);
 
         if (not success)
-            error_ = TypeError{"An expression of type " + type->to_string() + " cannot be assigned to a variable of type " + type_utils::to_string(target_types) + "."};
+            error_ = type_error("An expression of type " + type->to_string() + " cannot be assigned to a variable of type " + type_utils::to_string(target_types) + ".");
         else
             error_.reset();
 

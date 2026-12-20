@@ -13,6 +13,6 @@ namespace mxslc::primitive_utils
         if (in.is_a<mx::Matrix44>())
             return in.as<mx::Matrix44>().getInverse();
 
-        throw TypeError{"Cannot invertmatrix a value of type '" + in.type_name() + "'."};
+        throw type_error("Cannot invertmatrix a value of type '" + in.type_name() + "'.");
     }
 }

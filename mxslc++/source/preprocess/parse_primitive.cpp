@@ -7,7 +7,7 @@
 #include "TokenReader.h"
 #include "CompileOptions.h"
 #include "scan.h"
-#include "errors/compile_errors/PreprocessError.h"
+#include "error_handling/errors/CompileError.h"
 
 namespace mxslc::preprocess
 {
@@ -140,7 +140,7 @@ namespace mxslc::preprocess
             return value;
         }
 
-        throw PreprocessError{peek(), "Invalid preprocessor expression."};
+        throw preprocess_error(peek(), "Invalid preprocessor expression.");
     }
 
     Primitive PrimitiveParser::evaluate(const Primitive& lhs, const Token& op, const Primitive& rhs)
@@ -159,7 +159,7 @@ namespace mxslc::preprocess
         if (op == "!=") return lhs != rhs;
         if (op == '&') return lhs & rhs;
         if (op == '|') return lhs | rhs;
-        throw PreprocessError{"Invalid primitive binary operator: " + op.lexeme() + "."};
+        throw preprocess_error("Invalid primitive binary operator: " + op.lexeme() + ".");
     }
 
     Primitive PrimitiveParser::evaluate(const Token& op, const Primitive& rhs)
@@ -167,6 +167,6 @@ namespace mxslc::preprocess
         if (op == '!') return !rhs;
         if (op == '+') return +rhs;
         if (op == '-') return -rhs;
-        throw PreprocessError{"Invalid primitive unary operator: " + op.lexeme() + "."};
+        throw preprocess_error("Invalid primitive unary operator: " + op.lexeme() + ".");
     }
 }

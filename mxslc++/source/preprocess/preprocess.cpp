@@ -4,7 +4,7 @@
 
 #include "preprocess/preprocess.h"
 #include "scan.h"
-#include "errors/compile_errors/PreprocessError.h"
+#include "error_handling/errors/CompileError.h"
 #include "preprocess/parse_primitive.h"
 #include "utils/container_utils.h"
 #include "utils/token_utils.h"
@@ -65,12 +65,12 @@ namespace mxslc::preprocess
                 else if (token == "if")       process_if();
                 else if (token == "ifdef")    process_ifdef();
                 else if (token == "ifndef")   process_ifndef();
-                else if (token == "elif")     throw PreprocessError{"Encountered #elif without an opening #if directive."};
-                else if (token == "elifdef")  throw PreprocessError{"Encountered #elifdef without an opening #if directive."};
-                else if (token == "elifndef") throw PreprocessError{"Encountered #elifndef without an opening #if directive."};
-                else if (token == "else")     throw PreprocessError{"Encountered #else without an opening #if directive."};
-                else if (token == "endif")    throw PreprocessError{"Encountered #endif without an opening #if directive."};
-                else throw PreprocessError{"Unknown preprocessor directive: #" + token.lexeme() + "."};
+                else if (token == "elif")     throw preprocess_error("Encountered #elif without an opening #if directive.");
+                else if (token == "elifdef")  throw preprocess_error("Encountered #elifdef without an opening #if directive.");
+                else if (token == "elifndef") throw preprocess_error("Encountered #elifndef without an opening #if directive.");
+                else if (token == "else")     throw preprocess_error("Encountered #else without an opening #if directive.");
+                else if (token == "endif")    throw preprocess_error("Encountered #endif without an opening #if directive.");
+                else throw preprocess_error("Unknown preprocessor directive: #" + token.lexeme() + ".");
             }
             catch (ShadingLanguageXError& e)
             {
@@ -121,7 +121,7 @@ namespace mxslc::preprocess
     {
         vector<Token> tokens = consume_and_expand_until(TokenType::Newline);
         if (tokens.empty())
-            throw PreprocessError{peek(), "Empty #if condition."};
+            throw preprocess_error(peek(), "Empty #if condition.");
         const bool condition = parse_primitive(std::move(tokens)).cast<bool>();
         process_remaining_if_blocks(condition, ignore);
     }
@@ -168,7 +168,7 @@ namespace mxslc::preprocess
 
         const Token directive = match_directive();
         if (directive != "endif")
-            throw PreprocessError{directive, "Encountered more conditional directives after #else."};
+            throw preprocess_error(directive, "Encountered more conditional directives after #else.");
     }
 
     void Preprocessor::process_if_block()
@@ -207,7 +207,7 @@ namespace mxslc::preprocess
     bool Preprocessor::end_of_if_block() const
     {
         if (size() < 2)
-            throw PreprocessError{"Unterminated #if directive."};
+            throw preprocess_error("Unterminated #if directive.");
         return peek() == TokenType::Hash and contains(vector{"elif", "elifdef", "elifndef", "else", "endif"}, peek(1));
     }
 
@@ -290,7 +290,7 @@ namespace mxslc::preprocess
         if (opts_.has_macro(lexeme))
             return expand_macros(opts_.get_macro(lexeme).body());
 
-        throw PreprocessError{name, "Macro not defined: " + lexeme + "."};
+        throw preprocess_error(name, "Macro not defined: " + lexeme + ".");
     }
 
     vector<Token> Preprocessor::expand_macros(const vector<Token>& tokens) const
@@ -315,7 +315,7 @@ namespace mxslc::preprocess
         if (contains(DIRECTIVES, directive))
             return directive;
 
-        throw PreprocessError{directive, "Invalid directive: #" + directive.lexeme() + "."};
+        throw preprocess_error(directive, "Invalid directive: #" + directive.lexeme() + ".");
     }
 
     string Preprocessor::match_macro()
@@ -323,7 +323,7 @@ namespace mxslc::preprocess
         const Token token = consume();
         if (token == TokenType::Identifier and not contains(DIRECTIVES, token))
             return token.lexeme();
-        throw PreprocessError{token, "Invalid macro name: " + token.lexeme() + "."};
+        throw preprocess_error(token, "Invalid macro name: " + token.lexeme() + ".");
     }
 
     vector<Token> Preprocessor::consume_and_expand_until(const TokenType token_type)
@@ -384,8 +384,8 @@ namespace mxslc::preprocess
         // The root of a compile started from a string has no file of its own,
         // so path_ may be unset. The message is built eagerly, so it must not
         // dereference path_ unconditionally.
-        PreprocessError e{"Circular dependency detected" + (path_ ? " in " + path_->filename().string() : string{}) +
-            " when including " + path.filename().string()};
+        CompileError e = preprocess_error("Circular dependency detected" + (path_ ? " in " + path_->filename().string() : string{}) +
+            " when including " + path.filename().string());
 
         if (path_ == path)
             throw e;
@@ -395,7 +395,7 @@ namespace mxslc::preprocess
             if (parent_)
                 parent_->check_for_circular_dependency(path);
         }
-        catch (const PreprocessError&)
+        catch (const CompileError&)
         {
             throw e;
         }

@@ -39,6 +39,6 @@ namespace mxslc::primitive_utils
         FLOOR_VEC_IF(mx::Color4)
 #undef FLOOR_VEC_IF
 
-        throw TypeError{"Cannot floor a value of type '" + in.type_name() + "'."};
+        throw type_error("Cannot floor a value of type '" + in.type_name() + "'.");
     }
 }

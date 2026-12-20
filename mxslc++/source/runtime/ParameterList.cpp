@@ -5,8 +5,8 @@
 #include "runtime/ParameterList.h"
 
 #include "runtime/Argument.h"
-#include "errors/compile_errors/CompileError.h"
-#include "errors/fatal_errors/InternalError.h"
+#include "error_handling/errors/CompileError.h"
+#include "error_handling/errors/InternalError.h"
 #include "runtime/utils/monomorphize.h"
 
 namespace mxslc::runtime
@@ -16,7 +16,7 @@ namespace mxslc::runtime
         for (size_t i = 0; i < params_.size(); ++i)
             for (size_t j = i+1; j < params_.size(); ++j)
                 if (params_[i].name() == params_[j].name())
-                    throw CompileError{"The parameter list contains multiple parameters with the name '" + params_[j].name() + "'."};
+                    throw compile_error("The parameter list contains multiple parameters with the name '" + params_[j].name() + "'.");
     }
 
     ParameterList ParameterList::monomorphize(const TypePtr& template_type) const

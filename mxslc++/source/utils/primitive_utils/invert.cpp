@@ -31,7 +31,7 @@ namespace mxslc::primitive_utils
                 return out;
             }
 
-            throw TypeError{"Cannot invert a value of type '" + in.type_name() + "'."};
+            throw type_error("Cannot invert a value of type '" + in.type_name() + "'.");
         }
     }
 
@@ -50,6 +50,6 @@ namespace mxslc::primitive_utils
         INVERT_VEC_IF(mx::Color4)
 #undef INVERT_VEC_IF
 
-        throw TypeError{"Cannot invert a value of type '" + in1.type_name() + "'."};
+        throw type_error("Cannot invert a value of type '" + in1.type_name() + "'.");
     }
 }

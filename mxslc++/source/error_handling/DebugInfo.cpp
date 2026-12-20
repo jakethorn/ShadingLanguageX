@@ -2,7 +2,7 @@
 // Created by jaket on 01/12/2026.
 //
 
-#include "errors/DebugInfo.h"
+#include "error_handling/DebugInfo.h"
 #include "Token.h"
 
 namespace mxslc

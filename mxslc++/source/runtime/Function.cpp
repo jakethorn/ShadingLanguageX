@@ -8,8 +8,8 @@
 
 #include <cassert>
 
-#include "errors/fatal_errors/InternalError.h"
-#include "errors/compile_errors/RuntimeError.h"
+#include "error_handling/errors/InternalError.h"
+#include "error_handling/errors/CompileError.h"
 #include "expressions/Expression.h"
 #include "statements/Statement.h"
 #include "runtime/Runtime.h"
@@ -73,29 +73,29 @@ namespace mxslc::runtime
         );
 
         if (is_comptime() and is_nodegraph())
-            throw CompileError{"Function '" + name_ + "' cannot be both comptime and nodegraph."};
+            throw compile_error("Function '" + name_ + "' cannot be both comptime and nodegraph.");
 
         if (is_comptime() and is_nodedef())
-            throw CompileError{"Function '" + name_ + "' cannot be both comptime and nodedef."};
+            throw compile_error("Function '" + name_ + "' cannot be both comptime and nodedef.");
 
         if (is_inline() and is_nodegraph())
-            throw CompileError{"Function '" + name_ + "' cannot be both inline and nodegraph."};
+            throw compile_error("Function '" + name_ + "' cannot be both inline and nodegraph.");
 
         if (is_inline() and is_nodedef())
-            throw CompileError{"Function '" + name_ + "' cannot be both inline and nodedef."};
+            throw compile_error("Function '" + name_ + "' cannot be both inline and nodedef.");
 
         if (is_nodegraph() and is_nodedef())
-            throw CompileError{"Function '" + name_ + "' cannot be both nodegraph and nodedef."};
+            throw compile_error("Function '" + name_ + "' cannot be both nodegraph and nodedef.");
 
         if (is_void() and is_parameterless())
-            throw CompileError{"Parameterless function '" + name_ + "' cannot have the return type 'void'."};
+            throw compile_error("Parameterless function '" + name_ + "' cannot have the return type 'void'.");
 
         if (is_nodegraph())
         {
             for (const Parameter& param : params_)
             {
                 if (param.is_in() and not param.has_default_value())
-                    throw CompileError{"Nodegraph function parameter '" + param.name() + "' must have a default value."};
+                    throw compile_error("Nodegraph function parameter '" + param.name() + "' must have a default value.");
             }
         }
 
@@ -184,7 +184,7 @@ namespace mxslc::runtime
         serializer().end_comptime();
 
         if (return_value == nullptr and not is_void())
-            throw RuntimeError{"Non-void function '" + name_ + "' did not return a value."};
+            throw runtime_error("Non-void function '" + name_ + "' did not return a value.");
 
         return return_value;
     }

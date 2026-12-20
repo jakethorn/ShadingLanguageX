@@ -17,8 +17,8 @@
 #include "runtime/Runtime.h"
 #include "statements/Statement.h"
 #include "utils/io_utils.h"
-#include "errors/ErrorReporter.h"
-#include "errors/fatal_errors/ConfigurationError.h"
+#include "error_handling/ErrorReporter.h"
+#include "error_handling/errors/ConfigurationError.h"
 #include "preprocess/preprocess.h"
 #include "runtime/utils/invoke.h"
 

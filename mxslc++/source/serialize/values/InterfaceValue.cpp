@@ -4,7 +4,7 @@
 
 #include "serialize/values/InterfaceValue.h"
 
-#include "errors/compile_errors/SerializeError.h"
+#include "error_handling/errors/CompileError.h"
 #include "runtime/Type.h"
 #include "utils/mtlx_utils.h"
 #include "serialize/values/interface.h"
@@ -32,7 +32,7 @@ namespace mxslc::serialize::values
 
     void InterfaceValue::set_as_node_graph_input(const mx::InputPtr& input) const
     {
-        throw SerializeError{"Invalid node graph input. You cannot reference variables from an enclosing function in a nodegraph function."};
+        throw serialize_error("Invalid node graph input. You cannot reference variables from an enclosing function in a nodegraph function.");
     }
 
     void InterfaceValue::set_as_node_graph_output(const mx::OutputPtr& output) const

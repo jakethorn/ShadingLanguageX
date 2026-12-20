@@ -20,9 +20,9 @@
 #include "runtime/ArgumentList.h"
 #include "runtime/Type.h"
 #include "runtime/Function.h"
-#include "errors/compile_errors/RuntimeError.h"
-#include "errors/fatal_errors/ConfigurationError.h"
-#include "errors/fatal_errors/InternalError.h"
+#include "error_handling/errors/CompileError.h"
+#include "error_handling/errors/ConfigurationError.h"
+#include "error_handling/errors/InternalError.h"
 #include "expressions/FunctionCall.h"
 #include "expressions/MethodCall.h"
 #include "utils/mtlx_utils.h"
@@ -324,7 +324,7 @@ namespace mxslc::serialize
         const auto& [node_graph, func] = scope().node_graph();
 
         if (func->is_parameterless())
-            throw RuntimeError{"Cannot access nonlocal variables in parameterless function."};
+            throw runtime_error("Cannot access nonlocal variables in parameterless function.");
 
         // in the case that a nonlocal variable has been assigned a local value
         // we grab that instead of the nonlocal variables value
@@ -351,7 +351,7 @@ namespace mxslc::serialize
         const auto& [node_graph, func] = scope().node_graph();
 
         if (func->is_parameterless())
-            throw RuntimeError{"Cannot access nonlocal variables in parameterless function."};
+            throw runtime_error("Cannot access nonlocal variables in parameterless function.");
 
         const string output_name = with_prefix(NONLOCAL_OUT_PREFIX, var->name());
         value->set_as_node_graph_output(node_graph, output_name);

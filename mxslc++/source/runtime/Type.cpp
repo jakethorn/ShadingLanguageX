@@ -6,11 +6,11 @@
 
 #include "runtime/Type.h"
 
-#include "errors/error_messages.h"
+#include "error_handling/error_messages.h"
 #include "runtime/utils/monomorphize.h"
 #include "utils/string_utils.h"
 #include "runtime/interface.h"
-#include "errors/compile_errors/TypeError.h"
+#include "error_handling/errors/CompileError.h"
 
 namespace mxslc::runtime
 {
@@ -109,7 +109,7 @@ namespace mxslc::runtime
                 return field;
         }
 
-        throw TypeError{"Expression of type " + to_string() + " does not have a field with the name " + name + "."};
+        throw type_error("Expression of type " + to_string() + " does not have a field with the name " + name + ".");
     }
 
     size_t Type::field_index(const string& name) const
@@ -122,7 +122,7 @@ namespace mxslc::runtime
             ++i;
         }
 
-        throw TypeError{"Expression of type " + to_string() + " does not have a field with the name " + name + "."};
+        throw type_error("Expression of type " + to_string() + " does not have a field with the name " + name + ".");
     }
 
     void Type::add_method(weak_ptr<Function> method)
@@ -341,7 +341,7 @@ namespace mxslc::runtime
         for (const Field& field : fields_)
         {
             if (field.has_name() != has_names)
-                throw TypeError{"Either all type fields must be named or none of them.\nType: " + to_string()};
+                throw type_error("Either all type fields must be named or none of them.\nType: " + to_string());
         }
     }
 

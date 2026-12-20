@@ -8,7 +8,7 @@
 #include "common.h"
 #include "TokenType.h"
 #include "Primitive.h"
-#include "errors/DebugInfo.h"
+#include "error_handling/DebugInfo.h"
 #include "runtime/utils/monomorphize.h"
 
 namespace mxslc

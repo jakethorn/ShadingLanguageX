@@ -8,7 +8,7 @@
 
 #include "CompileOptions.h"
 #include "compile.h"
-#include "errors/fatal_errors/IOError.h"
+#include "error_handling/errors/IOError.h"
 #include "utils/data_utils.h"
 
 using std::string;

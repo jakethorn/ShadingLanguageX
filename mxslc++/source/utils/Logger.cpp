@@ -6,7 +6,7 @@
 
 #include <iostream>
 
-#include "errors/ShadingLanguageXError.h"
+#include "error_handling/errors/ShadingLanguageXError.h"
 #include "utils/container_utils.h"
 
 namespace mxslc

@@ -4,7 +4,7 @@
 
 #include "expressions/UnnamedConstructor.h"
 
-#include "errors/compile_errors/RuntimeError.h"
+#include "error_handling/errors/CompileError.h"
 #include "runtime/interface.h"
 #include "runtime/Runtime.h"
 #include "runtime/Type.h"
@@ -31,7 +31,7 @@ namespace mxslc::expressions
             try_init_expressions(types);
 
             if (initialized_expr_count_ == prev_initialized_expr_count)
-                throw RuntimeError{init_error_message(types)};
+                throw runtime_error(init_error_message(types));
         }
     }
 

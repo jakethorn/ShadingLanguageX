@@ -79,6 +79,6 @@ namespace mxslc::primitive_utils
         if (in.is_a<fs::path>() and type->is<string>())
             return in.as<fs::path>().string();
 
-        throw TypeError{"Cannot convert a value of type '" + in.type_name() + "' to '" + type->name() + "'."};
+        throw type_error("Cannot convert a value of type '" + in.type_name() + "' to '" + type->name() + "'.");
     }
 }

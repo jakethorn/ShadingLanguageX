@@ -8,9 +8,8 @@
 #include "runtime/ParameterList.h"
 #include "runtime/variables/Variable.h"
 #include "runtime/utils/monomorphize.h"
-#include "errors/compile_errors/CompileError.h"
-#include "errors/compile_errors/RuntimeError.h"
-#include "errors/fatal_errors/InternalError.h"
+#include "error_handling/errors/CompileError.h"
+#include "error_handling/errors/InternalError.h"
 
 namespace mxslc::runtime
 {
@@ -70,7 +69,7 @@ namespace mxslc::runtime
         {
             value = arg->evaluate();
             if (value->is_temporary() and param.is_out())
-                throw RuntimeError{"Temporary variable being passed to ref or out parameter '" + param.name() + "'."};
+                throw runtime_error("Temporary variable being passed to ref or out parameter '" + param.name() + "'.");
         }
         else if (param.has_default_value())
         {
@@ -118,7 +117,7 @@ namespace mxslc::runtime
         {
             // ensure all positional arguments come before all named arguments
             if (last_was_named and arg.is_positional())
-                throw CompileError{"Positional argument appears after a named argument."};
+                throw compile_error("Positional argument appears after a named argument.");
 
             last_was_named = arg.is_named();
 
@@ -128,7 +127,7 @@ namespace mxslc::runtime
                 if (&arg == &other_arg)
                     continue;
                 if (arg.has_name() and arg.name() == other_arg.name())
-                    throw CompileError{"Two or more arguments have the name '" + arg.name() + "'."};
+                    throw compile_error("Two or more arguments have the name '" + arg.name() + "'.");
             }
         }
     }

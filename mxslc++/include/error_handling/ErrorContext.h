@@ -14,7 +14,7 @@ namespace mxslc
     {
     public:
         ErrorContext() = default;
-        ErrorContext(size_t first_line, size_t error_line, vector<string> lines);
+        ErrorContext(const string& file_contents, size_t error_line, size_t context_size);
 
         bool empty() const { return lines_.empty(); }
 

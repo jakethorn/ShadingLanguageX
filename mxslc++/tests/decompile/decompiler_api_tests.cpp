@@ -16,7 +16,7 @@
 #include "compile.h"
 #include "CompileOptions.h"
 #include "decompile/Decompiler.h"
-#include "errors/DecompileError.h"
+#include "error_handling/errors/DecompileError.h"
 #include "utils/comp_utils.h"
 #include "utils/data_utils.h"
 

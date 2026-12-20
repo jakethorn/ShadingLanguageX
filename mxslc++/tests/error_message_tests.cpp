@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 #include "compile.h"
-#include "errors/fatal_errors/IOError.h"
+#include "error_handling/errors/IOError.h"
 #include "utils/comp_utils.h"
 #include "utils/data_utils.h"
 

@@ -5,7 +5,7 @@
 #ifndef MXSLC_IOERROR_H
 #define MXSLC_IOERROR_H
 
-#include "errors/ShadingLanguageXError.h"
+#include "error_handling/errors/ShadingLanguageXError.h"
 
 namespace mxslc
 {

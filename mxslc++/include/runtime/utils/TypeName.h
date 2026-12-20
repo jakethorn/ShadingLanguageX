@@ -8,7 +8,7 @@
 #include <MaterialXCore/Types.h>
 
 #include "common.h"
-#include "errors/fatal_errors/InternalError.h"
+#include "error_handling/errors/InternalError.h"
 
 namespace mxslc::runtime_utils
 {

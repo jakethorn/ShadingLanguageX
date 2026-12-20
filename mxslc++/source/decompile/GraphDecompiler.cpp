@@ -8,7 +8,7 @@
 
 #include "decompile/Decompiler.h"
 #include "decompile/decompile_utils.h"
-#include "errors/DecompileError.h"
+#include "error_handling/errors/DecompileError.h"
 #include "serialize/name_prefix_utils.h"
 #include "utils/container_utils.h"
 #include "utils/mtlx_utils.h"

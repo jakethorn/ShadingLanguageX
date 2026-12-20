@@ -19,7 +19,7 @@ namespace mxslc::expressions
     void NullExpression::init_impl(const vector<TypePtr>& types)
     {
         if (types.size() != 1)
-            throw TypeError{"Unable to infer the type of the null expression."};
+            throw type_error("Unable to infer the type of the null expression.");
         type_ = types[0];
     }
 

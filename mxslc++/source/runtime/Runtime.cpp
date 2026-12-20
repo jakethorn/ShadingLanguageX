@@ -10,8 +10,8 @@
 #include "runtime/Scope.h"
 #include "runtime/variables/Variable.h"
 #include "utils/load_mtlx.h"
-#include "errors/fatal_errors/InternalError.h"
-#include "errors/compile_errors/RuntimeError.h"
+#include "error_handling/errors/InternalError.h"
+#include "error_handling/errors/CompileError.h"
 #include "runtime/Function.h"
 #include "runtime/interface.h"
 #include "utils/Logger.h"
@@ -77,7 +77,7 @@ namespace mxslc::runtime
         if (opts_.has_global(name))
             return opts_.get_global(name)->copy();
         if (opts_.error_on_missing_globals)
-            throw RuntimeError{"No value was passed to the compiler for the global variable '" + name + "'."};
+            throw runtime_error("No value was passed to the compiler for the global variable '" + name + "'.");
         return nullptr;
     }
 
@@ -137,6 +137,6 @@ namespace mxslc::runtime
         }
 
         if (not unused_globals.empty())
-            throw RuntimeError{"Values for the following global variables were passed to the compiler, but were not used: " + Stringable::join(unused_globals, ", ") + "."};
+            throw runtime_error("Values for the following global variables were passed to the compiler, but were not used: " + Stringable::join(unused_globals, ", ") + ".");
     }
 }

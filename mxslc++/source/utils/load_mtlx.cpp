@@ -9,7 +9,7 @@
 #include <MaterialXFormat/Util.h>
 #include <MaterialXFormat/XmlIo.h>
 
-#include "errors/fatal_errors/ConfigurationError.h"
+#include "error_handling/errors/ConfigurationError.h"
 #include "expressions/interface.h"
 #include "expressions/NullExpression.h"
 #include "runtime/interface.h"

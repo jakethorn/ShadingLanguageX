@@ -5,7 +5,7 @@
 #ifndef MXSLC_AGGREGATEERROR_H
 #define MXSLC_AGGREGATEERROR_H
 
-#include "errors/ShadingLanguageXError.h"
+#include "error_handling/errors/ShadingLanguageXError.h"
 
 namespace mxslc
 {

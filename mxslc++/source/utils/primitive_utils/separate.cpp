@@ -12,7 +12,7 @@ namespace mxslc::primitive_utils
         if (in.is_a<mx::Vector2>())
             return {in[0], in[1]};
 
-        throw TypeError{"Cannot separate2 a value of type '" + in.type_name() + "'."};
+        throw type_error("Cannot separate2 a value of type '" + in.type_name() + "'.");
     }
 
     std::array<Primitive, 3> separate3(const Primitive& in)
@@ -20,7 +20,7 @@ namespace mxslc::primitive_utils
         if (in.is_a<mx::Vector3>() or in.is_a<mx::Color3>())
             return {in[0], in[1], in[2]};
 
-        throw TypeError{"Cannot separate3 a value of type '" + in.type_name() + "'."};
+        throw type_error("Cannot separate3 a value of type '" + in.type_name() + "'.");
     }
 
     std::array<Primitive, 4> separate4(const Primitive& in)
@@ -28,7 +28,7 @@ namespace mxslc::primitive_utils
         if (in.is_a<mx::Vector4>() or in.is_a<mx::Color4>())
             return {in[0], in[1], in[2], in[3]};
 
-        throw TypeError{"Cannot separate4 a value of type '" + in.type_name() + "'."};
+        throw type_error("Cannot separate4 a value of type '" + in.type_name() + "'.");
     }
 
     vector<Primitive> separate(const Primitive& in)
@@ -40,6 +40,6 @@ namespace mxslc::primitive_utils
         if (in.is_a<mx::Vector4>() or in.is_a<mx::Color4>())
             return {in[0], in[1], in[2], in[3]};
 
-        throw TypeError{"Cannot separate a value of type '" + in.type_name() + "'."};
+        throw type_error("Cannot separate a value of type '" + in.type_name() + "'.");
     }
 }

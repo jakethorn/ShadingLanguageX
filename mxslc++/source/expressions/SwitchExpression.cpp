@@ -4,7 +4,7 @@
 
 #include "expressions/SwitchExpression.h"
 
-#include "errors/error_messages.h"
+#include "error_handling/error_messages.h"
 #include "expressions/interface.h"
 #include "preprocess/parse_primitive.h"
 #include "runtime/ArgumentList.h"
@@ -68,7 +68,7 @@ namespace mxslc::expressions
         for (const SwitchCase& case_ : cases_)
         {
             if (not case_.value_expr()->type()->equals(type, /*field_names*/false))
-                throw TypeError{"Switch cases do not evaluate to the same type."};
+                throw type_error("Switch cases do not evaluate to the same type.");
         }
     }
 
@@ -125,7 +125,7 @@ namespace mxslc::expressions
 
             const Primitive index = parse_primitive(std::move(tokens));
             if (not index.is_a<int>())
-                throw TypeError{case_.predicate().front(), "Switch case index must be an integer"};
+                throw type_error(case_.predicate().front(), "Switch case index must be an integer");
 
             return index.as<int>();
         }
@@ -137,7 +137,7 @@ namespace mxslc::expressions
 
             const Primitive result = parse_primitive(std::move(tokens));
             if (not result.is_a<bool>())
-                throw TypeError{case_.predicate().front(), "Switch case predicate must be a boolean"};
+                throw type_error(case_.predicate().front(), "Switch case predicate must be a boolean");
 
             return result.as<bool>();
         }
@@ -180,7 +180,7 @@ namespace mxslc::expressions
                 continue;
 
             if (default_expr)
-                throw CompileError{"Switch expression has multiple default cases."};
+                throw compile_error("Switch expression has multiple default cases.");
 
             default_expr = case_.value_expr();
         }
@@ -192,7 +192,7 @@ namespace mxslc::expressions
         }
 
         if (indexed_case_exprs_.empty())
-            throw CompileError{"Switch expression has no cases that select an index between 0 and " + std::to_string(SwitchIndexCount - 1) + "."};
+            throw compile_error("Switch expression has no cases that select an index between 0 and " + std::to_string(SwitchIndexCount - 1) + ".");
     }
 
     namespace

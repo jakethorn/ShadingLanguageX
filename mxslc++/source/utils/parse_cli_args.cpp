@@ -13,7 +13,7 @@
 #include "utils/container_utils.h"
 #include "utils/io_utils.h"
 #include "utils/Span.h"
-#include "errors/compile_errors/CompileError.h"
+#include "error_handling/errors/CompileError.h"
 #include "runtime/interface.h"
 
 namespace mxslc

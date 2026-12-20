@@ -4,8 +4,8 @@
 
 #include "runtime/utils/FunctionResolver.h"
 
-#include "errors/compile_errors/FunctionResolutionError.h"
-#include "errors/compile_errors/RuntimeError.h"
+#include "error_handling/errors/FunctionResolutionError.h"
+#include "error_handling/errors/CompileError.h"
 #include "runtime/ArgumentList.h"
 #include "runtime/Function.h"
 #include "runtime/Scope.h"
@@ -169,7 +169,7 @@ namespace mxslc::runtime_utils
             return nullptr;
         if (default_funcs.size() == 1)
             return default_funcs.front();
-        throw RuntimeError{"More than one default function found during function resolution."};
+        throw runtime_error("More than one default function found during function resolution.");
     }
 
     void FunctionResolver::perform_implicit_casts(const FuncPtr& func) const

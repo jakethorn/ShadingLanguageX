@@ -35,7 +35,7 @@ namespace mxslc::expressions
         else_expr_->init(types);
 
         if (not then_expr_->type()->equals(else_expr_->type(), /*field_names*/false))
-            throw TypeError{"If-expression branches do not evaluate to the same type."};
+            throw type_error("If-expression branches do not evaluate to the same type.");
     }
 
     void IfExpression::init_impl(const vector<TypePtr>& types)

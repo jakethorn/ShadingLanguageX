@@ -4,7 +4,7 @@
 
 #include "expressions/Identifier.h"
 
-#include "errors/compile_errors/RuntimeError.h"
+#include "error_handling/errors/CompileError.h"
 #include "expressions/interface.h"
 #include "runtime/FunctionQuery.h"
 #include "runtime/Scope.h"
@@ -27,7 +27,7 @@ namespace mxslc::expressions
         if (scope().has_function({types, name_, /*is_parameterless*/true}))
         {
             if (var_)
-                throw RuntimeError{"Identifier '" + name_ + "' is defined as both a variable and a parameterless function."};
+                throw runtime_error("Identifier '" + name_ + "' is defined as both a variable and a parameterless function.");
 
             var_ = runtime_utils::invoke_function(types, name_);
         }
@@ -37,7 +37,7 @@ namespace mxslc::expressions
             if (scope().has_function({name_, /*is_parameterless*/true}))
                 runtime_utils::resolve_function({types, name_, /*is_parameterless*/true});
             else
-                throw RuntimeError{"Variable or parameterless function not defined: " + name_ + "."};
+                throw runtime_error("Variable or parameterless function not defined: " + name_ + ".");
         }
     }
 

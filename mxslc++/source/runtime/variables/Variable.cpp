@@ -6,15 +6,13 @@
 
 #include <cassert>
 
-#include "errors/error_messages.h"
+#include "error_handling/error_messages.h"
 #include "runtime/interface.h"
 #include "runtime/Scope.h"
 #include "runtime/Type.h"
 #include "serialize/Serializer.h"
 #include "serialize/values/interface.h"
-#include "errors/compile_errors/CompileError.h"
-#include "errors/compile_errors/RuntimeError.h"
-#include "errors/compile_errors/ValueError.h"
+#include "error_handling/errors/CompileError.h"
 #include "serialize/node_name_utils.h"
 #include "serialize/name_prefix_utils.h"
 #include "serialize/values/CompileTimeValue.h"
@@ -62,9 +60,9 @@ namespace mxslc::runtime
         mods_ = std::move(mods);
         mods_.validate(TokenType::Const, TokenType::Mutable, TokenType::Comptime, TokenType::Uniform);
         if (is_const() and is_mutable())
-            throw CompileError{"A variable cannot be both const and mutable."};
+            throw compile_error("A variable cannot be both const and mutable.");
         if (mods_.contains(TokenType::Comptime) and mods_.contains(TokenType::Geomprop))
-            throw CompileError{"A variable cannot be both comptime and geomprop."};
+            throw compile_error("A variable cannot be both comptime and geomprop.");
     }
 
     const TypePtr& Variable::type() const
@@ -204,9 +202,9 @@ namespace mxslc::runtime
         if (is_initialized_)
         {
             if (is_temporary())
-                throw RuntimeError{"A value cannot be assigned to a temporary variable."};
+                throw runtime_error("A value cannot be assigned to a temporary variable.");
             if (not is_assignable())
-                throw RuntimeError{"A value cannot be assigned to a non-mutable variable: " + signature() + "\nUse the mutable modifier if you want to change a variable after its definition."};
+                throw runtime_error("A value cannot be assigned to a non-mutable variable: " + signature() + "\nUse the mutable modifier if you want to change a variable after its definition.");
         }
 
         if (other->has_value())
@@ -315,7 +313,7 @@ namespace mxslc::runtime
             return value->get();
         if (const NullValuePtr& value = cast_value<NullValue>(value_impl()))
             return Primitive{};
-        throw ValueError{"You are trying to use a value that is not known at compile-time (e.g. position()) as part of a compile-time operation (e.g. the condition of an if-statement)."};
+        throw value_error("You are trying to use a value that is not known at compile-time (e.g. position()) as part of a compile-time operation (e.g. the condition of an if-statement).");
     }
 
     void Variable::set_is_external()
@@ -352,7 +350,7 @@ namespace mxslc::runtime
     void Variable::copy_value(ValuePtr value)
     {
         if (is_comptime() and not is_value_compile_time(value))
-            throw ValueError{"A non compile-time value cannot be assigned to a comptime variable."};
+            throw value_error("A non compile-time value cannot be assigned to a comptime variable.");
 
         if (is_temporary() or is_local())
         {

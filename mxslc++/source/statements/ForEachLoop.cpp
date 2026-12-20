@@ -44,13 +44,13 @@ namespace mxslc::statements
 
         // TODO just iterate over the single value instead of throwing an error
         if (iter_value->has_value())
-            throw TypeError{"Value is not iterable."};
+            throw type_error("Value is not iterable.");
 
         for (size_t i = 0; i < iter_value->child_count(); i++)
         {
             VarPtr next_value = iter_value->child(i);
             if (not next_value->type()->is_compatible_with(type_))
-                throw TypeError{"Field type does not match loop type (" + next_value->type()->to_string() + " != " + type_->to_string() + ")."};
+                throw type_error("Field type does not match loop type (" + next_value->type()->to_string() + " != " + type_->to_string() + ").");
 
             runtime().enter_scope("loop");
             create_variable(mods_, type_, next_value)->add_to_scope(name_);

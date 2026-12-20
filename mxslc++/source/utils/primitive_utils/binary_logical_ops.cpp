@@ -2,7 +2,7 @@
 // Created by jaket on 11/07/2026.
 //
 
-#include "errors/error_messages.h"
+#include "error_handling/error_messages.h"
 #include "utils/primitive_utils.h"
 #include "runtime/Type.h"
 

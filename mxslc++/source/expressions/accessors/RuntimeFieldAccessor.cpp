@@ -18,7 +18,7 @@ namespace mxslc::expressions
         for (size_t i = 1; i < value_type->field_count(); ++i)
         {
             if (not value_type->field_type(i)->equals(value_type->field_type(0), /*field_names*/false))
-                throw TypeError{"Fields of type '" + value_type->to_string() + "' must all be the same type to be accessed using an index that is not known at compile-time."};
+                throw type_error("Fields of type '" + value_type->to_string() + "' must all be the same type to be accessed using an index that is not known at compile-time.");
         }
     }
 

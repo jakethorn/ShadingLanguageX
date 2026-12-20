@@ -5,7 +5,7 @@
 #ifndef MXSLC_MATERIALXVALIDATEERROR_H
 #define MXSLC_MATERIALXVALIDATEERROR_H
 
-#include "errors/fatal_errors/InternalError.h"
+#include "error_handling/errors/InternalError.h"
 
 namespace mxslc
 {

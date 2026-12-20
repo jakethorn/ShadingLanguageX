@@ -8,8 +8,8 @@
 
 #include "Primitive.h"
 #include "runtime/Type.h"
-#include "errors/compile_errors/MaterialXError.h"
-#include "errors/fatal_errors/MaterialXValidateError.h"
+#include "error_handling/errors/CompileError.h"
+#include "error_handling/errors/MaterialXValidateError.h"
 #include "utils/Logger.h"
 
 namespace mxslc::mtlx_utils
@@ -79,7 +79,7 @@ namespace mxslc::mtlx_utils
         if (node_def)
             return node_def;
 
-        throw MaterialXError{"Cannot find NodeDef for " + node->getCategory() + "."};
+        throw materialx_error("Cannot find NodeDef for " + node->getCategory() + ".");
     }
 
     mx::NodeDefPtr get_node_def(const mx::NodeGraphPtr& node_graph, const mx::DocumentPtr& mtlx_lib)
@@ -92,7 +92,7 @@ namespace mxslc::mtlx_utils
         if (node_def)
             return node_def;
 
-        throw MaterialXError{"Cannot find NodeDef for " + node_graph->getName() + "."};
+        throw materialx_error("Cannot find NodeDef for " + node_graph->getName() + ".");
     }
 
     mx::NodeGraphPtr get_node_graph(const mx::NodeDefPtr& node_def)

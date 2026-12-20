@@ -7,7 +7,7 @@
 #include "scan.h"
 #include "runtime/Type.h"
 #include "runtime/utils/monomorphize.h"
-#include "errors/compile_errors/ValueError.h"
+#include "error_handling/errors/CompileError.h"
 
 namespace mxslc
 {
@@ -44,18 +44,18 @@ namespace mxslc
         catch (std::out_of_range&)
         {
             const string type_name = type_ == TokenType::Int ? "Integer" : "Float";
-            throw ValueError{debug_info_, type_name + " value out of range: " + lexeme_ + "."};
+            throw value_error(debug_info_, type_name + " value out of range: " + lexeme_ + ".");
         }
         catch (std::invalid_argument&)
         {
             const string type_name = type_ == TokenType::Int ? "integer" : "float";
-            throw ValueError{debug_info_, "Invalid " + type_name + " value: " + lexeme_ + "."};
+            throw value_error(debug_info_, "Invalid " + type_name + " value: " + lexeme_ + ".");
         }
 
         if (type_ == TokenType::String)
         {
             if (lexeme_.size() < 2)
-                throw ValueError{debug_info_, "Invalid string literal: " + lexeme_ + "."};
+                throw value_error(debug_info_, "Invalid string literal: " + lexeme_ + ".");
 
             return lexeme_.substr(1, lexeme_.size() - 2);
         }

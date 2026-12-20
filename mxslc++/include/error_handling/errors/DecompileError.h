@@ -5,8 +5,7 @@
 #ifndef MXSLC_DECOMPILEERROR_H
 #define MXSLC_DECOMPILEERROR_H
 
-#include "common.h"
-#include "errors/ShadingLanguageXError.h"
+#include "error_handling/errors/ShadingLanguageXError.h"
 
 namespace mxslc
 {

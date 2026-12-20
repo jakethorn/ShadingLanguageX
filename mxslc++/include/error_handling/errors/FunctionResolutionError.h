@@ -6,7 +6,7 @@
 #define MXSLC_FUNCTIONRESOLUTIONERROR_H
 
 #include "common.h"
-#include "CompileError.h"
+#include "error_handling/errors/CompileError.h"
 
 namespace mxslc::runtime
 {

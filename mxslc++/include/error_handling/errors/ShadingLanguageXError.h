@@ -8,7 +8,7 @@
 #include <exception>
 
 #include "common.h"
-#include "errors/DebugInfo.h"
+#include "error_handling/DebugInfo.h"
 
 namespace mxslc
 {

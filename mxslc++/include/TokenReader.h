@@ -8,7 +8,7 @@
 #include "common.h"
 #include "Token.h"
 #include "TokenType.h"
-#include "errors/compile_errors/SyntaxError.h"
+#include "error_handling/errors/CompileError.h"
 
 namespace mxslc
 {
@@ -76,7 +76,7 @@ namespace mxslc
                 return consume();
             }
 
-            throw SyntaxError{token, "Unexpected token: " + token.lexeme() + "."};
+            throw syntax_error(token, "Unexpected token: " + token.lexeme() + ".");
         }
 
         Token match_identifier_or_keyword();

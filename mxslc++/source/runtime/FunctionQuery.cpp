@@ -7,7 +7,7 @@
 #include "runtime/Function.h"
 #include "runtime/Type.h"
 #include "runtime/ArgumentList.h"
-#include "errors/fatal_errors/InternalError.h"
+#include "error_handling/errors/InternalError.h"
 #include "utils/string_utils.h"
 
 namespace mxslc::runtime

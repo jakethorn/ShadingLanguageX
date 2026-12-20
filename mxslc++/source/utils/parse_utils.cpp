@@ -5,7 +5,7 @@
 #include "utils/parse_utils.h"
 #include "scan.h"
 #include "parse.h"
-#include "errors/compile_errors/ValueError.h"
+#include "error_handling/errors/CompileError.h"
 
 namespace mxslc::parse_utils
 {
@@ -21,6 +21,6 @@ namespace mxslc::parse_utils
                 return -value;
         }
 
-        throw ValueError{"Not a literal: " + code + "."};
+        throw value_error("Not a literal: " + code + ".");
     }
 }

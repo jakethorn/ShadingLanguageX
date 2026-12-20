@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 #include "compile.h"
-#include "errors/compile_errors/CompileError.h"
+#include "error_handling/errors/CompileError.h"
 #include "utils/data_utils.h"
 
 namespace fs = std::filesystem;

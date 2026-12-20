@@ -4,7 +4,7 @@
 
 #include "utils/swizzle_utils.h"
 
-#include "errors/fatal_errors/InternalError.h"
+#include "error_handling/errors/InternalError.h"
 #include "runtime/Type.h"
 #include "runtime/utils/invoke.h"
 #include "runtime/variables/Variable.h"

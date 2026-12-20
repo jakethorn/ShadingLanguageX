@@ -7,7 +7,7 @@
 #include "runtime/Parameter.h"
 #include "expressions/Literal.h"
 #include "expressions/VariableDefinitionExpression.h"
-#include "errors/compile_errors/RuntimeError.h"
+#include "error_handling/errors/CompileError.h"
 #include "expressions/interface.h"
 
 namespace mxslc::runtime
@@ -18,7 +18,7 @@ namespace mxslc::runtime
         mods_.validate(TokenType::Ref, TokenType::Out, TokenType::Comptime, TokenType::Uniform);
 
         if (mods_.contains(TokenType::Ref) and mods_.contains(TokenType::Out))
-            throw CompileError{"An argument cannot be both ref and out."};
+            throw compile_error("An argument cannot be both ref and out.");
 
         if (mods_.contains(TokenType::Uniform))
             attrs_.add(Attribute::Uniform);
@@ -108,13 +108,13 @@ namespace mxslc::runtime
     void Argument::validate(const Parameter& param) const
     {
         if (mods_.contains(TokenType::Ref) and not param.modifiers().contains(TokenType::Ref))
-            throw RuntimeError{"A ref argument is being passed to a non-ref parameter."};
+            throw runtime_error("A ref argument is being passed to a non-ref parameter.");
 
         if (mods_.contains(TokenType::Out) and not param.modifiers().contains(TokenType::Out))
-            throw RuntimeError{"An out argument is being passed to a non-out parameter."};
+            throw runtime_error("An out argument is being passed to a non-out parameter.");
 
         if (cast_expression<VariableDefinitionExpression>(expr_) and not param.modifiers().contains(TokenType::Out))
-            throw RuntimeError{"A variable definition expression can only be passed to an out parameter."};
+            throw runtime_error("A variable definition expression can only be passed to an out parameter.");
     }
 
     bool Argument::has_error() const

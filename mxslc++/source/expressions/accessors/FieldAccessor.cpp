@@ -34,7 +34,7 @@ namespace mxslc::expressions
         const bool has_method = scope().has_function({value_expr_->type(), target_types, field_name, /*is_parameterless*/true});
 
         if (not has_field and not has_method)
-            throw TypeError{"Variable of type '" + value_expr_->type()->to_string() + "' does not have a property with the name: " + field_name + "."};
+            throw type_error("Variable of type '" + value_expr_->type()->to_string() + "' does not have a property with the name: " + field_name + ".");
 
         field_ = std::move(field_name);
     }

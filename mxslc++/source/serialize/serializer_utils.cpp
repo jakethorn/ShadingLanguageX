@@ -6,7 +6,7 @@
 
 #include <cassert>
 
-#include "errors/compile_errors/SerializeError.h"
+#include "error_handling/errors/CompileError.h"
 #include "runtime/Function.h"
 #include "runtime/interface.h"
 #include "runtime/Type.h"
@@ -193,7 +193,7 @@ namespace mxslc::serialize_utils
     VarPtr create_compile_time_value(TypePtr type)
     {
         if (type->is_auto())
-            throw TypeError{"Cannot create default value for variable of type auto."};
+            throw type_error("Cannot create default value for variable of type auto.");
 
         if (type->has_fields())
         {
@@ -243,6 +243,6 @@ namespace mxslc::serialize_utils
             return create_value<CompileTimeValue>(port->getValue());
         }
 
-        throw SerializeError{"Port '" + port->getNodeName() + "." + port->getName() + "' does not have a value to copy."};
+        throw serialize_error("Port '" + port->getNodeName() + "." + port->getName() + "' does not have a value to copy.");
     }
 }

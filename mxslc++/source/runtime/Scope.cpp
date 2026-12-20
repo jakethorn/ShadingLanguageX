@@ -12,7 +12,7 @@
 #include "runtime/Type.h"
 #include "runtime/variables/Variable.h"
 #include "utils/container_utils.h"
-#include "errors/error_messages.h"
+#include "error_handling/error_messages.h"
 
 namespace mxslc::runtime
 {

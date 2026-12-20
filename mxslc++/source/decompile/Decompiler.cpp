@@ -7,7 +7,7 @@
 #include <MaterialXFormat/XmlIo.h>
 
 #include "decompile/decompile_utils.h"
-#include "errors/DecompileError.h"
+#include "error_handling/errors/DecompileError.h"
 #include "utils/io_utils.h"
 #include "utils/load_mtlx.h"
 #include "serialize/name_prefix_utils.h"

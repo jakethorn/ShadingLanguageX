@@ -4,8 +4,8 @@
 
 #include "CompileOptions.h"
 
-#include "errors/fatal_errors/ConfigurationError.h"
-#include "errors/fatal_errors/IOError.h"
+#include "error_handling/errors/ConfigurationError.h"
+#include "error_handling/errors/IOError.h"
 #include "runtime/interface.h"
 #include "runtime/variables/Variable.h"
 #include "utils/container_utils.h"
