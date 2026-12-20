@@ -8,7 +8,7 @@ add_library(mxslc_lib
         TokenType.cpp
         Primitive.cpp
         CompileOptions.cpp
-        errors/compile_errors/AmbiguousFunctionError.cpp
+        errors/compile_errors/FunctionResolutionError.cpp
         errors/fatal_errors/AggregateError.cpp
         errors/error_messages.cpp
         errors/DebugInfo.cpp

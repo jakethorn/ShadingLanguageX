@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 #include "compile.h"
+#include "errors/fatal_errors/IOError.h"
 #include "utils/comp_utils.h"
 #include "utils/data_utils.h"
 
@@ -74,3 +75,21 @@ INSTANTIATE_TEST_SUITE_P(
         return info.param.stem().string();
     }
 );
+
+TEST(error_message_tests, missing_include_is_reported_at_the_include_directive)
+{
+    const fs::path input_path = get_test_data("missing_include/missing_include.mxsl");
+
+    try
+    {
+        mxslc::compile_to_string(input_path);
+        FAIL() << "A missing include must be an error.";
+    }
+    catch (const mxslc::IOError& e)
+    {
+        EXPECT_EQ(*e.debug_info().path(), input_path);
+        EXPECT_EQ(e.debug_info().line(), 2);
+        EXPECT_NE(e.message().find("File my_libs.mxsl could not be found."), string::npos);
+        EXPECT_NE(e.message().find((input_path.parent_path() / "my_libs.mxsl").string()), string::npos);
+    }
+}
