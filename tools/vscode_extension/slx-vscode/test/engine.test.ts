@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { after, test } from 'node:test';
-import { locateCompileError } from '../src/compileErrors';
+import { locateCompileErrors } from '../src/compileErrors';
 import { ENGINE_MISSING_ERROR, EngineError, SlxEngine } from '../src/engine';
 import type { CompileSettings } from '../src/engineProtocol';
 import { collectSources } from '../src/includes';
@@ -43,7 +43,7 @@ async function compileFixture(name: string, overrides: Partial<CompileSettings> 
         return { output: await engine.compile(text, sources, { ...settings, ...overrides }) };
     } catch (error) {
         assert.ok(error instanceof EngineError);
-        return { reports: locateCompileError(error.message, text, sourceSet) };
+        return { reports: locateCompileErrors(error.errors, text, sourceSet) };
     }
 }
 
@@ -69,6 +69,17 @@ test('reports a missing include on its directive', { skip }, async () => {
     const { reports } = await compileFixture('missing_include.mxsl');
     assert.equal(reports!.length, 1);
     assert.deepEqual(reports![0].span, { filePath: undefined, line: 1, start: 9, end: 30 });
+});
+
+test('reports every error of a compile', { skip }, async () => {
+    const { reports } = await compileFixture('syntax_errors.mxsl');
+    assert.deepEqual(
+        reports!.map((r) => [r.span.line, r.category]),
+        [
+            [0, 'Syntax error'],
+            [2, 'Syntax error'],
+        ],
+    );
 });
 
 test('applies the compile settings', { skip }, async () => {

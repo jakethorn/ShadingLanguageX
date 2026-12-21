@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { loadMxslc } from './testHelpers.js';
+import { catchError, loadMxslc } from './testHelpers.js';
 
 test.describe('Compile (SLX -> MTLX)', () =>
 {
@@ -81,5 +81,34 @@ test.describe('Compile (SLX -> MTLX)', () =>
         const opts = new mx.CompileOptions();
         expect(() => mx.compileSlxToMtlx('float = ;', opts)).toThrow();
         opts.delete();
+    });
+
+    test('lists every error with its category, message and line', () =>
+    {
+        const opts = new mx.CompileOptions();
+        const error = catchError(() => mx.compileSlxToMtlx('float x = ;\nfloat y = 1.0;\nfloat z = ;\n', opts));
+        opts.delete();
+
+        expect(error.name).toBe('CompileError');
+        expect(error.message).toContain('-- Syntax error');
+        expect(error.errors).toEqual([
+            { category: 'Syntax error', message: 'Unexpected token: ;.', line: 1 },
+            { category: 'Syntax error', message: 'Unexpected token: ;.', line: 3 },
+        ]);
+    });
+
+    test('names the in-memory source that an error is in', () =>
+    {
+        const opts = new mx.CompileOptions();
+        opts.addSource('sub/lib.mxsl', '\nfloat b = nope;\n');
+        const error = catchError(() => mx.compileSlxToMtlx('#include "sub/lib.mxsl"\n', opts));
+        opts.delete();
+
+        expect(error.category).toBe('Runtime error');
+        expect(error.file).toBe('sub/lib.mxsl');
+        expect(error.line).toBe(2);
+        expect(error.errors).toEqual([
+            { category: 'Runtime error', message: 'Variable or parameterless function not defined: nope.', file: 'sub/lib.mxsl', line: 2 },
+        ]);
     });
 });

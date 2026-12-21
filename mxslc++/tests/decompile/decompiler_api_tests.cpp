@@ -6,7 +6,8 @@
 // the decompiler's copy of it, see Decompiler::document. Elements of other documents are rejected, even if the document
 // has an element with the same path, e.g., the MaterialX libraries can have a node def with the name of a node. A node
 // that is decompiled with its dependencies also needs the declarations of the variables that its values are assigned to.
-// A string is MaterialX source if it starts with an element, otherwise it is the path of a file.
+// A string is MaterialX source if it starts with an element, otherwise it is the path of a file. MaterialX that cannot be
+// read is rejected with the text of MaterialX, and a file that cannot be opened is an IOError.
 
 #include "gtest/gtest.h"
 #include <fstream>
@@ -17,6 +18,7 @@
 #include "CompileOptions.h"
 #include "decompile/Decompiler.h"
 #include "error_handling/errors/DecompileError.h"
+#include "error_handling/errors/IOError.h"
 #include "utils/comp_utils.h"
 #include "utils/data_utils.h"
 
@@ -127,6 +129,17 @@ TEST(decompiler_api_tests, nodes_without_node_defs_and_with_multiple_outputs_are
     )";
     mxslc::decompile::Decompiler decompiler{document};
     EXPECT_EQ(get_error_message([&] { decompiler.decompile_document(); }), "The node pair cannot be decompiled, because node expressions with multiple outputs are not supported yet.");
+}
+
+TEST(decompiler_api_tests, invalid_materialx_is_rejected_with_the_text_of_materialx)
+{
+    const string source = R"(<materialx version="1.39"><bad)";
+    EXPECT_EQ(get_error_message([&] { mxslc::decompile::Decompiler{source}; }), "XML parse error (Error parsing start element tag at character 29)");
+}
+
+TEST(decompiler_api_tests, missing_files_are_io_errors)
+{
+    EXPECT_THROW(mxslc::decompile::Decompiler{fs::path{"missing.mtlx"}}, mxslc::IOError);
 }
 
 TEST(decompiler_api_tests, dependencies_declare_the_variables_that_values_are_assigned_to)

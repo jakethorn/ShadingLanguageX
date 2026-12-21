@@ -6,7 +6,28 @@ import collections.abc
 import os
 import pathlib
 import typing
-__all__: list[str] = ['CompileOptions', 'Decompiler', 'FunctionBehaviour', 'GlobalInfo', 'Macro', 'Reflection', 'Variable', 'compile_file_to_file', 'compile_file_to_string', 'compile_string_to_file', 'compile_string_to_string', 'create_variable', 'decompile_file_to_file', 'decompile_file_to_string', 'decompile_string_to_file', 'decompile_string_to_string', 'get_keywords', 'reflect', 'reflect_from_file', 'reflect_from_string']
+__all__: list[str] = ['CompileOptions', 'Decompiler', 'ErrorInfo', 'FunctionBehaviour', 'GlobalInfo', 'Macro', 'Reflection', 'ShadingLanguageXError', 'Variable', 'compile_file_to_file', 'compile_file_to_string', 'compile_string_to_file', 'compile_string_to_string', 'create_variable', 'decompile_file_to_file', 'decompile_file_to_string', 'decompile_string_to_file', 'decompile_string_to_string', 'get_keywords', 'reflect', 'reflect_from_file', 'reflect_from_string']
+class ErrorInfo:
+    def __str__(self) -> str:
+        ...
+    @property
+    def category(self) -> str:
+        ...
+    @property
+    def file(self) -> str | None:
+        ...
+    @property
+    def line(self) -> int | None:
+        ...
+    @property
+    def message(self) -> str:
+        ...
+class ShadingLanguageXError(RuntimeError):
+    category: str
+    message: str
+    file: str | None
+    line: int | None
+    errors: list[ErrorInfo]
 class Macro:
     @typing.overload
     def __init__(self, name: str) -> None:

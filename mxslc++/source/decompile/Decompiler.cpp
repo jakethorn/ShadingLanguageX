@@ -8,6 +8,7 @@
 
 #include "decompile/decompile_utils.h"
 #include "error_handling/errors/DecompileError.h"
+#include "error_handling/errors/IOError.h"
 #include "utils/io_utils.h"
 #include "utils/load_mtlx.h"
 #include "serialize/name_prefix_utils.h"
@@ -23,11 +24,31 @@ namespace mxslc::decompile
 
     namespace
     {
-        mx::DocumentPtr read_document(const fs::path& src_path)
+        // the errors of MaterialX are rethrown as errors of the decompiler, with the file they are in, if there is one,
+        // and the text of MaterialX, e.g., "XML parse error (... at character 29)"
+        template <typename ReadFunction>
+        mx::DocumentPtr read_materialx(const ReadFunction& read, const DebugInfo& debug_info)
         {
             const mx::DocumentPtr document = mx::createDocument();
-            mx::readFromXmlFile(document, src_path.string());
+            try
+            {
+                read(document);
+            }
+            catch (const mx::ExceptionFileMissing& e)
+            {
+                throw IOError{debug_info, e.what()};
+            }
+            catch (const mx::ExceptionParseError& e)
+            {
+                throw DecompileError{debug_info, e.what()};
+            }
             return document;
+        }
+
+        mx::DocumentPtr read_document(const fs::path& src_path)
+        {
+            const auto read = [&](const mx::DocumentPtr& document) { mx::readFromXmlFile(document, src_path.string()); };
+            return read_materialx(read, DebugInfo{src_path});
         }
 
         // MaterialX source starts with an element, e.g., <?xml or <materialx, after any whitespace and byte order mark
@@ -45,9 +66,8 @@ namespace mxslc::decompile
             if (not is_materialx_source(source))
                 return read_document(fs::path{source});
 
-            const mx::DocumentPtr document = mx::createDocument();
-            mx::readFromXmlString(document, source);
-            return document;
+            const auto read = [&](const mx::DocumentPtr& document) { mx::readFromXmlString(document, source); };
+            return read_materialx(read, DebugInfo{});
         }
 
         // the node defs of the MaterialX libraries are needed to know the order and default values of node inputs
@@ -69,7 +89,7 @@ namespace mxslc::decompile
         shared_ptr<T> find_copy(const mx::DocumentPtr& copy, const mx::DocumentPtr& original, const shared_ptr<T>& element)
         {
             if (element == nullptr)
-                throw DecompileError{"Cannot decompile a null element"};
+                throw DecompileError{"Cannot decompile a null element."};
 
             const mx::DocumentPtr document = element->getDocument();
             if (document == copy)

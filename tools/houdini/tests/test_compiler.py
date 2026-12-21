@@ -8,6 +8,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "slx", "scripts", "python"))
 
@@ -67,6 +68,27 @@ class FindSourceFilesTests(unittest.TestCase):
         shared = os.path.dirname(self.write_file("shared/a.mxsl", ""))
         expected = [main, os.path.join(shared, "a.mxsl"), os.path.join(self.directory, "missing.mxsl")]
         self.assertEqual(compiler.find_source_files(main, [shared]), expected)
+
+
+class ErrorTests(unittest.TestCase):
+    # stand-ins for mxslc.ShadingLanguageXError and the ErrorInfo of each error it lists
+    syntax_error = SimpleNamespace(category="Syntax error", message="Unexpected token: ;.", file=None, line=1)
+    missing_file = SimpleNamespace(category="IO error", message="File a.mxsl could not be found.\nSearched paths:\na.mxsl",
+                                   file="/work/main.mxsl", line=2)
+
+    def test_summary_is_the_first_error_and_how_many_more_there_are(self):
+        self.assertEqual(compiler.summarise_error(SimpleNamespace(errors=[self.syntax_error])),
+                         "Syntax error: Unexpected token: ;.")
+        self.assertEqual(compiler.summarise_error(SimpleNamespace(errors=[self.missing_file, self.syntax_error])),
+                         "IO error: File a.mxsl could not be found. (+1 more)")
+
+    def test_summary_of_other_errors_is_their_first_line(self):
+        self.assertEqual(compiler.summarise_error(RuntimeError("XML parse error\nmore")), "XML parse error")
+
+    def test_location_is_where_the_first_error_is(self):
+        self.assertEqual(compiler.locate_error(SimpleNamespace(errors=[self.missing_file, self.syntax_error])),
+                         ("/work/main.mxsl", 2))
+        self.assertEqual(compiler.locate_error(RuntimeError("no location")), (None, None))
 
 
 class ExampleTests(unittest.TestCase):
