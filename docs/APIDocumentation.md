@@ -838,16 +838,22 @@ for (const string& func_name : reflection.function_names())
 
 # Errors
 
-When the compiler finds errors in the source code, the compile, decompile and reflect functions will
+When the compiler encounters a problem, such as a syntax error in the source code, it will
 raise a `ShadingLanguageXError`. It contains information such as the category and location of the error,
 an error message and context. For example:
 
 ```
+Category                                                   Filename       Line
+   v                                                          v            v
 -- Runtime error -------------------------------------------- example.mxsl:2
 
+      Message
+         v
 A value cannot be assigned to a non-mutable variable: float x
 Use the mutable modifier if you want to change a variable after its definition.
 
+      Context
+         v
    1 | float x = 1.0;
 -> 2 | x = 2.0;
 ```
