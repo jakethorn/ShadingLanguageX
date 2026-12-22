@@ -16,10 +16,19 @@ namespace mxslc::runtime_utils
 {
     VarPtr type_cast(const TypePtr& type, const VarPtr& value, const bool force)
     {
-        if (value->type()->equals(type, force))
+        const TypePtr& value_type = value->type();
+
+        if (value_type->equals(type, force))
             return value;
 
-        assert(value->type()->is_compatible_with(type));
+        assert(value_type->is_compatible_with(type));
+
+        if (type->is<fs::path>() and value_type->is<string>())
+        {
+            if (value->is_compile_time())
+                return create_variable(value->compile_time_value().cast<fs::path>());
+            throw runtime_error("Only string values known at compile-time can be converted to filenames");
+        }
 
         if (value->child_count() == type->field_count())
             return create_variable(type, value);

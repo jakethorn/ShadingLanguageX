@@ -177,7 +177,7 @@ Supported data types match the ones found in the MaterialX specification, with t
 | `matrix33`           | `matrix33{}`               |
 | `matrix44`           | `matrix44{}`               |
 | `string`             | `"tangent"`                   |
-| `filename`           | `"../textures/albedo.png"`    |
+| `filename`           | `"../textures/albedo.png"f`    |
 | `surfaceshader`      | `standard_surface(...)`       |
 | `displacementshader` | `displacement(...)`           |
 | `volumeshader`       | `volume(...)`                 |
@@ -399,7 +399,10 @@ Literals represent the fundamental data used by the system.
 | `boolean`  | `true` `false`                         |
 | `integer`  | `1` `79` `1000000`                      |
 | `float`    | `0.5` `2.` `.9` `2.5e6` `2.e3` `.9e-3` |
-| `string`   | `"tangent"` `"my_image.png"`           |
+| `string`   | `"tangent"`            |
+| `filename`   | `"image.png"f`            |
+
+`filename` literals have the same syntax as `string` literals, with an added `f` suffix.
 
 See 
 [Named Constructor](#named-constructor) 
@@ -1260,6 +1263,16 @@ see the MaterialX Standard Node document.
 float is_shadow = float{x > y};
 color3 white = color3{1.0};
 color3 v_debug = color3{viewdirection()};
+```
+
+The exception is `filename`, which can only be converted at compile-time from `string` values. Appropriately, the compiler
+will raise an error if the string value is not known at compile-time.
+
+```
+string s = "image.png";
+filename f = filename{s}; // ok, "image.png" is known at compile-time.
+
+filename g = filename{geompropvalueuniform<string>("x")}; // error
 ```
 
 ## Two Or More Arguments

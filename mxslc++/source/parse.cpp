@@ -910,7 +910,7 @@ namespace mxslc
 
     ExprPtr Parser::primary()
     {
-        if (optional<Token> literal = consume(TokenType::Bool, TokenType::Int, TokenType::Float, TokenType::String))
+        if (optional<Token> literal = consume(TokenType::Bool, TokenType::Int, TokenType::Float, TokenType::String, TokenType::Filename))
         {
             return create_expression<Literal>(std::move(*literal));
         }

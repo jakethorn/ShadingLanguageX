@@ -194,6 +194,9 @@ namespace mxslc::runtime
         if (is_auto() or other->is_auto())
             return true;
 
+        if (is<string>() and other->is<fs::path>())
+            return true;
+
         if (is_vector() and is_vector_compatible(*this, *other))
             return true;
 

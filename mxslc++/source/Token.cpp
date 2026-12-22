@@ -60,6 +60,14 @@ namespace mxslc
             return lexeme_.substr(1, lexeme_.size() - 2);
         }
 
+        if (type_ == TokenType::Filename)
+        {
+            if (lexeme_.size() < 3)
+                throw value_error(debug_info_, "Invalid filename literal: " + lexeme_ + ".");
+
+            return fs::path{lexeme_.substr(1, lexeme_.size() - 3)};
+        }
+
         throw InternalError{"Not a literal: " + lexeme_ + "."};
     }
 }

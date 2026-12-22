@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <constant name="var__0" type="filename">
+    <input name="value" type="filename" value="images/some_image.png" />
+  </constant>
+  <constant name="var__1" type="string">
+    <input name="value" type="string" value="filename" />
+  </constant>
+  <constant name="var__2" type="filename">
+    <input name="value" type="filename" value="hello world" />
+  </constant>
+  <constant name="var__3" type="string">
+    <input name="value" type="string" value="filename" />
+  </constant>
+  <constant name="var__4" type="filename">
+    <input name="value" type="filename" value="image.exr" />
+  </constant>
+  <constant name="var__5" type="string">
+    <input name="value" type="string" value="filename" />
+  </constant>
+</materialx>

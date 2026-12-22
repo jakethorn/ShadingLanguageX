@@ -30,7 +30,7 @@ TEST(primitive_tests, string_to_string)
 
 TEST(primitive_tests, filename_to_string)
 {
-    ASSERT_EQ(Primitive{fs::path{"image.png"}}.to_string(), "\"image.png\"");
+    ASSERT_EQ(Primitive{fs::path{"image.png"}}.to_string(), "\"image.png\"f");
 }
 
 TEST(primitive_tests, vec2_to_string)

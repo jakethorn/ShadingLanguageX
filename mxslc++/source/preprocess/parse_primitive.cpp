@@ -128,7 +128,7 @@ namespace mxslc::preprocess
 
     Primitive PrimitiveParser::primary()
     {
-        if (optional<Token> token = consume(TokenType::Bool, TokenType::Int, TokenType::Float, TokenType::String))
+        if (optional<Token> token = consume(TokenType::Bool, TokenType::Int, TokenType::Float, TokenType::String, TokenType::Filename))
         {
             return token->literal();
         }

@@ -236,7 +236,7 @@ namespace mxslc
             else IF_VISITED_TYPE_IS(string)
                 return "\"" + v + "\"";
             else IF_VISITED_TYPE_IS(fs::path)
-                return "\"" + v.string() + "\"";
+                return "\"" + v.string() + "\"f";
             else IF_VISITED_TYPE_IS(mx::Vector2)
                 return "vec2{" + vector_components(v) + "}";
             else IF_VISITED_TYPE_IS(mx::Vector3)
