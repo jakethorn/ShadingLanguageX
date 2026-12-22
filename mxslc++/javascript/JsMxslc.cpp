@@ -35,6 +35,7 @@
 #include "compile.h"
 #include "CompileOptions.h"
 #include "decompile/decompile.h"
+#include "error_handling/errors/AggregateError.h"
 #include "reflection/reflect.h"
 #include "runtime/Type.h"
 #include "runtime/variables/Variable.h"
@@ -46,6 +47,38 @@ namespace ems = emscripten;
 
 namespace
 {
+    void set_location(ems::val& object, const mxslc::DebugInfo& debug_info)
+    {
+        if (debug_info.path())
+            object.set("file", debug_info.path()->string());
+        if (debug_info.line() > 0)
+            object.set("line", debug_info.line());
+    }
+
+    ems::val to_js_object(const mxslc::ShadingLanguageXError& error)
+    {
+        ems::val object = ems::val::object();
+        object.set("category", error.category());
+        object.set("message", error.message());
+        set_location(object, error.debug_info());
+        return object;
+    }
+
+    ems::val get_errors(const mxslc::ShadingLanguageXError& error)
+    {
+        ems::val errors = ems::val::array();
+        if (const auto* aggregate = dynamic_cast<const mxslc::AggregateError*>(&error))
+        {
+            for (const mxslc::ShadingLanguageXError& e : aggregate->errors())
+                errors.call<void>("push", to_js_object(e));
+        }
+        else
+        {
+            errors.call<void>("push", to_js_object(error));
+        }
+        return errors;
+    }
+
     // Convert a C++ exception into a proper JavaScript Error and throw it.
     // Embind's default translation of a C++ exception crossing the boundary
     // surfaces an opaque value with no usable `.message` on the JS side, so we
@@ -54,6 +87,12 @@ namespace
     {
         ems::val err = ems::val::global("Error").new_(std::string(e.what()));
         err.set("name", std::string(name));
+        if (const auto* error = dynamic_cast<const mxslc::ShadingLanguageXError*>(&e))
+        {
+            err.set("category", error->category());
+            set_location(err, error->debug_info());
+            err.set("errors", get_errors(*error));
+        }
         err.throw_();
     }
 

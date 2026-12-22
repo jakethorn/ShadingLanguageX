@@ -376,19 +376,19 @@ can be accessed later or by controlling the flow of the program. Statements are 
 This document will cover each statement in detail in its own section. The following table gives a quick overview of all
 the statements supported by ShadingLanguageX.
 
-| Statement                 | Example                                     |
-|---------------------------|---------------------------------------------|
-| Variable Definition       | `float a = 0.0;`                            |
-| Variable Assignment       | `a = 1.0;`                                  |
+| Statement                 | Example                                         |
+|---------------------------|-------------------------------------------------|
+| Variable Definition       | `float a = 0.0;`                                |
+| Variable Assignment       | `a = 1.0;`                                      |
 | Function Definition       | `float add(float a, float b) { return a + b; }` |
-| Multi-Variable Definition | `float a, b = {0, 1};`                      |
-| If Statement              | `if (true) { ... } else { ... }`            |
-| For Range Loop            | `for (int i from 0:9) { a++; }`             |
-| For Each Loop             | `for (int i from {1, 5, 3}) { a += i; }`    |
-| Expression Statement      | `standard_surface(base=1.0);`               |
-| Using Statement           | `using Point = {float x, float y};`         |
-| Class Statement           | `class Point { float x; float y; }`         |
-| Print Statement           | `print a;`                                  |
+| Multi-Variable Definition | `float a, b = {0, 1};`                          |
+| If Statement              | `if (true) { ... } else { ... }`                |
+| For Each Loop             | `for (int i from 0:9) { a++; }`                 |
+| Block Statement           | `{ ... }`      |
+| Expression Statement      | `standard_surface(base=1.0);`                   |
+| Using Declaration         | `using Point = {float x, float y};`             |
+| Class Definition          | `class Point { float x; float y; }`             |
+| Print Statement           | `print a;`                                      |
 
 # Literals
 
@@ -1496,8 +1496,6 @@ print x[1+1]; // OK: 1+1 is evaluated at compile-time
 Unlike if and switch expressions, loops are compiled as statements in ShadingLanguageX, with the caveat that the number of
 loop iterations must be known at compile-time.
 
-For loops iterate over the fields of a value.
-
 ```
 for (modifier-list type name from value)
 {
@@ -1510,7 +1508,23 @@ for (modifier-list type name from value)
 `name` can be any valid identifier.  
 `value` can be any valid expression.
 
-The two most common ways to do this are using unnamed structs and ranges:
+`value` must be iterable. The two most common iterable values are ranges and unnamed structs, but values
+that have a user-defined type are also iterable.
+
+### Ranges
+
+See [Range Operator](#range-operator) for more information.
+
+```
+// render 10 randomly sized white circles
+mutable color3 c = color3{0.0};
+for (int i from 0 to 9)
+{
+    vec2 center = vec2{randomfloat(in=0, seed=i), randomfloat(in=1, seed=i)};
+    c = if (distance(center, texcoord()) < randomfloat(in=2, max=0.1, seed=i)) { color3{1.0} };
+}
+standard_surface(base_color=c);
+```
 
 ### Unnamed Structs
 
@@ -1530,19 +1544,51 @@ for (auto x from {1, vec2{}, "world"})
 }
 ```
 
-### Ranges
-
-See [Range Operator](#range-operator) for more information.
+### User-Defined Types
 
 ```
-// render 10 randomly sized white circles
-mutable color3 c = color3{0.0};
-for (int i from 0 to 9)
+class ColorPallet
 {
-    vec2 center = vec2{randomfloat(in=0, seed=i), randomfloat(in=1, seed=i)};
-    c = if (distance(center, texcoord()) < randomfloat(in=2, max=0.1, seed=i)) { color3{1.0} };
+    color3 main;
+    color3 sub;
+    color3 highlight;
 }
-standard_surface(base_color=c);
+
+ColorPallet color_pallet = ColorPallet{
+    color3{1, 0, 0},
+    color3{0.25, 0, 1},
+    color3{0, 0.5, 0.5}
+};
+
+for (color3 c from color_pallet)
+{
+    print c;
+}
+```
+
+#### Tip!
+
+You can initialise variables that have MaterialX types like color3 as well as user-defined types using an unnamed 
+constructor, for example, the previous code could be written as:
+
+```
+class ColorPallet
+{
+    color3 main;
+    color3 sub;
+    color3 highlight;
+}
+
+ColorPallet color_pallet = {
+    {1, 0, 0},
+    {0.25, 0, 1},
+    {0, 0.5, 0.5}
+};
+
+for (color3 c from color_pallet)
+{
+    print c;
+}
 ```
 
 # Functions
@@ -2715,7 +2761,7 @@ ShadingLanguageX provides some additional function overloads that are not part o
 
 # Scope
 
-ShadingLanguageX follows the same scoping rules as most C-based languages. Scopes are denoted by a pair of curly braces `{` `}` like in function declarations or for loops.
+ShadingLanguageX follows the same scoping rules as most C-based languages. Scopes are denoted by a pair of curly braces `{` `}` like in function declarations, for loops or simple block statements.
 Variables can be accessed and modified inside their own scope as well as any nested scopes.
 
 ```
@@ -2757,6 +2803,7 @@ Local variables and functions with the same name as nonlocal ones will hide the 
 float a = 1.0;
 float b = 2.0;
 float c = 3.0;
+
 void foo(float a = 10.0)
 {
     float b = 20.0;
@@ -2781,12 +2828,26 @@ void bar()
     }
     
     foo();
-        > "cooler foo";
+        > "cooler foo"
 }
 ```
 
 Variable and function hiding can be used to override the functionality of standard library functions as they are defined in a 
 scope above the global document scope.
+
+## Block Statements
+
+Block statements can be used to start a new scope. For example:
+
+```
+float a = 7.0;
+
+{
+    float a = 8.0;
+    print a;
+          > "8.0"
+}
+```
 
 # Preprocessor Directives
 

@@ -5,7 +5,7 @@
 // file as well as on the document's #include line. The diagnostics of all
 // owners are merged per file.
 import * as vscode from 'vscode';
-import { locateCompileError, locateDecompileError, type ErrorReport, type ErrorSpan } from './compileErrors';
+import { locateCompileErrors, locateDecompileError, type ErrorReport, type ErrorSpan } from './compileErrors';
 import { createBackgroundLogger } from './compilerOutput';
 import { collectDocumentSources, isSlxDocument, toComparablePath } from './documents';
 import { EngineError, type EngineLogger, type SlxEngine } from './engine';
@@ -108,7 +108,7 @@ export class SlxDiagnostics implements vscode.Disposable {
             this.reportEngineFailure(result.error);
             this.setOwnerDiagnostics(owner, []);
         } else {
-            const reports = result.error ? locateCompileError(result.error.message, text, sourceSet) : [];
+            const reports = result.error ? locateCompileErrors(result.error.errors, text, sourceSet) : [];
             this.setOwnerDiagnostics(owner, reports.map((report) => this.toFileDiagnostics(document.uri, report)));
         }
         this.checked.fire({ document, result });
@@ -128,7 +128,7 @@ export class SlxDiagnostics implements vscode.Disposable {
 
         if (document.isClosed) return result;
         if (result.error && !result.error.isEngineFailure) {
-            this.setOwnerDiagnostics(owner, [this.toFileDiagnostics(document.uri, locateDecompileError(result.error.message, text))]);
+            this.setOwnerDiagnostics(owner, [this.toFileDiagnostics(document.uri, locateDecompileError(result.error.errors[0], text))]);
         } else {
             this.setOwnerDiagnostics(owner, []);
         }
@@ -237,6 +237,7 @@ export class SlxDiagnostics implements vscode.Disposable {
     private toFileDiagnostics(ownerUri: vscode.Uri, report: ErrorReport): FileDiagnostics {
         const diagnostic = new vscode.Diagnostic(this.toRange(report.span), report.message, vscode.DiagnosticSeverity.Error);
         diagnostic.source = 'slx';
+        if (report.category) diagnostic.code = report.category;
         if (report.related) {
             const location = new vscode.Location(this.toUri(ownerUri, report.related.span), this.toRange(report.related.span));
             diagnostic.relatedInformation = [new vscode.DiagnosticRelatedInformation(location, report.related.message)];

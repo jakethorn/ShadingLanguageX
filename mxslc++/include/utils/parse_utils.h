@@ -5,12 +5,10 @@
 #ifndef MXSLC_PARSE_UTILS_H
 #define MXSLC_PARSE_UTILS_H
 
-#include "common.h"
 #include "Primitive.h"
 
 namespace mxslc::parse_utils
 {
-    FuncPtr parse_function(const string& code);
     Primitive parse_literal(const string& code);
 }
 

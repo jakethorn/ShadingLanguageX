@@ -1,1 +1,8 @@
-uniform012.mxsl, line 1: Invalid expression
+-- Syntax error -------------------------------------- uniform012.mxsl:1
+
+Unexpected token: uniform.
+
+-> 1 | float a = uniform constant();
+   2 | constant(a);
+
+

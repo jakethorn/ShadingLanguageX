@@ -1,0 +1,8 @@
+-- Runtime error -------------------------------------- errmsg107.mxsl:2
+
+Type already defined: myalias.
+
+   1 | using myalias = float;
+-> 2 | using myalias = integer;
+
+

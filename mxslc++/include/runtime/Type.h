@@ -26,7 +26,7 @@ namespace mxslc::runtime
         friend class Scope;
 
     public:
-        explicit Type(string name);
+        explicit Type(string name, DebugInfo debug_info = {});
         explicit Type(vector<Field> fields);
         explicit Type(const vector<TypePtr>& fields);
         Type(string name, vector<Field> fields);
@@ -56,6 +56,8 @@ namespace mxslc::runtime
 
         void add_method(weak_ptr<Function> method);
         vector<FuncPtr> methods() const;
+
+        const DebugInfo& debug_info() const { return debug_info_; }
 
         size_t component_count() const;
 
@@ -106,6 +108,7 @@ namespace mxslc::runtime
         static TypePtr tuple_of(TypePtr template_type);
         static vector<TypePtr> tuples_of(const vector<TypePtr>& template_types);
         static TypePtr unnamed_struct(TypePtr field_type, size_t field_count);
+        static TypePtr unnamed_struct(const vector<TypePtr>& field_types);
 
     private:
         void set_resolved() { is_resolved_ = true; }
@@ -117,6 +120,7 @@ namespace mxslc::runtime
         vector<Field> fields_;
         vector<weak_ptr<Function>> methods_;
         TypePtr template_type_;
+        DebugInfo debug_info_;
 
         bool is_resolved_{false};
         Scope* defining_scope_{nullptr};

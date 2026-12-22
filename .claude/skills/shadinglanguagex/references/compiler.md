@@ -21,7 +21,7 @@ mxslc @options.rsp
 |---|---|
 | *(action)* `compile` (default) / `decompile` | Compile `.mxsl` to `.mtlx`, or decompile `.mtlx` to `.mxsl` |
 | `-o, --output-file PATH` | Output path. Defaults to the input path with its extension swapped |
-| `-v, --version VERSION` | Target MaterialX version (default `1.39.5`). `1.38` means 1.38.10 and `1.39` means 1.39.5. `#version` in the source overrides it |
+| `-v, --version VERSION` | Target MaterialX version (default `1.39.6`). `1.38` means 1.38.10 and `1.39` means 1.39.6. `#version` in the source overrides it |
 | `-f, --func NAME` | Entry function, called after the file has executed |
 | `-a, --args V...` | Entry-function arguments, consumed until the next option |
 | `-g, --globals NAME VALUE ...` | Values for `global` variables. Repeatable, and takes pairs until the next option |
@@ -49,15 +49,35 @@ relative to the `.rsp` file's directory first. Arguments after `@file` are ignor
 
 ```text
 # shader.rsp
-shader.mxsl -o out/shader.mtlx -v 1.39.5
+shader.mxsl -o out/shader.mtlx -v 1.39.6
 -f main -a 0.5 "brick.png" true
 -g roughness 0.2 tint_strength 1
 --no-reduce-graph
 ```
 
-**Errors**: a compile error prints `<file>, line N: <message>`. The CLI aborts through an uncaught
-exception, so stderr shows `terminate called after throwing an instance of 'mxslc::CompileError'` and the
-exit code is non-zero. A `[DEBUG] Loaded MaterialX version ...` line on stdout is normal.
+**Errors** go to stderr, and the exit code is 1. Each error starts with a header giving its category and
+location, then the message, then the source lines around it:
+
+```text
+[ERROR] -- Runtime error -------------------------------------------- shader.mxsl:2
+
+A value cannot be assigned to a non-mutable variable: float x
+Use the mutable modifier if you want to change a variable after its definition.
+
+   1 | float x = 1.0;
+-> 2 | x = 2.0;
+```
+
+The location is `file:line`, `line N` for source passed as a string, or nothing when the error isn't in
+the source. Syntax and scanning errors don't stop the compiler: it skips to the next statement and goes
+on, so one run can report several, numbered under *The ShadingLanguageX compiler encountered N errors:*.
+Fix them from the first. Later ones can be caused by earlier ones.
+
+The categories are *Syntax*, *Scanning*, *Preprocess*, *Type*, *Value*, *Runtime*, *Function resolution*,
+*Template*, *Attribute*, *Serialize* and *MaterialX error*, and the general *Compile error*, for problems
+in the source. *IO error* is a file that can't be found or read, and *Configuration error* is a bad option,
+such as an unknown MaterialX version. *Decompile error* comes from the decompiler. *Internal error* is a
+compiler bug, or a document that fails MaterialX validation.
 
 **Debugger** (`-d`): before each top-level statement of the main file, the terminal shows three columns:
 the variables in scope with their values, the source (with the current line), and the XML so far
@@ -98,7 +118,7 @@ d.decompile_node_def("ND_foo"); d.decompile_node_graph("NG_foo", with_dependenci
 | Field | Default | Notes |
 |---|---|---|
 | `output_file` | `None` | used by `*_to_file` |
-| `version` | `"1.39.5"` | MaterialX library version |
+| `version` | `"1.39.6"` | MaterialX library version |
 | `macros` | `[]` | items: `"NAME"`, `("NAME", "body")` or `mxslc.Macro("NAME", "body")` |
 | `search_directories` | `[]` | extra directories for `#include`/`#library` and `libraries/` |
 | `includes` | `[]` | files included before the main source, as if `#include`d at the top |
@@ -125,10 +145,6 @@ d.decompile_node_def("ND_foo"); d.decompile_node_graph("NG_foo", with_dependenci
   (ints or floats) converts to a vector or colour of the same size, so `{"c": [1, 0.5, 0]}` fills a
   `global color3 c`.
 - `mxslc.create_variable(value)` builds the same thing explicitly, and `.value` reads it back.
-- **Known issue:** building a struct value from a Python list, whether in `CompileOptions(globals=...)`,
-  `func_args` or `create_variable`, raises `Runtime not created` if nothing has been compiled yet in the
-  process. Work around it by compiling once first with `mxslc.compile_string_to_string("")`, or by
-  passing `mx.Vector3`, `mx.Color3` and similar instead of lists.
 
 ```python
 opts = mxslc.CompileOptions(
@@ -138,6 +154,26 @@ opts = mxslc.CompileOptions(
     sources={"utils.mxsl": "inline float sq(float x) { return x * x; }"},
 )
 mtlx = mxslc.compile_string_to_string('#include "utils.mxsl"\n...', opts)
+```
+
+**Errors** raise `mxslc.ShadingLanguageXError`, a subclass of `RuntimeError`. `str(e)` is the text the CLI
+prints. The exception also has:
+
+- `category`, e.g. `"Syntax error"`,
+- `message`, without the header or source lines,
+- `file`, the path or in-memory source key the error is in, or `None` for the string being compiled,
+- `line`, or `None` when it isn't known,
+- `errors`, every error as an `mxslc.ErrorInfo` with the same four fields and `str()`.
+
+When there are several errors, the exception's own `category` is `""` and `line` is `None`, so read
+`errors`:
+
+```python
+try:
+    mtlx = mxslc.compile_file_to_string("a.mxsl")
+except mxslc.ShadingLanguageXError as e:
+    for err in e.errors:
+        print(f"{err.file}:{err.line}: {err.category}: {err.message}")
 ```
 
 There is also a small CLI, `python -m mxslc compile in.mxsl [-o out.mtlx]`, along with
@@ -155,13 +191,14 @@ Link `mxslc_lib` and include `include/`. Everything lives in `namespace mxslc`.
 #include "decompile/Decompiler.h"
 
 mxslc::CompileOptions opts;
-opts.version = "1.39.5";
+opts.version = "1.39.6";
 opts.reduce_graph = false;
 opts.add_macro("USE_DISP");             // or add_macro("SCALE", "0.2")
 opts.add_search_directory("shaders/lib");
 opts.add_source("utils.mxsl", code);
+opts.add_include("common.mxsl");         // also add_library("nodes.mtlx")
 opts.add_global("roughness", 0.2f);     // Primitive, or VarPtr via create_variable(...)
-opts.func_name = "main";
+opts.set_entry_function("main");
 opts.add_entry_function_argument(1.0f);
 opts.output_file = "out.mtlx";
 
@@ -170,8 +207,12 @@ std::string xml = mxslc::compile_to_string(std::string{"float f = 1.0;"});   // 
 fs::path out = mxslc::compile_to_file(fs::path{"a.mxsl"}, fs::path{"a.mtlx"});
 ```
 
-A `std::string` argument is source code and an `fs::path` is a file. Errors throw `mxslc::CompileError`,
-and validation failures throw `MaterialXValidateError`. `Decompiler` has the methods
+A `std::string` argument is source code and an `fs::path` is a file. Every error is an
+`mxslc::ShadingLanguageXError` (`error_handling/errors/ShadingLanguageXError.h`), with `category()`,
+`message()`, `debug_info()` (`path()`, null when unknown, and `line()`, 0 when unknown) and `what()`, the
+text the CLI prints. Its subclasses are `CompileError` (with `FunctionResolutionError`), `IOError`,
+`ConfigurationError`, `DecompileError` and `InternalError` (with `MaterialXValidateError`). Several errors
+are thrown together as an `AggregateError`, whose `errors()` lists them. `Decompiler` has the methods
 `decompile_document()`, `decompile_node(name, with_dependencies)`, `decompile_node_def(...)` and
 `decompile_node_graph(...)`, and can be constructed from a path, an XML string or a `DocumentPtr`.
 
@@ -181,11 +222,11 @@ and validation failures throw `MaterialXValidateError`. `Decompiler` has the met
 import Mxslc from './JsMxslc.js';
 const mx = await Mxslc();
 const opts = new mx.CompileOptions();
-opts.version = '1.39.5';
+opts.version = '1.39.6';
 opts.reduceGraph = true;               // also errorOnMissingGlobals, errorOnUnusedGlobals
 opts.defaultFunctionBehaviour = mx.FunctionBehaviour.Inline;    // or NodeDef (default), NodeGraph, Comptime
 opts.addSource('utils.mxsl', code);    // also clearSources, addSearchDirectory, clearSearchDirectories, searchDirectories()
-const mtlx = mx.compileSlxToMtlx(src, opts);     // throws Error with name 'CompileError'
+const mtlx = mx.compileSlxToMtlx(src, opts);     // throws an Error named 'CompileError', see below
 const slx = mx.decompileMtlxToSlx(mtlx);
 const keywords = mx.getKeywords();               // array of strings
 const { typeNames, functionNames } = mx.reflect(opts);  // arrays of strings, as in Python, for an empty
@@ -198,17 +239,22 @@ opts.delete();
 
 The JS API can't pass globals or an entry function, or compile or reflect a file.
 
+A failed compile or reflect throws an `Error` named `'CompileError'`, and a failed decompile one named
+`'Error'`. Its `message` is the text the CLI prints. A compiler error also has `category`, `file` and
+`line` (both left out when unknown), and `errors`, an array of `{ category, message, file, line }`, one
+per error.
+
 ## MaterialX versions and library lookup
 
 - The compiler needs `libraries/stdlib.mxsl` (the SLX prelude) and `libraries/<version>/` (a copy of
-  MaterialX's `libraries` folder). Builds ship versions 1.38.10, 1.39.4 and 1.39.5.
+  MaterialX's `libraries` folder). Builds ship versions 1.38.10, 1.39.4, 1.39.5 and 1.39.6.
 - It looks for `libraries/` in these places, in order: the main source's directory (MaterialX libraries
   only, not `stdlib.mxsl`), the `search_directories` you added, the current working directory, the Python
   module directory, and the executable directory. To add a version, copy a MaterialX release's
   `libraries` folder to `libraries/<x.y.z>` in any of those places.
 - A `libraries/` folder in the working directory **overrides the bundled one**. Running an installed
   compiler from inside an mxslc++ checkout picks up that checkout's `stdlib.mxsl`. If it doesn't match
-  the binary, you get errors like `stdlib.mxsl, line 434: Unexpected token: {`.
+  the binary, you get errors located in it, like `-- Syntax error ---- stdlib.mxsl:434`.
 - The output's `<materialx version>` is major.minor. Validation runs only for 1.39 documents; older ones
   print *Document version (1.38) is too old to be validated*.
 - Libraries are cached between compiles in the same process.
@@ -236,42 +282,44 @@ float add_one(float x)
 Use it to learn the SLX form of an existing graph, or to port `.mtlx` files. It decompiles only what is in
 the document: it can't recover loops or source-level names of folded values, nodegraph functions
 with nonlocals are a known weak spot, and multi-output nodes without a NodeDef can't be decompiled yet. `with_dependencies=True` also emits every element the requested
-element depends on.
+element depends on. A missing file is an *IO error*, and XML that MaterialX can't read is a *Decompile
+error* with MaterialX's message, e.g. `XML parse error (Error parsing start element tag at character 29)`.
 
 ## Common errors and fixes
 
 | Message (abridged) | Cause | Fix |
 |---|---|---|
-| `No function could be found with the name 'vec3'` | `vec3(...)` call syntax | `vec3{...}` |
-| `No function could be found with the name 'pow'` (also `mod`, `abs`, `length`, `lerp`, `log`, `cross`) | GLSL names | see the mapping table in stdlib.md |
-| `The function signature '(color3 or float) image(...)' is ambiguous` | return-type overload in an untyped context | `color3 c = image(...);` or `image<color3>(...)` |
-| `The function signature 'vector3 __vector3__(1.0, 2.0)' is ambiguous` | wrong constructor arity | give every component or a valid vector/scalar mix |
-| `Cannot assign value to non-mutable variable: x` | missing `mutable` (variable, param, loop var, struct, out target) | declare `mutable` |
-| `Variable is not available at compile-time` | runtime value in an `if` statement, loop range or `comptime` context, or a non-inline function param used that way | if-expression, or `inline` function, or compile-time value |
-| `Cannot assign a non-compile-time value to a comptime variable` | node assigned to `comptime` var or param | remove `comptime` or pass a constant |
-| `Missing else branch in if-expression` | `T x = if (c) { a };` in a definition | add `else`, or define first then `x = if (c) { a };` |
-| `Unexpected token: &&` / `\|\|` / `Scanning error ... character: ?` | C operators | `and`, `or`, if-expression |
-| `Invalid expression` at `and(`, `or(` or `xor(` | these nodes are keywords, not functions | `a and b`, `a or b`, `a xor b` |
-| `Unexpected token: \|` inside `\|...\|` | the `\|` operator in an absolute value | `or`, or `absval(...)` |
-| `Node expression arguments must be named` | a positional argument in `node foo(...)` | `node foo(in = x)` |
-| `Ambiguously typed node expression` | a node expression in an untyped context | `node foo<float>(...)` or a typed destination |
-| `Node interface error: Input 'in1' doesn't match declaration`, then *mxslc produced an invalid MaterialX document* | a node expression whose category has NodeDefs, but none with these types | match the NodeDef's types (`1.0`, not `1`), or call the function |
-| `Unexpected token: =` in `for (int i = 0:3)` | old loop syntax | `for (int i from 0 to 3)` |
-| `Unexpected token: =` in a switch | `default=x` | `default: x` |
-| `Cannot assign an expression of type integer to a variable or parameter of type float` | int variable into a float | `float{i}` |
-| `Variable of type 'vector3' does not have a port or valid swizzle with the name: r` | `rgba` on a vector, or `xyzw` on a colour | use the matching letter set, or convert |
-| `Invalid swizzle: rg` | 2-channel colour swizzle | `vec2{c.r, c.g}`, or use a color3 swizzle |
-| `Temporary variable being passed to ref or out parameter` | expression passed to out/ref | pass a mutable variable |
-| `Cannot access nonlocal variables in parameterless function` | `=>` function touching outer vars | pass values as parameters (normal function) |
-| `Arguments cannot be passed to nodegraph functions` | `f(1)` on a `nodegraph` function | set defaults, or use a normal function |
-| `Missing global variable: x` / `Unused global variable: x` | globals mismatch | pass `-g`, or use `--missing-globals-ok` / `--unused-globals-ok` |
-| `Non-void function 'f' did not return a value` | missing return on some path | return on every compile-time path |
-| `No function could be found with the name 'g'` for a function defined later | used before definition | move the definition up |
-| `Type 'Point' not defined` | type used before `using`/`class` | define first |
-| `Variable already defined: x` | duplicate definition (also across `#include`s) | rename, or assign instead |
-| `File x could not be found. Searched paths: ...` | include or library path | check the search order in language.md §17 |
-| `MaterialX version 2.70.3 libraries could not be found` | unknown version | use a bundled version, or add libraries |
-| `Switch case index 100 is out of range ...` / `Switch expression has multiple default cases` | switch limits | indices 0-99, a single `default:` |
-| validation error dump (`MaterialXValidateError`) | the produced document is invalid MaterialX | inspect the XML; `--no-validate-graph` to bypass |
-| `Runtime not created` (Python) | a list/struct value built before any compile | run `mxslc.compile_string_to_string("")` first, or use `mx.*` types |
-| `stdlib.mxsl, line N: ...` | a different version's `libraries/stdlib.mxsl` was found first (often in the working directory) | run from another directory, or fix the search paths |
+| `No function could be found with the name: vec3.` | `vec3(...)` call syntax | `vec3{...}` |
+| `No function could be found with the name: pow.` (also `mod`, `abs`, `length`, `lerp`, `log`, `cross`) | GLSL names | see the mapping table in stdlib.md |
+| `The function signature is ambiguous: image(filename)`, then *Possible matches* | return-type overload in an untyped context | `color3 c = image(...);` or `image<color3>(...)` |
+| `The function signature is ambiguous: vector3 __vector3__(float, float)` | wrong constructor arity | give every component or a valid vector/scalar mix |
+| `A value cannot be assigned to a non-mutable variable: float x` | missing `mutable` (variable, param, loop var, struct, out target) | declare `mutable` |
+| `You are trying to use a value that is not known at compile-time ...` | runtime value in an `if` statement, loop range or `comptime` context, or a non-inline function param used that way | if-expression, or `inline` function, or compile-time value |
+| `A non compile-time value cannot be assigned to a comptime variable.` | node assigned to `comptime` var or param | remove `comptime` or pass a constant |
+| `Missing else branch in if-expression.` | `T x = if (c) { a };` in a definition | add `else`, or define first then `x = if (c) { a };` |
+| `Unexpected token: &&.` / `\|\|` / `Unsupported character: ?.` | C operators | `and`, `or`, if-expression |
+| `Unexpected token: and.` at `and(`, `or(` or `xor(` | these nodes are keywords, not functions | `a and b`, `a or b`, `a xor b` |
+| `Unexpected token: ...` just after a `\|` inside `\|...\|` | the `\|` operator in an absolute value | `or`, or `absval(...)` |
+| `Node expression arguments must be named.` | a positional argument in `node foo(...)` | `node foo(in = x)` |
+| `Unable to infer the type of the node expression` | a node expression in an untyped context | `node foo<float>(...)` or a typed destination |
+| *Internal error* listing the document, with `Node interface error: Input 'in2' doesn't match declaration` | a node expression whose category has NodeDefs, but none with these types | match the NodeDef's types (`2.0`, not `2`), or call the function |
+| `Unexpected token: =.` in `for (int i = 0:3)` | old loop syntax | `for (int i from 0 to 3)` |
+| `Unexpected token: =.` in a switch | `default=x` | `default: x` |
+| `An expression of type integer cannot be assigned to a variable of type float.` | int variable into a float | `float{i}` |
+| `Variable of type 'vector3' does not have a port or swizzle with the name: r.` | `rgba` on a vector, or `xyzw` on a colour | use the matching letter set, or convert |
+| `Invalid swizzle: rg.` (reported as an *Internal error*, without a line) | 2-channel colour swizzle | `vec2{c.r, c.g}`, or use a color3 swizzle |
+| `Temporary variable being passed to ref or out parameter 'x'.` | expression passed to out/ref | pass a mutable variable |
+| `Cannot access nonlocal variables in parameterless function.` | `=>` function touching outer vars | pass values as parameters (normal function) |
+| `Arguments cannot be passed to nodegraph functions.` | `f(1)` on a `nodegraph` function | set defaults, or use a normal function |
+| `No value was passed to the compiler for the global variable 'x'.` / `Values for the following global variables were passed to the compiler, but were not used: y.` | globals mismatch | pass `-g`, or use `--missing-globals-ok` / `--unused-globals-ok` |
+| `Non-void function 'f' did not return a value.` | missing return on some path | return on every compile-time path |
+| `No function could be found with the name: g.` for a function defined later | used before definition | move the definition up |
+| `Type not defined: Point.` | type used before `using`/`class` | define first |
+| `Variable with the name 'x' already defined in a.mxsl:1.` | duplicate definition (also across `#include`s) | rename, or assign instead |
+| `Function already defined in a.mxsl:1: float f(float).` | a second function with the same return type, name and parameter types in the same scope; parameter names don't count | rename it, or change a parameter type to make an overload |
+| `Integer value out of range: 99999999999.` | an integer literal too big for 32 bits | write a float, `99999999999.0` |
+| `File x could not be found.`, then *Searched paths* | include or library path | check the search order in language.md §17 |
+| `MaterialX version 2.70.3 libraries could not be found.` | unknown version | use a bundled version, or add libraries |
+| `Index out of range (index: 100, range: 99).` / `Switch expression has multiple default cases.` | switch limits | indices 0-99, a single `default:` |
+| *Internal error* listing the document, then *produced an invalid MaterialX document* | the produced document fails MaterialX validation | inspect the XML; `--no-validate-graph` to bypass |
+| errors located in `stdlib.mxsl` | a different version's `libraries/stdlib.mxsl` was found first (often in the working directory) | run from another directory, or fix the search paths |

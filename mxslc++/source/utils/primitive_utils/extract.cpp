@@ -2,6 +2,7 @@
 // Created by jaket on 11/07/2026.
 //
 
+#include "error_handling/errors/CompileError.h"
 #include "utils/primitive_utils.h"
 #include "runtime/Type.h"
 
@@ -21,7 +22,7 @@ namespace mxslc::primitive_utils
                 n = T::numRows();
 
             if (index_value >= n)
-                throw CompileError{"Index '" + std::to_string(index_value) + "' is out of range for type '" + in.type_name() + "'"};
+                throw runtime_error("Extraction index (" + std::to_string(index_value) + ") is out of range for a value of type '" + in.type_name() + "'.");
 
             return in.as<T>()[index_value];
         }
@@ -39,6 +40,6 @@ namespace mxslc::primitive_utils
         EXTRACT_IF(mx::Matrix44)
 #undef EXTRACT_IF
 
-        throw CompileError{"Cannot extract a value of type '" + in.type_name() + "'"};
+        throw type_error("Cannot extract a value of type '" + in.type_name() + "'.");
     }
 }

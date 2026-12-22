@@ -36,7 +36,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: AcademySoftwareFoundation/MaterialX
-          ref: v1.39.5
+          ref: v1.39.6
           path: mxslc++/external/MaterialX
 
       # Linux Build

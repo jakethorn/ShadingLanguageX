@@ -1,1 +1,7 @@
-funcquery006.mxsl, line 1: No function could be found with the name 'foo'
+-- Function resolution error ----------------------- funcquery006.mxsl:1
+
+No function could be found with the name: foo.
+
+-> 1 | int i = foo(1, 2, 3);
+
+

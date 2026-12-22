@@ -8,8 +8,13 @@ add_library(mxslc_lib
         TokenType.cpp
         Primitive.cpp
         CompileOptions.cpp
-        errors/CompileError.cpp
-        errors/AmbiguousFunctionError.cpp
+        error_handling/errors/ShadingLanguageXError.cpp
+        error_handling/errors/FunctionResolutionError.cpp
+        error_handling/errors/AggregateError.cpp
+        error_handling/error_messages.cpp
+        error_handling/DebugInfo.cpp
+        error_handling/ErrorReporter.cpp
+        error_handling/ErrorContext.cpp
         decompile/SourceCode.cpp
         decompile/decompile.cpp
         decompile/Decompiler.cpp

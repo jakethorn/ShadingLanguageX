@@ -1,1 +1,8 @@
-funcquery009.mxsl, line 2: No function could be found with the name 'vec3'
+-- Function resolution error ----------------------- funcquery009.mxsl:2
+
+No function could be found with the name: vec3.
+
+   1 | vec3 room_pos;
+-> 2 | float ao = 1.0 - distance(vec3(0.0), room_pos);
+
+

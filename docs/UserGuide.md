@@ -9,9 +9,10 @@
 1. [What is ShadingLanguageX?](#what-is-shadinglanguagex)
 2. [Installation](#installation)
 3. [Getting Started](#getting-started)
-4. [API Documentation](#api-documentation)
-5. [Decompiler](#decompiler)
-6. [MaterialX Libraries](#materialx-libraries)
+4. [Errors](#errors)
+5. [API Documentation](#api-documentation)
+6. [Decompiler](#decompiler)
+7. [MaterialX Libraries](#materialx-libraries)
 
 # What is ShadingLanguageX?
 
@@ -277,7 +278,7 @@ To specify the output file name, use the `-o/--output-file` option:
 
 ### MaterialX Version
 
-By default, the compiler uses MaterialX 1.39.5. To specify a different version, use the `-v/--version` option:
+By default, the compiler uses MaterialX 1.39.6. To specify a different version, use the `-v/--version` option:
 
 ```bash
 > ./mxslc example.mxsl -v 1.39.4
@@ -490,7 +491,7 @@ options:
   -h, --help                                Show this help message and exit
   -o, --output-file OUTPUT_FILE             Output path of .mtlx file
   -d, --debug                               Enable debug mode
-  -v, --version VERSION                     Target MaterialX version (default: 1.39.5)
+  -v, --version VERSION                     Target MaterialX version (default: 1.39.6)
   -f, --func FUNC                           Name of entry function into the program
   -a, --args ARGS*                          Arguments to be passed to the entry function
   -g, --globals NAME VALUE*                 Values to be assigned to `global` variables
@@ -518,6 +519,87 @@ example.mxsl -o output_file.mtlx -v 1.38.10 --no-reduce-graph
 ```bash
 > ./mxslc @example.rsp
 ```
+
+# Errors
+
+If the source code has errors, `mxslc` prints them, doesn't write a `.mtlx` file, and exits with code 1. Each error starts
+with a header that gives its category and the file and line it is on. Then comes the message and the lines of source
+around the error, with an arrow on the line of the error.
+
+_example.mxsl_:
+
+```
+float x = 1.0;
+x = 2.0;
+```
+
+```bash
+> ./mxslc example.mxsl
+```
+
+```
+[ERROR] -- Runtime error ---------------------------------------- example.mxsl:2
+
+A value cannot be assigned to a non-mutable variable: float x
+Use the mutable modifier if you want to change a variable after its definition.
+
+   1 | float x = 1.0;
+-> 2 | x = 2.0;
+```
+
+After a syntax or scanning error, the compiler carries on reading the rest of the file, so it can report several errors
+at once. They are numbered in the order they appear. Fix them from the first, because a later error can be caused by an
+earlier one. Other errors stop the compile, so only the first is reported.
+
+_example.mxsl_:
+
+```
+float x = 1.0 +;
+float y = 2.0;
+float z = y * ;
+```
+
+```
+[ERROR] The ShadingLanguageX compiler encountered 2 errors:
+1) -- Syntax error ----------------------------------------- example.mxsl:1
+
+Unexpected token: ;.
+
+-> 1 | float x = 1.0 +;
+   2 | float y = 2.0;
+
+
+2) -- Syntax error ----------------------------------------- example.mxsl:3
+
+Unexpected token: ;.
+
+   2 | float y = 2.0;
+-> 3 | float z = y * ;
+```
+
+## Error Categories
+
+| Category                    | Description                                                                                                                                                                                     |
+|-----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Syntax error`              | The code doesn't follow the grammar of the language, e.g., a missing `;`, `&&` instead of `and`, or an if-expression without an `else` branch.                                                 |
+| `Scanning error`            | A character that isn't part of the language, e.g., `?`.                                                                                                                                         |
+| `Preprocess error`          | An invalid preprocessor directive or macro, e.g., an unknown directive, an empty `#if` condition, or a circular `#include`.                                                                    |
+| `Type error`                | A value of the wrong type, e.g., assigning an `int` to a `float` variable, or a swizzle or field that the type doesn't have.                                                                    |
+| `Value error`               | An invalid value, e.g., an integer literal that is too big, an index out of range, or a value that isn't known at compile-time, like `position()`, used where one is needed.                   |
+| `Runtime error`             | A problem found while the compiler runs the code, e.g., assigning to a variable that isn't `mutable`, using a name that isn't defined, defining a name twice, or a function that doesn't return a value. |
+| `Function resolution error` | A function call that matches no function, or more than one.                                                                                                                                     |
+| `Template error`            | An invalid templated function or class, e.g., a templated function inside another one.                                                                                                         |
+| `Attribute error`           | An attribute that can't be added, e.g., `@foo.doc` above a node that has no input called `foo`.                                                                                                 |
+| `Serialize error`           | Code that can't be written as MaterialX, e.g., a `nodegraph` function that uses a variable from the function around it.                                                                         |
+| `MaterialX error`           | Something the MaterialX libraries don't have, e.g., an unknown geometric property in `geomprop(...)`.                                                                                           |
+| `Compile error`             | Any other error in the source code, e.g., two modifiers that can't go together, or arguments passed to a `nodegraph` function.                                                                  |
+| `IO error`                  | A file that can't be found, read or written, e.g., an `#include` file that isn't in any search directory.                                                                                      |
+| `Configuration error`       | An invalid compile option, e.g., a MaterialX version whose libraries can't be found.                                                                                                            |
+| `Decompile error`           | A MaterialX file that can't be read or decompiled.                                                                                                                                              |
+| `Internal error`            | A problem inside the compiler, e.g., a compiled document that fails MaterialX validation.                                                                                                       |
+
+The C++ and Python APIs throw these errors as exceptions, with fields for the category, message, file and line of each
+error (see [Errors](./APIDocumentation.md#errors) in the API documentation).
 
 # API Documentation
 
@@ -727,7 +809,7 @@ float y = add_two(12.0);
 
 In order to use standard MaterialX nodes, `mxslc` needs access to [MaterialX libraries](https://github.com/AcademySoftwareFoundation/MaterialX/tree/main/libraries).
 It looks for them in the `libraries/<version_number>` folder, next to the executable or Python module,
-for example, `/libraries/1.39.5`. By default, the compiler has access to MaterialX library versions `1.38.10`, `1.39.4` and `1.39.5`.
+for example, `/libraries/1.39.6`. By default, the compiler has access to MaterialX library versions `1.38.10`, `1.39.4`, `1.39.5` and `1.39.6`.
 If you require an additional library version, you will need to copy and paste them so the compiler can find them.
 
 ## Adding Support for a MaterialX Version

@@ -4,13 +4,20 @@
 
 #include "runtime/Runtime.h"
 
+#include <cassert>
+
 #include "CompileOptions.h"
+#include "parse.h"
+#include "scan.h"
+#include "statements/Statement.h"
 #include "runtime/Scope.h"
 #include "runtime/variables/Variable.h"
 #include "utils/load_mtlx.h"
-#include "errors/CompileError.h"
+#include "error_handling/errors/InternalError.h"
+#include "error_handling/errors/CompileError.h"
 #include "runtime/Function.h"
 #include "runtime/interface.h"
+#include "utils/io_utils.h"
 #include "utils/Logger.h"
 
 namespace mxslc::runtime
@@ -31,29 +38,25 @@ namespace mxslc::runtime
     {
         instance_ = std::make_unique<Runtime>(std::move(opts));
         instance_->add_materialx_library();
-        instance_->add_libraries();
+        instance_->enter_scope("mxsl_stdlib");
+        instance_->add_slx_library();
+        instance_->enter_scope("global");
+        instance_->add_user_libraries();
         return *instance_;
+    }
+
+    Scope& Runtime::scope()
+    {
+        if (scope_ == nullptr)
+            throw InternalError{"Scope is not available."};
+        return *scope_;
     }
 
     Runtime& Runtime::get()
     {
         if (instance_ == nullptr)
-            throw CompileError{"Runtime not created"};
+            throw InternalError{"Runtime not created."};
         return *instance_;
-    }
-
-    VarPtr Runtime::global(const string& name) const
-    {
-        if (opts_.has_global(name))
-            return opts_.get_global(name)->copy();
-        if (opts_.error_on_missing_globals)
-            throw CompileError{"Missing global variable: " + name};
-        return nullptr;
-    }
-
-    Scope& Runtime::scope()
-    {
-        return *scope_;
     }
 
     void Runtime::enter_scope(string name)
@@ -67,37 +70,40 @@ namespace mxslc::runtime
         scope_->set_function(std::move(func));
     }
 
-    void Runtime::exit_scope()
+    void Runtime::exit_scope(const string& name)
     {
+        assert(scope_ != nullptr);
+        if (not name.empty())
+            assert(scope_->name() == name);
+
         scope_ = scope_->exit();
     }
 
-    Serializer& Runtime::serializer()
+    VarPtr Runtime::global(const string& name) const
     {
-        return serializer_;
+        if (opts_.has_global(name))
+            return opts_.get_global(name)->copy();
+        if (opts_.error_on_missing_globals)
+            throw runtime_error("No value was passed to the compiler for the global variable '" + name + "'.");
+        return nullptr;
     }
 
-    Reflection& Runtime::reflection()
+    void Runtime::finalise()
     {
-        return reflection_;
-    }
-
-    void Runtime::finalise() const
-    {
+        // finalise serializer
         serializer_.finalise();
-        check_unused_globals();
-    }
 
-    void Runtime::add_libraries()
-    {
-        for (const fs::path& path : opts_.libraries)
-        {
-            const SourceRef source = opts_.resolve_source(path);
-            if (source.is_in_memory())
-                add_library_to_scope(*source.contents);
-            else
-                add_library_to_scope(source.path);
-        }
+        // collect reflection info if enabled (must be done before exiting global scope)
+        if (opts_.reflection_enabled())
+            reflection_.collect_info();
+
+        // exit scopes
+        exit_scope("global");
+        exit_scope("mxsl_stdlib");
+        exit_scope("mtlx_stdlib");
+
+        // check for any unused globals
+        check_unused_globals();
     }
 
     void Runtime::add_materialx_library()
@@ -106,6 +112,27 @@ namespace mxslc::runtime
         add_library_to_scope(mtlx_lib_);
 
         Logger::debug("Loaded MaterialX version " + opts_.version + " libraries.");
+    }
+
+    void Runtime::add_slx_library()
+    {
+        const fs::path path = io_utils::search(opts_.search_directories(), "libraries/stdlib.mxsl");
+        vector<Token> tokens = scan_file(path);
+        const vector<StmtPtr> stmts = parse(std::move(tokens));
+        for (const StmtPtr& stmt : stmts)
+            stmt->execute();
+    }
+
+    void Runtime::add_user_libraries()
+    {
+        for (const fs::path& path : opts_.libraries())
+        {
+            const SourceRef source = opts_.resolve_source(path);
+            if (source.is_in_memory())
+                add_library_to_scope(*source.contents);
+            else
+                add_library_to_scope(source.path);
+        }
     }
 
     void Runtime::check_unused_globals() const
@@ -128,6 +155,6 @@ namespace mxslc::runtime
         }
 
         if (not unused_globals.empty())
-            throw CompileError{"Unused global variables: " + Stringable::join(unused_globals, ", ")};
+            throw runtime_error("Values for the following global variables were passed to the compiler, but were not used: " + Stringable::join(unused_globals, ", ") + ".");
     }
 }

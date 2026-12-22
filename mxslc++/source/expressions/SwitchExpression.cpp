@@ -4,6 +4,7 @@
 
 #include "expressions/SwitchExpression.h"
 
+#include "error_handling/error_messages.h"
 #include "expressions/interface.h"
 #include "preprocess/parse_primitive.h"
 #include "runtime/ArgumentList.h"
@@ -67,7 +68,7 @@ namespace mxslc::expressions
         for (const SwitchCase& case_ : cases_)
         {
             if (not case_.value_expr()->type()->equals(type, /*field_names*/false))
-                throw CompileError{"Switch cases do not evaluate to the same type"};
+                throw type_error("Switch cases do not evaluate to the same type.");
         }
     }
 
@@ -90,7 +91,7 @@ namespace mxslc::expressions
             const int index = floor<int>(which->compile_time_value());
 
             if (index < 0 or index >= static_cast<int>(SwitchIndexCount))
-                throw CompileError{"Switch which index " + std::to_string(index) + " is out of range, indices must be between 0 and " + std::to_string(SwitchIndexCount - 1)};
+                throw out_of_range_error(index, SwitchIndexCount - 1);
 
             if (contains(indexed_case_exprs_, index))
                 return indexed_case_exprs_.at(index)->evaluate();
@@ -124,7 +125,7 @@ namespace mxslc::expressions
 
             const Primitive index = parse_primitive(std::move(tokens));
             if (not index.is_a<int>())
-                throw CompileError{case_.predicate().front(), "Switch case index must be an integer"};
+                throw type_error(case_.predicate().front(), "Switch case index must be an integer");
 
             return index.as<int>();
         }
@@ -136,7 +137,7 @@ namespace mxslc::expressions
 
             const Primitive result = parse_primitive(std::move(tokens));
             if (not result.is_a<bool>())
-                throw CompileError{case_.predicate().front(), "Invalid switch case predicate"};
+                throw type_error(case_.predicate().front(), "Switch case predicate must be a boolean");
 
             return result.as<bool>();
         }
@@ -165,7 +166,7 @@ namespace mxslc::expressions
             {
                 const int index = get_explicit_index(case_, position);
                 if (index < 0 or index >= static_cast<int>(SwitchIndexCount))
-                    throw CompileError{"Switch case index " + std::to_string(index) + " is out of range, indices must be between 0 and " + std::to_string(SwitchIndexCount - 1)};
+                    throw out_of_range_error(index, SwitchIndexCount - 1);
 
                 indexed_case_exprs_[index] = case_.value_expr();
             }
@@ -179,7 +180,7 @@ namespace mxslc::expressions
                 continue;
 
             if (default_expr)
-                throw CompileError{"Switch expression has multiple default cases"};
+                throw compile_error("Switch expression has multiple default cases.");
 
             default_expr = case_.value_expr();
         }
@@ -191,7 +192,7 @@ namespace mxslc::expressions
         }
 
         if (indexed_case_exprs_.empty())
-            throw CompileError{"Switch expression has no cases that select an index between 0 and " + std::to_string(SwitchIndexCount - 1)};
+            throw compile_error("Switch expression has no cases that select an index between 0 and " + std::to_string(SwitchIndexCount - 1) + ".");
     }
 
     namespace

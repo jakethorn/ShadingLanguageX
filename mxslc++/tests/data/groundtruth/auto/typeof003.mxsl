@@ -18,9 +18,9 @@ auto c = typeof(Sphere);
 constant(c.name);
 constant(c.str);
 
-inline string foo<vec2, vec3, BSDF, mat4>()
+inline string foo<vec2, vec3, BSDF, mat4>(T t = default(T))
 {
-    return typeof(T).name;
+    return typeof(t).name;
 }
 
 constant(foo<vec2>());

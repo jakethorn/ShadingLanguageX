@@ -1,1 +1,7 @@
-bad_defaultgeomprop001.mxsl, line 1: defaultgeomprop attributes can only be used on NodeDef/NodeGraph inputs
+-- Serialize error ----------------------- bad_defaultgeomprop001.mxsl:1
+
+defaultgeomprop attributes can only be used on NodeDef/NodeGraph inputs.
+
+-> 1 | float m = magnitude(geomprop(Tworld));
+
+

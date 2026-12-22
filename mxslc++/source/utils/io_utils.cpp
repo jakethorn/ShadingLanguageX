@@ -6,6 +6,8 @@
 
 #include <fstream>
 #include <sstream>
+#include <cerrno>
+#include <system_error>
 
 #if defined(_WIN32)
     #include <windows.h>
@@ -20,7 +22,7 @@
     #include <dlfcn.h>
 #endif
 
-#include "errors/CompileError.h"
+#include "error_handling/errors/IOError.h"
 
 namespace mxslc::io_utils
 {
@@ -34,7 +36,7 @@ namespace mxslc::io_utils
 
         if (not file.is_open())
         {
-            throw CompileError{"Cannot read file: " + src_path.string()};
+            throw IOError{"Cannot read file " + src_path.string() + ":\n" + std::generic_category().message(errno)};
         }
 
         ostringstream buffer;
@@ -48,7 +50,7 @@ namespace mxslc::io_utils
 
         if (not file.is_open())
         {
-            throw CompileError{"Cannot save file: " + dst_path.string()};
+            throw IOError{"Cannot save file " + dst_path.string() + ":\n" + std::generic_category().message(errno)};
         }
 
         file << text;
@@ -60,17 +62,17 @@ namespace mxslc::io_utils
         wchar_t path[MAX_PATH];
         const DWORD count = GetModuleFileNameW(NULL, path, MAX_PATH);
         if (count == 0 || count == MAX_PATH)
-            throw CompileError{"Cannot determine executable path"};
+            throw IOError{"Cannot find path to executable."};
         return fs::path{path}.parent_path();
 #elif defined(__APPLE__)
         char path[PATH_MAX];
         uint32_t size = sizeof(path);
         if (_NSGetExecutablePath(path, &size) != 0)
-            throw CompileError{"Cannot determine executable path: buffer too small"};
+            throw IOError{"Cannot find path to executable: buffer too small."};
         // Resolve symlinks to get the real path
         char real_path[PATH_MAX];
         if (realpath(path, real_path) == nullptr)
-            throw CompileError{"Cannot resolve executable path"};
+            throw IOError{"Cannot resolve executable path."};
         return fs::path{real_path}.parent_path();
 #elif defined(__EMSCRIPTEN__)
         // Emscripten runs on a virtual filesystem rooted at '/', and the
@@ -82,7 +84,7 @@ namespace mxslc::io_utils
         char path[PATH_MAX];
         const ssize_t count = readlink("/proc/self/exe", path, PATH_MAX - 1);
         if (count == -1)
-            throw CompileError{"Cannot determine executable path"};
+            throw IOError{"Cannot find path to executable."};
         path[count] = '\0';
         return fs::path{path}.parent_path();
 #endif
@@ -101,12 +103,12 @@ namespace mxslc::io_utils
         );
 
         if (!ok || module == nullptr)
-            throw CompileError{"Cannot determine python module path"};
+            throw IOError{"Cannot find path to python module."};
 
         wchar_t path[MAX_PATH];
         const DWORD count = GetModuleFileNameW(module, path, MAX_PATH);
         if (count == 0 || count == MAX_PATH)
-            throw CompileError{"Cannot determine python module path"};
+            throw IOError{"Cannot find path to python module."};
         return fs::path{path}.parent_path();
 #elif defined(__EMSCRIPTEN__)
         // Same as get_executable_directory(): there is no host file system to
@@ -116,7 +118,7 @@ namespace mxslc::io_utils
         Dl_info info;
 
         if (dladdr(reinterpret_cast<void*>(&get_python_module_directory), &info) == 0 || info.dli_fname == nullptr)
-            throw CompileError{"Cannot determine python module path"};
+            throw IOError{"Cannot find path to python module."};
 
         return fs::path{info.dli_fname}.parent_path();
 #endif
@@ -124,34 +126,56 @@ namespace mxslc::io_utils
 
     vector<fs::path> get_default_search_directories(const optional<fs::path>& src_path)
     {
-        vector<fs::path> dirs;
-        if (src_path)
-            dirs.push_back(src_path->parent_path());
-        dirs.push_back(fs::current_path());
-        dirs.push_back(get_python_module_directory());
-        dirs.push_back(get_executable_directory());
-        return dirs;
+        try
+        {
+            vector<fs::path> dirs;
+            if (src_path)
+                dirs.push_back(src_path->parent_path());
+            dirs.push_back(fs::current_path());
+            dirs.push_back(get_python_module_directory());
+            dirs.push_back(get_executable_directory());
+            return dirs;
+        }
+        catch (const IOError&)
+        {
+            throw;
+        }
+        catch (const std::exception& e)
+        {
+            throw IOError{"Error occurred while getting default search directories:\n"s + e.what()};
+        }
     }
 
     fs::path search(const vector<fs::path>& search_dirs, const fs::path& path)
     {
-        if (fs::is_regular_file(path))
-            return path;
-
-        if (path.is_absolute())
-            throw CompileError{"File " + path.string() + " could not be found."};
-
-        string searched_paths = path.string() + "\n";
-
-        for (const fs::path& dir : search_dirs)
+        try
         {
-            fs::path full_path = dir / path;
-            if (fs::is_regular_file(full_path))
-                return full_path;
+            if (fs::is_regular_file(path))
+                return path;
 
-            searched_paths += full_path.string() + "\n";
+            if (path.is_absolute())
+                throw IOError{"File " + path.string() + " could not be found."};
+
+            string searched_paths = path.string() + "\n";
+
+            for (const fs::path& dir : search_dirs)
+            {
+                fs::path full_path = dir / path;
+                if (fs::is_regular_file(full_path))
+                    return full_path;
+
+                searched_paths += full_path.string() + "\n";
+            }
+
+            throw IOError{"File " + path.string() + " could not be found.\nSearched paths:\n" + searched_paths};
         }
-
-        throw CompileError{"File " + path.string() + " could not be found.\nSearched paths:\n" + searched_paths};
+        catch (const IOError&)
+        {
+            throw;
+        }
+        catch (const std::exception& e)
+        {
+            throw IOError{"Error occurred while searching for " + path.string() + ":\n" + e.what()};
+        }
     }
 }

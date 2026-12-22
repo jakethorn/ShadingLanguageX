@@ -1,1 +1,8 @@
-errmsg018.mxsl, line 1: Variable is not available at compile-time
+-- Value error ---------------------------------------- errmsg018.mxsl:1
+
+You are trying to use a value that is not known at compile-time (e.g. position()) as part of a compile-time operation (e.g. the condition of an if-statement).
+
+-> 1 | if (randomfloat() < 0.5)
+   2 | {
+
+

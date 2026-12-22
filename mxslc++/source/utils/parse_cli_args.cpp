@@ -13,7 +13,7 @@
 #include "utils/container_utils.h"
 #include "utils/io_utils.h"
 #include "utils/Span.h"
-#include "errors/CompileError.h"
+#include "error_handling/errors/CompileError.h"
 #include "runtime/interface.h"
 
 namespace mxslc
@@ -47,7 +47,7 @@ options:
   -h, --help                                Show this help message and exit
   -o, --output-file OUTPUT_FILE             Output path of .mtlx file
   -d, --debug                               Enable debug mode
-  -v, --version VERSION                     Target MaterialX version (default: 1.39.5)
+  -v, --version VERSION                     Target MaterialX version (default: 1.39.6)
   -f, --func FUNC                           Name of entry function into the program
   -a, --args ARGS*                          Arguments to be passed to the entry function
   -g, --globals NAME VALUE*                 Values to be assigned to `global` variables
@@ -143,7 +143,7 @@ options:
             {
                 return parse_utils::parse_literal(str);
             }
-            catch (const CompileError&)
+            catch (const ShadingLanguageXError&)
             {
                 return std::nullopt;
             }
@@ -212,7 +212,7 @@ options:
                 return;
             }
 
-            clargs.options.func_name = argv.pop_front();
+            clargs.options.set_entry_function(argv.pop_front());
         }
 
         bool has_more_args(const Span<string>& argv)

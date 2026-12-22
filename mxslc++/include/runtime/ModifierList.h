@@ -8,7 +8,8 @@
 #include "common.h"
 #include "TokenType.h"
 #include "utils/container_utils.h"
-#include "errors/CompileError.h"
+#include "error_handling/errors/CompileError.h"
+#include "Token.h"
 
 namespace mxslc::runtime
 {
@@ -25,7 +26,7 @@ namespace mxslc::runtime
             for (const TokenType& mod : mods_)
             {
                 if (not (... || (mod == valid_mods)))
-                    throw CompileError{"'" + mod.to_string() + "' is not a valid modifier here"};
+                    throw compile_error("'" + mod.to_string() + "' is not a valid modifier here.");
             }
         }
 

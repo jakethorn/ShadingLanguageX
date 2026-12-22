@@ -6,7 +6,8 @@
 // the decompiler's copy of it, see Decompiler::document. Elements of other documents are rejected, even if the document
 // has an element with the same path, e.g., the MaterialX libraries can have a node def with the name of a node. A node
 // that is decompiled with its dependencies also needs the declarations of the variables that its values are assigned to.
-// A string is MaterialX source if it starts with an element, otherwise it is the path of a file.
+// A string is MaterialX source if it starts with an element, otherwise it is the path of a file. MaterialX that cannot be
+// read is rejected with the text of MaterialX, and a file that cannot be opened is an IOError.
 
 #include "gtest/gtest.h"
 #include <fstream>
@@ -16,7 +17,8 @@
 #include "compile.h"
 #include "CompileOptions.h"
 #include "decompile/Decompiler.h"
-#include "errors/CompileError.h"
+#include "error_handling/errors/DecompileError.h"
+#include "error_handling/errors/IOError.h"
 #include "utils/comp_utils.h"
 #include "utils/data_utils.h"
 
@@ -64,7 +66,7 @@ namespace
             function();
             return "";
         }
-        catch (const mxslc::CompileError& e)
+        catch (const mxslc::DecompileError& e)
         {
             return e.message();
         }
@@ -84,22 +86,22 @@ TEST(decompiler_api_tests, library_elements_are_rejected)
     mxslc::decompile::Decompiler decompiler{DOCUMENT};
     // the copy of the document has the MaterialX libraries as its data library, which MaterialX looks in first
     const mx::NodeDefPtr node_def = decompiler.document()->getNodeDef("ND_add_float");
-    EXPECT_EQ(get_error_message([&] { decompiler.decompile_node_def(node_def); }), "ND_add_float is not an element of the decompiled document");
+    EXPECT_EQ(get_error_message([&] { decompiler.decompile_node_def(node_def); }), "ND_add_float is not an element of the decompiled document.");
 }
 
 TEST(decompiler_api_tests, elements_of_other_documents_are_rejected)
 {
     mxslc::decompile::Decompiler decompiler{compile(FOO)};
     const mx::DocumentPtr other = compile("float foo(float x) { return x * 100.0; }");
-    EXPECT_EQ(get_error_message([&] { decompiler.decompile_node_def(other->getNodeDef("ND_foo")); }), "ND_foo is not an element of the decompiled document");
+    EXPECT_EQ(get_error_message([&] { decompiler.decompile_node_def(other->getNodeDef("ND_foo")); }), "ND_foo is not an element of the decompiled document.");
 }
 
 TEST(decompiler_api_tests, missing_elements_are_named)
 {
     mxslc::decompile::Decompiler decompiler{DOCUMENT};
-    EXPECT_EQ(get_error_message([&] { decompiler.decompile_node("x"); }), "The document has no node named 'x'");
-    EXPECT_EQ(get_error_message([&] { decompiler.decompile_node_def("ND_add_float"); }), "The document has no node def named 'ND_add_float'");
-    EXPECT_EQ(get_error_message([&] { decompiler.decompile_node_graph("NG_tiledimage_float"); }), "The document has no node graph named 'NG_tiledimage_float'");
+    EXPECT_EQ(get_error_message([&] { decompiler.decompile_node("x"); }), "The document has no node named 'x'.");
+    EXPECT_EQ(get_error_message([&] { decompiler.decompile_node_def("ND_add_float"); }), "The document has no node def named 'ND_add_float'.");
+    EXPECT_EQ(get_error_message([&] { decompiler.decompile_node_graph("NG_tiledimage_float"); }), "The document has no node graph named 'NG_tiledimage_float'.");
 }
 
 TEST(decompiler_api_tests, nodes_of_node_graphs_and_node_defs_without_node_graphs_are_rejected)
@@ -109,8 +111,8 @@ TEST(decompiler_api_tests, nodes_of_node_graphs_and_node_defs_without_node_graph
     mxslc::decompile::Decompiler decompiler{document};
 
     const mx::NodePtr node = document->getNodeGraph("NG_foo")->getNodes().front();
-    EXPECT_EQ(get_error_message([&] { decompiler.decompile_node(node); }), "Only top-level nodes can be passed to decompile_node, but NG_foo/" + node->getName() + " is in the node graph NG_foo");
-    EXPECT_EQ(get_error_message([&] { decompiler.decompile_node_def("ND_nobody"); }), "The node graph of the node def ND_nobody could not be found");
+    EXPECT_EQ(get_error_message([&] { decompiler.decompile_node(node); }), "Only top-level nodes can be passed to decompile_node, but NG_foo/" + node->getName() + " is in the node graph NG_foo.");
+    EXPECT_EQ(get_error_message([&] { decompiler.decompile_node_def("ND_nobody"); }), "The node graph of the node def ND_nobody could not be found.");
 }
 
 TEST(decompiler_api_tests, nodes_without_node_defs_and_with_multiple_outputs_are_rejected)
@@ -126,7 +128,18 @@ TEST(decompiler_api_tests, nodes_without_node_defs_and_with_multiple_outputs_are
         </materialx>
     )";
     mxslc::decompile::Decompiler decompiler{document};
-    EXPECT_EQ(get_error_message([&] { decompiler.decompile_document(); }), "The node pair cannot be decompiled, because node expressions with multiple outputs are not supported yet");
+    EXPECT_EQ(get_error_message([&] { decompiler.decompile_document(); }), "The node pair cannot be decompiled, because node expressions with multiple outputs are not supported yet.");
+}
+
+TEST(decompiler_api_tests, invalid_materialx_is_rejected_with_the_text_of_materialx)
+{
+    const string source = R"(<materialx version="1.39"><bad)";
+    EXPECT_EQ(get_error_message([&] { mxslc::decompile::Decompiler{source}; }), "XML parse error (Error parsing start element tag at character 29)");
+}
+
+TEST(decompiler_api_tests, missing_files_are_io_errors)
+{
+    EXPECT_THROW(mxslc::decompile::Decompiler{fs::path{"missing.mtlx"}}, mxslc::IOError);
 }
 
 TEST(decompiler_api_tests, dependencies_declare_the_variables_that_values_are_assigned_to)

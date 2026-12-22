@@ -1,1 +1,9 @@
-bad_return_stmt003.mxsl, line 3: Cannot return a value from void function 'foo'
+-- Runtime error ----------------------------- bad_return_stmt003.mxsl:3
+
+Cannot return a value from void function 'foo'.
+
+   2 | {
+-> 3 |     return 1;
+   4 | }
+
+

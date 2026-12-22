@@ -1,6 +1,6 @@
 # Verified SLX examples
 
-Each block compiles with mxslc++ (MaterialX 1.39.5). A first line of the form `// mxslc: <args>` shows
+Each block compiles with mxslc++ (MaterialX 1.39.6). A first line of the form `// mxslc: <args>` shows
 the extra command-line arguments it needs.
 
 ## 1. Basic material and port assignment

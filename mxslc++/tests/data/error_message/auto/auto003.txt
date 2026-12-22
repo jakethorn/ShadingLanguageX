@@ -1,1 +1,8 @@
-auto003.mxsl, line 1: Auto parameter 'a' must have an initializer
+-- Compile error ---------------------------------------- auto003.mxsl:1
+
+A parameter with the type 'auto' must have an initializer.
+
+-> 1 | int foo(auto a)
+   2 | {
+
+

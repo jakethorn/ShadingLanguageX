@@ -7,7 +7,8 @@
 #include <MaterialXFormat/XmlIo.h>
 
 #include "decompile/decompile_utils.h"
-#include "errors/CompileError.h"
+#include "error_handling/errors/DecompileError.h"
+#include "error_handling/errors/IOError.h"
 #include "utils/io_utils.h"
 #include "utils/load_mtlx.h"
 #include "serialize/name_prefix_utils.h"
@@ -23,11 +24,31 @@ namespace mxslc::decompile
 
     namespace
     {
-        mx::DocumentPtr read_document(const fs::path& src_path)
+        // the errors of MaterialX are rethrown as errors of the decompiler, with the file they are in, if there is one,
+        // and the text of MaterialX, e.g., "XML parse error (... at character 29)"
+        template <typename ReadFunction>
+        mx::DocumentPtr read_materialx(const ReadFunction& read, const DebugInfo& debug_info)
         {
             const mx::DocumentPtr document = mx::createDocument();
-            mx::readFromXmlFile(document, src_path.string());
+            try
+            {
+                read(document);
+            }
+            catch (const mx::ExceptionFileMissing& e)
+            {
+                throw IOError{debug_info, e.what()};
+            }
+            catch (const mx::ExceptionParseError& e)
+            {
+                throw DecompileError{debug_info, e.what()};
+            }
             return document;
+        }
+
+        mx::DocumentPtr read_document(const fs::path& src_path)
+        {
+            const auto read = [&](const mx::DocumentPtr& document) { mx::readFromXmlFile(document, src_path.string()); };
+            return read_materialx(read, DebugInfo{src_path});
         }
 
         // MaterialX source starts with an element, e.g., <?xml or <materialx, after any whitespace and byte order mark
@@ -45,9 +66,8 @@ namespace mxslc::decompile
             if (not is_materialx_source(source))
                 return read_document(fs::path{source});
 
-            const mx::DocumentPtr document = mx::createDocument();
-            mx::readFromXmlString(document, source);
-            return document;
+            const auto read = [&](const mx::DocumentPtr& document) { mx::readFromXmlString(document, source); };
+            return read_materialx(read, DebugInfo{});
         }
 
         // the node defs of the MaterialX libraries are needed to know the order and default values of node inputs
@@ -69,7 +89,7 @@ namespace mxslc::decompile
         shared_ptr<T> find_copy(const mx::DocumentPtr& copy, const mx::DocumentPtr& original, const shared_ptr<T>& element)
         {
             if (element == nullptr)
-                throw CompileError{"Cannot decompile a null element"};
+                throw DecompileError{"Cannot decompile a null element."};
 
             const mx::DocumentPtr document = element->getDocument();
             if (document == copy)
@@ -79,7 +99,7 @@ namespace mxslc::decompile
             const mx::ElementPtr copied = document and document == original ? copy->getDescendant(element->getNamePath()) : nullptr;
             if (shared_ptr<T> result = copied ? copied->asA<T>() : nullptr)
                 return result;
-            throw CompileError{element->getNamePath() + " is not an element of the decompiled document"};
+            throw DecompileError{element->getNamePath() + " is not an element of the decompiled document."};
         }
 
         unordered_set<string> find_nonlocal_inputs(const mx::NodeDefPtr& node_def)
@@ -247,7 +267,7 @@ namespace mxslc::decompile
     {
         const mx::NodePtr node = get_node(document_, node_name);
         if (node == nullptr)
-            throw CompileError{"The document has no node named '" + node_name + "'"};
+            throw DecompileError{"The document has no node named '" + node_name + "'."};
         return decompile_node(node, with_dependencies);
     }
 
@@ -256,7 +276,7 @@ namespace mxslc::decompile
         const mx::NodePtr copy = find_copy<mx::Node>(document_, original_.lock(), node);
         // the nodes of node graphs are decompiled with their function, see decompile_node_def and decompile_node_graph
         if (copy->getParent() != document_)
-            throw CompileError{"Only top-level nodes can be passed to decompile_node, but " + copy->getNamePath() + " is in the node graph " + copy->getParent()->getName()};
+            throw DecompileError{"Only top-level nodes can be passed to decompile_node, but " + copy->getNamePath() + " is in the node graph " + copy->getParent()->getName() + "."};
         clear_emitted_code();
 
         if (with_dependencies)
@@ -274,7 +294,7 @@ namespace mxslc::decompile
     {
         const mx::NodeDefPtr node_def = get_document_node_def(document_, node_def_name);
         if (node_def == nullptr)
-            throw CompileError{"The document has no node def named '" + node_def_name + "'"};
+            throw DecompileError{"The document has no node def named '" + node_def_name + "'."};
         return decompile_node_def(node_def, with_dependencies);
     }
 
@@ -283,7 +303,7 @@ namespace mxslc::decompile
         const mx::NodeDefPtr copy = find_copy<mx::NodeDef>(document_, original_.lock(), node_def);
         // the node graph is the body of the function, e.g., the node defs of stdlib_defs.mtlx have none
         if (get_node_graph(copy) == nullptr)
-            throw CompileError{"The node graph of the node def " + copy->getName() + " could not be found"};
+            throw DecompileError{"The node graph of the node def " + copy->getName() + " could not be found."};
         return decompile_function(copy, with_dependencies);
     }
 
@@ -291,7 +311,7 @@ namespace mxslc::decompile
     {
         const mx::NodeGraphPtr node_graph = get_document_node_graph(document_, node_graph_name);
         if (node_graph == nullptr)
-            throw CompileError{"The document has no node graph named '" + node_graph_name + "'"};
+            throw DecompileError{"The document has no node graph named '" + node_graph_name + "'."};
         return decompile_node_graph(node_graph, with_dependencies);
     }
 

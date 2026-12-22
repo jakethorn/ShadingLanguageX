@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 #include "compile.h"
-#include "errors/CompileError.h"
+#include "error_handling/errors/IOError.h"
 #include "utils/comp_utils.h"
 #include "utils/data_utils.h"
 
@@ -31,15 +31,15 @@ TEST_P(error_message_tests, error_message_matches_groundtruth)
             {
                 mxslc::compile_to_string(input_path);
             }
-            catch(const mxslc::CompileError& e)
+            catch(const mxslc::ShadingLanguageXError& e)
             {
                 actual_output = e.what();
-                std::cout << "Caught expected error: " << e.what() << std::endl;
+                std::cout << "Caught expected error: " << e.what() << '\n';
                 throw;
             }
         },
-        mxslc::CompileError
-    ) << "\nFailed to throw CompileError: " << input_path;
+        mxslc::ShadingLanguageXError
+    ) << "\nFailed to throw ShadingLanguageXError: " << input_path;
 
     if constexpr (overwrite_data_files())
         write_file(expected_path, actual_output);
@@ -75,3 +75,21 @@ INSTANTIATE_TEST_SUITE_P(
         return info.param.stem().string();
     }
 );
+
+TEST(error_message_tests, missing_include_is_reported_at_the_include_directive)
+{
+    const fs::path input_path = get_test_data("missing_include/missing_include.mxsl");
+
+    try
+    {
+        mxslc::compile_to_string(input_path);
+        FAIL() << "A missing include must be an error.";
+    }
+    catch (const mxslc::IOError& e)
+    {
+        EXPECT_EQ(*e.debug_info().path(), input_path);
+        EXPECT_EQ(e.debug_info().line(), 2);
+        EXPECT_NE(e.message().find("File my_libs.mxsl could not be found."), string::npos);
+        EXPECT_NE(e.message().find((input_path.parent_path() / "my_libs.mxsl").string()), string::npos);
+    }
+}

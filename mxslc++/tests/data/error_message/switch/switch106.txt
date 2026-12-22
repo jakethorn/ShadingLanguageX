@@ -1,1 +1,8 @@
-switch106.mxsl, line 2: Switch expression has multiple default cases
+-- Compile error -------------------------------------- switch106.mxsl:2
+
+Switch expression has multiple default cases.
+
+   1 | float i = randomfloat();
+-> 2 | float a = switch(i) { 1.0, default: 2.0, default: 3.0 };
+
+

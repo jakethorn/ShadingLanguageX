@@ -1,4 +1,12 @@
-errmsg010.mxsl, line 11: The function signature 'foo(b = 3.0)' is ambiguous
+-- Function resolution error ------------------------- errmsg010.mxsl:11
+
+The function signature is ambiguous:
+    foo(float b)
 Possible matches:
-float foo(integer a, float b)
-float foo(vector2 a, float b)
+    float foo(integer a, float b)
+    float foo(vector2 a, float b)
+
+   10 | 
+-> 11 | foo(b=3.0);
+
+

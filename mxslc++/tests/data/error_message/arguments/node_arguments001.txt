@@ -1,1 +1,7 @@
-node_arguments001.mxsl, line 1: Two or more arguments have the name 'a'
+-- Compile error ------------------------------ node_arguments001.mxsl:1
+
+Two or more arguments have the name 'a'.
+
+-> 1 | float a = node foo(a = 4.0, a = 2.0, a = 3.0);
+
+

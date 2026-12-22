@@ -37,12 +37,26 @@ export interface EngineSuccess {
     output: string;
 }
 
+/** An error the compiler reported, see ShadingLanguageXError in mxslc++. */
+export interface CompileErrorInfo {
+    /** E.g. "Syntax error", or empty for an error the compiler did not categorise. */
+    category: string;
+    /** The error text, without the header and the source lines the compiler adds to errorMessage. */
+    message: string;
+    /** Key of the in-memory source the error is in, or undefined for the source being compiled. */
+    file?: string;
+    /** 1-based line, or undefined when the compiler gave none. */
+    line?: number;
+}
+
 export interface EngineFailure {
     kind: 'result';
     id: number;
     ok: false;
     errorName: string;
     errorMessage: string;
+    /** Each error the compiler reported, or undefined if it failed in another way. */
+    errors?: CompileErrorInfo[];
 }
 
 /** Text the compiler printed while handling a request, from `print` statements (stdout) or warnings (stderr). */
