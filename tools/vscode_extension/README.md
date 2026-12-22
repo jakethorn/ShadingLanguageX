@@ -44,6 +44,15 @@ Compile errors are shown as you type, highlighting the line where the error occu
 The error message can be seen by hovering over the highlighted text, in the `Problems` window in VS Code, or
 in the `Output` window after compiling the file.
 
+* Every error the compiler reports is highlighted. Syntax errors are all reported at once, while other errors stop
+  the compiler, so only the first is shown.
+* An error in an included file is highlighted in that file, and on the `#include` line of the file that includes it.
+* The `Problems` window shows the category of each error, e.g. `slx(Type error)`. See the
+  [User Guide](https://github.com/jakethorn/ShadingLanguageX/blob/main/docs/UserGuide.md#error-categories) for what each
+  category means.
+* If *SLX: Compile to MaterialX* fails, a message shows the first error, and how many more there are, with buttons
+  to open the `Problems` and `Output` windows.
+
 ![error_example.png](images/error_example.png)
 
 ### Other

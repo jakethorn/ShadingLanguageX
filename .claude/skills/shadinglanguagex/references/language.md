@@ -45,7 +45,8 @@ sketches or deliberately invalid examples.
 
 ## 2. Program structure
 
-A file is a list of statements executed in order. Stray `;` are allowed at the top level.
+A file is a list of statements executed in order. Extra `;` are allowed after any statement, but not
+before the first statement of a file or block.
 
 | Statement | Example |
 |---|---|
@@ -58,6 +59,7 @@ A file is a list of statements executed in order. Stray `;` are allowed at the t
 | for loop | `for (int i from 0 to 3) { ... }` |
 | return | `return x;` |
 | print | `print a, b;` |
+| block (groups statements, no new scope, see §16) | `{ float t = a * 2.0; print t; }` |
 | document attribute | `@@madewith "slx"` |
 
 A file needs no `main`. Top-level code builds the graph directly. An entry function is optional (see
@@ -129,7 +131,8 @@ Elements are typed by context, so `{randomfloat(), 0}` passed to a `vec2` parame
 
 - Without an initialiser, a variable holds the type's default value (zero, false, `""` or an empty shader),
   except `global`, which comes from the compiler options.
-- Redefining a name in the same scope is an error (*Variable already defined*). Inner scopes may shadow.
+- Redefining a name in the same scope is an error (*Variable with the name 'x' already defined in
+  a.mxsl:1*, which says where the first definition is). Inner scopes may shadow.
 
 Variable modifiers. Any of them may be wrapped in `[[ ]]`, for example `[[mutable]] float x;` or
 `[[inline comptime]] float f(...)`.
@@ -333,6 +336,10 @@ param := [@attrs] [mods] type name [= default-expr]       // mods: const mutable
 - **Overloading** includes the return type. `vec2 f()` and `vec3 f()` can coexist, and the expected type
   at the call picks one. A `default` modifier on an overload breaks ties:
   `default vec3 foo(float in = 0.0)` beats `vec3 foo(int in = 0)` for `foo()`.
+- Defining a function again with the same return type, name and parameter types in the same scope is an
+  error (*Function already defined in a.mxsl:1: float f(float)*). Parameter names don't count, and for a
+  template each listed type counts as its own signature. A function may have the same signature as a
+  MaterialX node or `stdlib.mxsl` function, e.g. `vec3 normal(string space)`.
 
 ### Templates
 `T name<type1, type2, ...>(T x, ...)` stamps out one function per listed type. Inside the function,
@@ -502,7 +509,8 @@ standard_surface(base = |q|);
   - Every argument must be named. The parentheses are optional when there are none (`node my:seed`).
   - The category may be a keyword and may contain `:` (`node karma:foo`).
   - The output type is `<T>`, or otherwise the one type the context expects. `auto x = node foo();`
-    and an argument to an overloaded parameter fail with *Ambiguously typed node expression*.
+    and an argument to an overloaded parameter fail with *Unable to infer the type of the node
+    expression*.
   - Each input gets the type of its argument, and nothing is type-checked. `in1 = 1` makes an
     `integer` input, so write `1.0` for a float. A string literal makes a `string` input and there is
     no `filename{...}` constructor, so pass a `filename` variable to a file input.
@@ -558,9 +566,10 @@ standard_surface(base_color = albedo, base = mad(randomfloat()));
 ## 16. Scope and name resolution
 
 - Braces create scopes (function bodies, loop bodies, if-statement blocks). Names declared inside aren't
-  visible outside.
+  visible outside. A bare `{ ... }` block is the exception: it only groups statements, so names declared
+  in it stay visible after it and can't reuse a name from around it.
 - Scopes nest like this: MaterialX libraries, then `stdlib.mxsl` extensions, then the file's global
-  scope, then each block.
+  scope, then each block. NodeDefs loaded with `#library` join the global scope.
 - Inner declarations hide outer ones of the same name. Function lookup checks the innermost scope that
   has a matching overload and then falls back outward. So defining `inline float clamp(float x)` adds an
   overload, and `clamp(x, 0.0, 1.0)` still reaches the MaterialX node.
@@ -585,7 +594,7 @@ Predefined macros:
 - `__MAIN__`, defined while preprocessing the main file.
 - `__INCLUDE__`, defined inside included files.
 - `__FILE__`, the current file name as a string.
-- `__LINE__`, the current line number.
+- `__LINE__`, the current line number in the current file. It starts again at 1 in each included file.
 
 Macros also come from `CompileOptions.macros`, but the CLI has no `-D`. A macro replaces **every**
 matching identifier token, including field and parameter names, so define GLSL-compat macros (for

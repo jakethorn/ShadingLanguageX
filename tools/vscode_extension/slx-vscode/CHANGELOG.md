@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.0
+
+- Every syntax error in a file is shown at once, instead of only the first.
+- The Problems panel shows the category of each error, such as `slx(Type error)`.
+- When compiling fails, the message says how many more errors there are after the first, such as `(+2 more)`.
+- Fixed errors being shown in the wrong file when included files in different folders have the same name.
+- Added MaterialX 1.39.6, which is now the default version. Its new nodes, such as `mincomponent` and
+  `maxcomponent`, are highlighted, completed and described in hovers.
+- Updated the compiler. Its new keywords, `node` for node expressions and the logical operators `and`, `or`, `xor`
+  and `not`, are highlighted and completed. `varying`, `namespace` and `consteval` no longer are, as they aren't
+  keywords any more. The [ShadingLanguageX changelog](https://github.com/jakethorn/ShadingLanguageX/blob/main/CHANGELOG.md)
+  lists the changes to the language.
+
 ## 1.0.0
 
 - Completion of variables, functions, classes, MaterialX nodes, standard library functions, types and keywords,

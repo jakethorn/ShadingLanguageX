@@ -91,7 +91,7 @@ print expr, expr;   typeof(x).name   typeof(x).str   default   default(T)   null
 ## Rules that trip people up, especially coming from GLSL or HLSL
 
 1. **Constructors use braces**: `vec3{1, 0, 0}`, never `vec3(1, 0, 0)` (error: *No function could be found with
-   the name 'vec3'*). Argument counts must match an overload exactly: `vec3{x, y}` is an error, and so is
+   the name: vec3.*). Argument counts must match an overload exactly: `vec3{x, y}` is an error, and so is
    `vec4{x, v2}`. Valid forms: `T{}`, `T{scalar}` (splat or convert), all components, or vector/scalar mixes
    such as `vec3{v2, z}`, `vec3{x, v2}`, `vec4{v3, w}`, `vec4{v2, v2}`, `vec4{x, v2, w}`. `vec4{}` and
    `color4{}` are all zeros. Matrices are built from their rows, `mat3{vec3{2, 0, 0}, vec3{0, 2, 0}, vec3{0, 0, 1}}`
@@ -129,8 +129,8 @@ print expr, expr;   typeof(x).name   typeof(x).str   default   default(T)   null
     (`0 to 3` is 0,1,2,3, and `5 to 1` is empty), and their bounds must be compile-time. There is no
     `break`, `while`, or C-style `for (;;)`. A plain vector isn't iterable, so index it instead.
 12. **Runtime branching**: use if-expressions. An `if` *statement* on a runtime value fails with
-    *Variable is not available at compile-time*. The `else` branch is mandatory except in a plain
-    assignment `x = if (c) { a };`.
+    *You are trying to use a value that is not known at compile-time*. The `else` branch is mandatory
+    except in a plain assignment `x = if (c) { a };`.
 13. **Declare before use**: functions, types and variables must be defined above their first use, and
     there is no recursion. Strings have no escape sequences. There are no hex literals; floats accept
     `1.`, `.5`, `2e3` and `1.5f`.

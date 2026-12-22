@@ -71,7 +71,11 @@ parameter, they can be keyframed or driven by expressions.
   contents, so USD never shows a stale material. Old files aren't deleted, because USD files you exported earlier
   may still use them.
 - Compile errors appear on the node. Houdini wraps them in "Invalid source ...", because the compile runs inside
-  the asset.
+  the asset. When the node recompiles, e.g. after you save its file, the status bar shows the category and first line
+  of the first error, and how many more there are, e.g. "Syntax error: Unexpected token: ;. (+1 more)".
+- **Open in Editor** opens the SLX file in `$SLX_EDITOR`, `$VISUAL` or `$EDITOR`, or else in VS Code or the
+  application your OS opens it with. If the node has a compile error, it opens the file the error is in, which can be
+  a file that the node's file includes. VS Code also goes to the line of the error.
 
 ## Node library
 

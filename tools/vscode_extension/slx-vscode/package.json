@@ -2,7 +2,7 @@
   "name": "slx",
   "displayName": "ShadingLanguageX (SLX)",
   "description": "Language support for ShadingLanguageX (SLX): highlighting, errors as you type, completion, hovers, navigation, snippets, a live MaterialX preview and SLX <-> MaterialX conversion",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": "shadinglanguagex",
   "license": "Apache-2.0",
   "repository": {

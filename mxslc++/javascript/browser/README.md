@@ -79,7 +79,7 @@ const mx = await Mxslc({
 });
 ```
 
-Then conversion calls (all synchronous, throw on error):
+Then conversion calls (all synchronous, throw on error, see [Errors](../README.md#errors)):
 
 - `mx.compileSlxToMtlx(slx, opts)` → MTLX XML string, with `opts = new mx.CompileOptions()`
 - `mx.decompileMtlxToSlx(mtlx)` → MXSL string
