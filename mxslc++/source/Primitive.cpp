@@ -2,8 +2,6 @@
 // Created by jaket on 05/07/2026.
 //
 
-#include <sstream>
-
 #include "Primitive.h"
 
 #include "common.h"
@@ -248,9 +246,9 @@ namespace mxslc
             else IF_VISITED_TYPE_IS(mx::Color4)
                 return "color4{" + vector_components(v) + "}";
             else IF_VISITED_TYPE_IS(mx::Matrix33)
-                return "creatematrix(" + matrix_rows(v) + ")";
+                return "mat3{" + matrix_rows(v) + "}";
             else IF_VISITED_TYPE_IS(mx::Matrix44)
-                return "creatematrix(" + matrix_rows(v) + ")";
+                return "mat4{" + matrix_rows(v) + "}";
             throw InternalError{"Invalid primitive type."};
         });
     }

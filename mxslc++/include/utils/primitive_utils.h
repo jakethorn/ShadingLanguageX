@@ -104,11 +104,15 @@ namespace mxslc::primitive_utils
     Primitive creatematrix(const Primitive& in1, const Primitive& in2, const Primitive& in3, const Primitive& in4);
     Primitive invertmatrix(const Primitive& in);
 
-
+    // non-materialx functions
     // fs::path functions
     Primitive exists(const Primitive& path);
     Primitive is_dir(const Primitive& path);
     Primitive is_file(const Primitive& path);
+
+    // validation functions
+    bool is_finite(const Primitive& in);
+    bool is_or_contains_zero(const Primitive& in);
 }
 
 #endif //MXSLC_PRIMITIVE_UTILS_H

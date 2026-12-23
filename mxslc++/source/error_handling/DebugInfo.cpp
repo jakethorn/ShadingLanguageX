@@ -7,7 +7,7 @@
 
 namespace mxslc
 {
-    DebugInfo::DebugInfo(const Token& token) : path_{token.debug_info().path_}, line_{token.debug_info().line_}
+    DebugInfo::DebugInfo(const Token& token) : path_{token.debug_info().path_}, line_{token.debug_info().line_}, is_stdlib_{token.debug_info().is_stdlib_}
     {
 
     }

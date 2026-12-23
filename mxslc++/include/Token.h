@@ -28,6 +28,7 @@ namespace mxslc
         TokenType type() const { return type_; }
         const string& lexeme() const { return lexeme_; }
         const DebugInfo& debug_info() const { return debug_info_; }
+        DebugInfo& debug_info() { return debug_info_; }
 
         Token monomorphize(const TypePtr& template_type) const override;
 

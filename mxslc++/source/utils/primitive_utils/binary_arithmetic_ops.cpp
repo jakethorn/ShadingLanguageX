@@ -72,6 +72,9 @@ namespace mxslc::primitive_utils
 
     Primitive divide(const Primitive& in1, const Primitive& in2)
     {
+        if (is_or_contains_zero(in2))
+            throw divide_by_zero_error();
+
 #define OP /
         ARITHMETIC_OP_IF(float, OP)
         ARITHMETIC_OP_IF(int, OP)
@@ -94,9 +97,14 @@ namespace mxslc::primitive_utils
 
     namespace
     {
+        float floor_mod(const float lhs, const float rhs)
+        {
+            return lhs - rhs * std::floor(lhs / rhs);
+        }
+
         int imod(const int lhs, const int rhs)
         {
-            return lhs % rhs;
+            return (lhs % rhs + rhs) % rhs;
         }
 
         template<typename T>
@@ -105,18 +113,21 @@ namespace mxslc::primitive_utils
             vector<float> result;
             result.reserve(T::numElements());
             for (size_t i = 0; i < T::numElements(); ++i)
-                result.push_back(std::fmod(lhs[i], rhs[i]));
+                result.push_back(floor_mod(lhs[i], rhs[i]));
             return T{result};
         }
     }
 
     Primitive modulo(const Primitive& in1, const Primitive& in2)
     {
+        if (is_or_contains_zero(in2))
+            throw divide_by_zero_error();
+
 #define MODULO_IF(type, func) \
 if ((in1.is_a<type>() and in2.is_castable_to<type>()) or (in2.is_a<type>() and in1.is_castable_to<type>())) \
 return func(in1.cast<type>(), in2.cast<type>());
 
-        MODULO_IF(float, std::fmod)
+        MODULO_IF(float, floor_mod)
         MODULO_IF(int, imod)
         MODULO_IF(mx::Vector2, vmod)
         MODULO_IF(mx::Vector3, vmod)

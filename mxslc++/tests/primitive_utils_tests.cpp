@@ -235,6 +235,62 @@ TEST(primitive_tests, test_switch_fails)
     }, CompileError);
 }
 
+TEST(primitive_tests, test_modulo)
+{
+    ASSERT_FLOAT_EQ(primitive_utils::modulo(5.5f, 2.0f).as<float>(), 1.5f);
+
+    // the result has the sign of the divisor, as in the shader languages
+    ASSERT_FLOAT_EQ(primitive_utils::modulo(-5.5f, 2.0f).as<float>(), 0.5f);
+    ASSERT_FLOAT_EQ(primitive_utils::modulo(5.5f, -2.0f).as<float>(), -0.5f);
+    ASSERT_FLOAT_EQ(primitive_utils::modulo(-5.5f, -2.0f).as<float>(), -1.5f);
+
+    ASSERT_EQ(primitive_utils::modulo(5, 3).as<int>(), 2);
+    ASSERT_EQ(primitive_utils::modulo(-5, 3).as<int>(), 1);
+    ASSERT_EQ(primitive_utils::modulo(5, -3).as<int>(), -1);
+    ASSERT_EQ(primitive_utils::modulo(-6, 3).as<int>(), 0);
+
+    const Primitive a = primitive_utils::modulo(mx::Vector2{-0.25f, 1.25f}, 1.0f);
+    ASSERT_EQ(a.as<mx::Vector2>(), mx::Vector2(0.75f, 0.25f));
+}
+
+TEST(primitive_tests, test_division_by_zero)
+{
+    const mx::Vector3 v{1.0f, 2.0f, 3.0f};
+    const mx::Color4 c{1.0f, 2.0f, 3.0f, 4.0f};
+
+    ASSERT_THROW(primitive_utils::divide(true, false), CompileError);
+    ASSERT_THROW(primitive_utils::divide(1, 0), CompileError);
+    ASSERT_THROW(primitive_utils::divide(1.0f, 0.0f), CompileError);
+    ASSERT_THROW(primitive_utils::divide(1.0f, 0), CompileError);
+    ASSERT_THROW(primitive_utils::divide(v, 0.0f), CompileError);
+    ASSERT_THROW(primitive_utils::divide(c, mx::Color4{}), CompileError);
+
+    ASSERT_THROW(primitive_utils::modulo(1, 0), CompileError);
+    ASSERT_THROW(primitive_utils::modulo(1.0f, 0.0f), CompileError);
+    ASSERT_THROW(primitive_utils::modulo(v, 0.0f), CompileError);
+
+    // one zero component is enough
+    ASSERT_THROW(primitive_utils::divide(v, mx::Vector3{1.0f, 0.0f, 1.0f}), CompileError);
+
+    // dividing by a matrix multiplies by its inverse, which singular matrices don't have
+    ASSERT_THROW(primitive_utils::divide(mx::Matrix33::IDENTITY, mx::Matrix33{1, 2, 3, 2, 4, 6, 7, 8, 9}), CompileError);
+    ASSERT_NO_THROW(primitive_utils::divide(mx::Matrix44::IDENTITY, mx::Matrix44::IDENTITY));
+
+    ASSERT_NO_THROW(primitive_utils::divide(0.0f, 1.0f));
+}
+
+TEST(primitive_tests, test_fract)
+{
+    ASSERT_FLOAT_EQ(primitive_utils::fract(2.25f).as<float>(), 0.25f);
+    ASSERT_FLOAT_EQ(primitive_utils::fract(-2.0f).as<float>(), 0.0f);
+
+    // negative values wrap around, as in the shader languages
+    ASSERT_FLOAT_EQ(primitive_utils::fract(-0.25f).as<float>(), 0.75f);
+
+    const Primitive a = primitive_utils::fract(mx::Vector3{1.5f, -0.25f, -3.5f});
+    ASSERT_EQ(a.as<mx::Vector3>(), mx::Vector3(0.5f, 0.75f, 0.5f));
+}
+
 TEST(primitive_tests, test_componentwise_nodes)
 {
     ASSERT_FLOAT_EQ(primitive_utils::absval(-2.5f).as<float>(), 2.5f);

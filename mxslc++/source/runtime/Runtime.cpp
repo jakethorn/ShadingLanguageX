@@ -114,16 +114,27 @@ namespace mxslc::runtime
         Logger::debug("Loaded MaterialX version " + opts_.version + " libraries.");
     }
 
-    void Runtime::add_slx_library()
+    void Runtime::add_slx_library() const
     {
+        // find source file
         const fs::path path = io_utils::search(opts_.search_directories(), "libraries/stdlib.mxsl");
+
+        // scan source file
         vector<Token> tokens = scan_file(path);
+
+        // set debug info flag
+        for (Token& token : tokens)
+            token.debug_info().set_is_stdlib();
+
+        // parse tokens
         const vector<StmtPtr> stmts = parse(std::move(tokens));
+
+        // execute statements
         for (const StmtPtr& stmt : stmts)
             stmt->execute();
     }
 
-    void Runtime::add_user_libraries()
+    void Runtime::add_user_libraries() const
     {
         for (const fs::path& path : opts_.libraries())
         {

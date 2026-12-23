@@ -24,6 +24,8 @@ namespace mxslc
 
     InternalError end_of_file_error(DebugInfo debug_info);
 
+    CompileError divide_by_zero_error();
+
     template<typename T, typename S>
     CompileError out_of_range_error(const T index, const S range)
     {

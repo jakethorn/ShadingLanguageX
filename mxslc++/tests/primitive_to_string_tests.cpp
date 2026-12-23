@@ -47,3 +47,15 @@ TEST(primitive_tests, vec4_to_string)
 {
     ASSERT_EQ(Primitive{mx::Vector4{}}.to_string(), "vec4{0.0, 0.0, 0.0, 0.0}");
 }
+
+TEST(primitive_tests, mat3_to_string)
+{
+    const mx::Matrix33 m{1, 2, 3, 4, 5, 6, 7, 8, 9};
+    ASSERT_EQ(Primitive{m}.to_string(), "mat3{vec3{1.0, 2.0, 3.0}, vec3{4.0, 5.0, 6.0}, vec3{7.0, 8.0, 9.0}}");
+}
+
+TEST(primitive_tests, mat4_to_string)
+{
+    const mx::Matrix44 m{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
+    ASSERT_EQ(Primitive{m}.to_string(), "mat4{vec4{1.0, 2.0, 3.0, 4.0}, vec4{5.0, 6.0, 7.0, 8.0}, vec4{9.0, 10.0, 11.0, 12.0}, vec4{13.0, 14.0, 15.0, 16.0}}");
+}

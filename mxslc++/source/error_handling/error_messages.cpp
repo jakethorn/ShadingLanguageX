@@ -75,4 +75,9 @@ namespace mxslc
         string message = "The compiler encountered the end of " + std::move(filename) + " before it expected to, you likely have a syntax error in the code.";
         return InternalError{std::move(debug_info), std::move(message)};
     }
+
+    CompileError divide_by_zero_error()
+    {
+        return value_error("Division by zero.");
+    }
 }

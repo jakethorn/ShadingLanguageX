@@ -4,6 +4,7 @@
 
 #include "serialize/serialize_constexpr.h"
 
+#include <algorithm>
 #include <cassert>
 
 #include "runtime/Function.h"
@@ -16,7 +17,6 @@
 
 namespace mxslc::serialize
 {
-    using primitive_utils::combine;
     using container_utils::contains;
     using serialize_utils::constexpr_func;
     using serialize_utils::wrap;
@@ -118,6 +118,15 @@ namespace mxslc::serialize
 
             return true;
         }
+
+        bool is_finite(const VarPtr& value)
+        {
+            if (value->has_value())
+                return primitive_utils::is_finite(value->compile_time_value());
+
+            const vector<VarPtr>& children = value->children();
+            return std::all_of(children.begin(), children.end(), is_finite);
+        }
     }
 
     VarPtr serialize_constexpr(const FuncPtr& func, const ParameterValues& input_values)
@@ -128,6 +137,10 @@ namespace mxslc::serialize
         {
             if (VarPtr basic_value = CONSTEXPR_FUNCS.at(func->name())(return_type, comptime_values))
             {
+                // revert back to nodes if the compile-time value is NaN or Inf
+                if (not is_finite(basic_value))
+                    return nullptr;
+
                 assert(basic_value->type()->equals(return_type));
                 return basic_value;
             }
@@ -141,8 +154,13 @@ namespace mxslc::serialize
         {
             if (VarPtr basic_value = CONSTEXPR_FUNCS.at(category)(type, comptime_values))
             {
+                // revert back to nodes if the compile-time value is NaN or Inf
+                if (not is_finite(basic_value))
+                    return nullptr;
+
                 if (not basic_value->type()->equals(type))
                     throw type_error("Comptime expression did not evaluate to a " + type->to_string() + ", but instead evaluated to a " + basic_value->type()->to_string() + ".");
+
                 return basic_value;
             }
         }

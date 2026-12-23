@@ -61,7 +61,7 @@ namespace mxslc
 
     void ShadingLanguageXError::set_debug_info(DebugInfo debug_info)
     {
-        if (has_debug_info())
+        if (has_debug_info() and not debug_info_.is_stdlib())
             return;
         debug_info_ = std::move(debug_info);
         update_what();

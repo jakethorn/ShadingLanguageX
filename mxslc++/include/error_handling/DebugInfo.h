@@ -31,11 +31,16 @@ namespace mxslc
         string filename() const { return path_ ? path_->filename().string() : ""; }
         size_t line() const { return line_; }
 
+        void set_is_stdlib() { is_stdlib_ = true; }
+        bool is_stdlib() const { return is_stdlib_; }
+
         string to_string() const override;
 
     private:
         SharedPathPtr path_;
         size_t line_{0};
+
+        bool is_stdlib_{false};
     };
 }
 

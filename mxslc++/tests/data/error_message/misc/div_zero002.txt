@@ -1,0 +1,8 @@
+-- Value error -------------------------------------- div_zero002.mxsl:2
+
+Division by zero.
+
+   1 | float r = randomfloat();
+-> 2 | float a = r * divide(1.0, 0.0);
+
+
