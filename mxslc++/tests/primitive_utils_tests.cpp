@@ -234,3 +234,95 @@ TEST(primitive_tests, test_switch_fails)
         const Primitive a = primitive_utils::switch_({Primitive{}}, 0);
     }, CompileError);
 }
+
+TEST(primitive_tests, test_componentwise_nodes)
+{
+    ASSERT_FLOAT_EQ(primitive_utils::absval(-2.5f).as<float>(), 2.5f);
+    ASSERT_FLOAT_EQ(primitive_utils::sin(0.5f).as<float>(), 0.47942554f);
+    ASSERT_FLOAT_EQ(primitive_utils::cos(0.5f).as<float>(), 0.87758256f);
+    ASSERT_FLOAT_EQ(primitive_utils::sqrt(6.25f).as<float>(), 2.5f);
+    ASSERT_FLOAT_EQ(primitive_utils::exp(1.0f).as<float>(), 2.7182818f);
+    ASSERT_FLOAT_EQ(primitive_utils::min(1.0f, 2.0f).as<float>(), 1.0f);
+    ASSERT_FLOAT_EQ(primitive_utils::max(1.0f, 2.0f).as<float>(), 2.0f);
+
+    const Primitive a = primitive_utils::absval(mx::Color3{-1.0f, 2.0f, -3.0f});
+    ASSERT_EQ(a.as<mx::Color3>(), mx::Color3(1.0f, 2.0f, 3.0f));
+
+    const Primitive b = primitive_utils::min(mx::Vector3{1.0f, 5.0f, 3.0f}, mx::Vector3{4.0f, 2.0f, 6.0f});
+    ASSERT_EQ(b.as<mx::Vector3>(), mx::Vector3(1.0f, 2.0f, 3.0f));
+
+    // the second input can be a float
+    const Primitive c = primitive_utils::max(mx::Vector3{1.0f, 5.0f, 3.0f}, 4.0f);
+    ASSERT_EQ(c.as<mx::Vector3>(), mx::Vector3(4.0f, 5.0f, 4.0f));
+
+    const Primitive d = primitive_utils::min(3, 2);
+    ASSERT_FLOAT_EQ(d.as<float>(), 2.0f);
+}
+
+TEST(primitive_tests, test_componentwise_nodes_fail)
+{
+    ASSERT_THROW(primitive_utils::sin("hello"), CompileError);
+    ASSERT_THROW(primitive_utils::absval(mx::Matrix33{}), CompileError);
+    ASSERT_THROW(primitive_utils::min(1.0f, mx::Vector2{}), CompileError);
+    ASSERT_THROW(primitive_utils::max(mx::Vector2{}, mx::Vector3{}), CompileError);
+}
+
+TEST(primitive_tests, test_clamp)
+{
+    ASSERT_FLOAT_EQ(primitive_utils::clamp(-1.0f, 0.0f, 1.0f).as<float>(), 0.0f);
+    ASSERT_FLOAT_EQ(primitive_utils::clamp(0.25f, 0.0f, 1.0f).as<float>(), 0.25f);
+    ASSERT_FLOAT_EQ(primitive_utils::clamp(2.0f, 0.0f, 1.0f).as<float>(), 1.0f);
+
+    const Primitive a = primitive_utils::clamp(mx::Vector3{-1.0f, 0.5f, 2.0f}, 0.0f, 1.0f);
+    ASSERT_EQ(a.as<mx::Vector3>(), mx::Vector3(0.0f, 0.5f, 1.0f));
+}
+
+TEST(primitive_tests, test_mix)
+{
+    // fg is the first input, so an amount of 1 gives fg
+    ASSERT_FLOAT_EQ(primitive_utils::mix(10.0f, 20.0f, 0.0f).as<float>(), 20.0f);
+    ASSERT_FLOAT_EQ(primitive_utils::mix(10.0f, 20.0f, 0.25f).as<float>(), 17.5f);
+    ASSERT_FLOAT_EQ(primitive_utils::mix(10.0f, 20.0f, 1.0f).as<float>(), 10.0f);
+
+    const mx::Color3 fg{1.0f, 1.0f, 1.0f};
+    const mx::Color3 bg{0.0f, 0.0f, 0.0f};
+    ASSERT_EQ(primitive_utils::mix(fg, bg, 0.5f).as<mx::Color3>(), mx::Color3(0.5f, 0.5f, 0.5f));
+
+    // the amount can also be set per channel
+    const mx::Color3 amount{0.0f, 0.5f, 1.0f};
+    ASSERT_EQ(primitive_utils::mix(fg, bg, amount).as<mx::Color3>(), amount);
+}
+
+TEST(primitive_tests, test_smoothstep)
+{
+    ASSERT_FLOAT_EQ(primitive_utils::smoothstep(1.0f, 2.0f, 4.0f).as<float>(), 0.0f);
+    ASSERT_FLOAT_EQ(primitive_utils::smoothstep(2.5f, 2.0f, 4.0f).as<float>(), 0.15625f);
+    ASSERT_FLOAT_EQ(primitive_utils::smoothstep(3.0f, 2.0f, 4.0f).as<float>(), 0.5f);
+    ASSERT_FLOAT_EQ(primitive_utils::smoothstep(5.0f, 2.0f, 4.0f).as<float>(), 1.0f);
+
+    // low == high is a step instead of a division by zero
+    ASSERT_FLOAT_EQ(primitive_utils::smoothstep(1.0f, 2.0f, 2.0f).as<float>(), 0.0f);
+    ASSERT_FLOAT_EQ(primitive_utils::smoothstep(2.0f, 2.0f, 2.0f).as<float>(), 1.0f);
+
+    const Primitive a = primitive_utils::smoothstep(mx::Vector3{0.0f, 0.5f, 1.0f}, 0.0f, 1.0f);
+    ASSERT_EQ(a.as<mx::Vector3>(), mx::Vector3(0.0f, 0.5f, 1.0f));
+}
+
+TEST(primitive_tests, test_vector_nodes)
+{
+    ASSERT_FLOAT_EQ(primitive_utils::magnitude(mx::Vector2{3.0f, 4.0f}).as<float>(), 5.0f);
+    ASSERT_FLOAT_EQ(primitive_utils::distance(mx::Vector3{1.0f, 1.0f, 1.0f}, mx::Vector3{1.0f, 4.0f, 5.0f}).as<float>(), 5.0f);
+
+    const mx::Vector4 a = primitive_utils::normalize(mx::Vector4{0.0f, 3.0f, 0.0f, 4.0f}).as<mx::Vector4>();
+    ASSERT_FLOAT_EQ(a[0], 0.0f);
+    ASSERT_FLOAT_EQ(a[1], 0.6f);
+    ASSERT_FLOAT_EQ(a[2], 0.0f);
+    ASSERT_FLOAT_EQ(a[3], 0.8f);
+}
+
+TEST(primitive_tests, test_vector_nodes_fail)
+{
+    ASSERT_THROW(primitive_utils::magnitude(1.0f), CompileError);
+    ASSERT_THROW(primitive_utils::normalize(mx::Color3{}), CompileError);
+    ASSERT_THROW(primitive_utils::distance(1.0f, 2.0f), CompileError);
+}

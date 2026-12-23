@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <noise2d name="even" type="float">
+    <input name="amplitude" type="float" value="0" />
+  </noise2d>
+  <noise2d name="even2" type="float">
+    <input name="amplitude" type="float" value="4" />
+  </noise2d>
+  <noise2d name="y" type="float">
+    <input name="amplitude" type="float" value="12" />
+  </noise2d>
+</materialx>

@@ -118,6 +118,8 @@ add_library(mxslc_lib
         utils/primitive_utils/round.cpp
         utils/primitive_utils/fract.cpp
         utils/primitive_utils/dotproduct.cpp
+        utils/primitive_utils/componentwise_nodes.cpp
+        utils/primitive_utils/vector_nodes.cpp
         serialize/Serializer.cpp
         serialize/serialize_constexpr.cpp
         serialize/serialize_constexpr_wrapper.cpp

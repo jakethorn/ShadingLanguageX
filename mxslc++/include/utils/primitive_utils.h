@@ -38,7 +38,22 @@ namespace mxslc::primitive_utils
 
     // math nodes
     Primitive fract(const Primitive& in);
+    Primitive absval(const Primitive& in);
+    Primitive sin(const Primitive& in);
+    Primitive cos(const Primitive& in);
+    Primitive sqrt(const Primitive& in);
+    Primitive exp(const Primitive& in);
+    Primitive min(const Primitive& in1, const Primitive& in2);
+    Primitive max(const Primitive& in1, const Primitive& in2);
+    Primitive clamp(const Primitive& in, const Primitive& low, const Primitive& high);
+    Primitive mix(const Primitive& fg, const Primitive& bg, const Primitive& amount);
+    Primitive smoothstep(const Primitive& in, const Primitive& low, const Primitive& high);
+
+    // vector nodes
     Primitive dotproduct(const Primitive& in1, const Primitive& in2);
+    Primitive magnitude(const Primitive& in);
+    Primitive distance(const Primitive& in1, const Primitive& in2);
+    Primitive normalize(const Primitive& in);
 
     // conditional nodes
     Primitive ifequal(const Primitive& value1, const Primitive& value2);
