@@ -41,19 +41,36 @@ namespace mxslc::primitive_utils
     Primitive absval(const Primitive& in);
     Primitive sin(const Primitive& in);
     Primitive cos(const Primitive& in);
+    Primitive tan(const Primitive& in);
+    Primitive asin(const Primitive& in);
+    Primitive acos(const Primitive& in);
+    Primitive atan2(const Primitive& iny, const Primitive& inx);
     Primitive sqrt(const Primitive& in);
     Primitive exp(const Primitive& in);
+    Primitive ln(const Primitive& in);
+    Primitive sign(const Primitive& in);
+    Primitive safepower(const Primitive& in1, const Primitive& in2);
+    Primitive trianglewave(const Primitive& in);
     Primitive min(const Primitive& in1, const Primitive& in2);
     Primitive max(const Primitive& in1, const Primitive& in2);
     Primitive clamp(const Primitive& in, const Primitive& low, const Primitive& high);
     Primitive mix(const Primitive& fg, const Primitive& bg, const Primitive& amount);
     Primitive smoothstep(const Primitive& in, const Primitive& low, const Primitive& high);
+    Primitive contrast(const Primitive& in, const Primitive& amount, const Primitive& pivot);
+    Primitive remap(const Primitive& in, const Primitive& inlow, const Primitive& inhigh, const Primitive& outlow, const Primitive& outhigh);
 
     // vector nodes
     Primitive dotproduct(const Primitive& in1, const Primitive& in2);
     Primitive magnitude(const Primitive& in);
     Primitive distance(const Primitive& in1, const Primitive& in2);
     Primitive normalize(const Primitive& in);
+    Primitive crossproduct(const Primitive& in1, const Primitive& in2);
+    Primitive mincomponent(const Primitive& in);
+    Primitive maxcomponent(const Primitive& in);
+
+    // matrix nodes
+    Primitive transpose(const Primitive& in);
+    Primitive determinant(const Primitive& in);
 
     // conditional nodes
     Primitive ifequal(const Primitive& value1, const Primitive& value2);

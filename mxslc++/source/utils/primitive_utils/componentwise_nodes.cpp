@@ -4,6 +4,7 @@
 
 #include <cmath>
 
+#include "error_handling/error_messages.h"
 #include "utils/primitive_utils.h"
 
 namespace mxslc::primitive_utils
@@ -56,6 +57,36 @@ namespace mxslc::primitive_utils
             const float t = (in - low) / (high - low);
             return t * t * (3.0f - 2.0f * t);
         }
+
+        float sign_float(const float x)
+        {
+            if (x > 0.0f)
+                return 1.0f;
+            if (x < 0.0f)
+                return -1.0f;
+            return 0.0f;
+        }
+
+        float safepower_float(const float x, const float y)
+        {
+            return sign_float(x) * std::pow(std::fabs(x), y);
+        }
+
+        float trianglewave_float(const float x)
+        {
+            const float t = std::fabs(x);
+            return 0.5f - std::fabs(t - std::floor(t) - 0.5f);
+        }
+
+        float contrast_float(const float in, const float amount, const float pivot)
+        {
+            return (in - pivot) * amount + pivot;
+        }
+
+        float remap_float(const float in, const float inlow, const float inhigh, const float outlow, const float outhigh)
+        {
+            return outlow + (in - inlow) * (outhigh - outlow) / (inhigh - inlow);
+        }
     }
 
     Primitive absval(const Primitive& in)
@@ -73,6 +104,26 @@ namespace mxslc::primitive_utils
         return map_components("cos", [](const float x) { return std::cos(x); }, in);
     }
 
+    Primitive tan(const Primitive& in)
+    {
+        return map_components("tan", [](const float x) { return std::tan(x); }, in);
+    }
+
+    Primitive asin(const Primitive& in)
+    {
+        return map_components("asin", [](const float x) { return std::asin(x); }, in);
+    }
+
+    Primitive acos(const Primitive& in)
+    {
+        return map_components("acos", [](const float x) { return std::acos(x); }, in);
+    }
+
+    Primitive atan2(const Primitive& iny, const Primitive& inx)
+    {
+        return map_components("atan2", [](const float y, const float x) { return std::atan2(y, x); }, iny, inx);
+    }
+
     Primitive sqrt(const Primitive& in)
     {
         return map_components("sqrt", [](const float x) { return std::sqrt(x); }, in);
@@ -81,6 +132,26 @@ namespace mxslc::primitive_utils
     Primitive exp(const Primitive& in)
     {
         return map_components("exp", [](const float x) { return std::exp(x); }, in);
+    }
+
+    Primitive ln(const Primitive& in)
+    {
+        return map_components("ln", [](const float x) { return std::log(x); }, in);
+    }
+
+    Primitive sign(const Primitive& in)
+    {
+        return map_components("sign", sign_float, in);
+    }
+
+    Primitive safepower(const Primitive& in1, const Primitive& in2)
+    {
+        return map_components("safepower", safepower_float, in1, in2);
+    }
+
+    Primitive trianglewave(const Primitive& in)
+    {
+        return map_components("trianglewave", trianglewave_float, in);
     }
 
     Primitive min(const Primitive& in1, const Primitive& in2)
@@ -106,5 +177,18 @@ namespace mxslc::primitive_utils
     Primitive smoothstep(const Primitive& in, const Primitive& low, const Primitive& high)
     {
         return map_components("smoothstep", smoothstep_float, in, low, high);
+    }
+
+    Primitive contrast(const Primitive& in, const Primitive& amount, const Primitive& pivot)
+    {
+        return map_components("contrast", contrast_float, in, amount, pivot);
+    }
+
+    Primitive remap(const Primitive& in, const Primitive& inlow, const Primitive& inhigh, const Primitive& outlow, const Primitive& outhigh)
+    {
+        if (is_or_contains_zero(subtract(inhigh, inlow)))
+            throw divide_by_zero_error();
+
+        return map_components("remap", remap_float, in, inlow, inhigh, outlow, outhigh);
     }
 }

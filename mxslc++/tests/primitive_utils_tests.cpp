@@ -364,6 +364,74 @@ TEST(primitive_tests, test_smoothstep)
     ASSERT_EQ(a.as<mx::Vector3>(), mx::Vector3(0.0f, 0.5f, 1.0f));
 }
 
+TEST(primitive_tests, test_trigonometry_nodes)
+{
+    ASSERT_FLOAT_EQ(primitive_utils::tan(0.5f).as<float>(), 0.54630249f);
+    ASSERT_FLOAT_EQ(primitive_utils::asin(0.5f).as<float>(), 0.52359878f);
+    ASSERT_FLOAT_EQ(primitive_utils::acos(0.5f).as<float>(), 1.04719755f);
+
+    // the first input is y, and the signs of both inputs select the quadrant
+    ASSERT_FLOAT_EQ(primitive_utils::atan2(1.0f, 2.0f).as<float>(), 0.46364761f);
+    ASSERT_FLOAT_EQ(primitive_utils::atan2(1.0f, -2.0f).as<float>(), 2.67794504f);
+}
+
+TEST(primitive_tests, test_ln)
+{
+    ASSERT_FLOAT_EQ(primitive_utils::ln(1.0f).as<float>(), 0.0f);
+    ASSERT_FLOAT_EQ(primitive_utils::ln(10.0f).as<float>(), 2.30258509f);
+}
+
+TEST(primitive_tests, test_sign)
+{
+    const Primitive a = primitive_utils::sign(mx::Vector3{-2.5f, 0.0f, 0.5f});
+    ASSERT_EQ(a.as<mx::Vector3>(), mx::Vector3(-1.0f, 0.0f, 1.0f));
+}
+
+TEST(primitive_tests, test_safepower)
+{
+    // the result keeps the sign of the base
+    ASSERT_FLOAT_EQ(primitive_utils::safepower(2.0f, 2.0f).as<float>(), 4.0f);
+    ASSERT_FLOAT_EQ(primitive_utils::safepower(-2.0f, 2.0f).as<float>(), -4.0f);
+    ASSERT_FLOAT_EQ(primitive_utils::safepower(-4.0f, 0.5f).as<float>(), -2.0f);
+
+    const Primitive a = primitive_utils::safepower(mx::Color3{-1.0f, 2.0f, -3.0f}, 2.0f);
+    ASSERT_EQ(a.as<mx::Color3>(), mx::Color3(-1.0f, 4.0f, -9.0f));
+}
+
+TEST(primitive_tests, test_trianglewave)
+{
+    ASSERT_FLOAT_EQ(primitive_utils::trianglewave(0.0f).as<float>(), 0.0f);
+    ASSERT_FLOAT_EQ(primitive_utils::trianglewave(0.25f).as<float>(), 0.25f);
+    ASSERT_FLOAT_EQ(primitive_utils::trianglewave(0.5f).as<float>(), 0.5f);
+    ASSERT_FLOAT_EQ(primitive_utils::trianglewave(1.75f).as<float>(), 0.25f);
+    ASSERT_FLOAT_EQ(primitive_utils::trianglewave(-0.25f).as<float>(), 0.25f);
+}
+
+TEST(primitive_tests, test_contrast)
+{
+    ASSERT_FLOAT_EQ(primitive_utils::contrast(0.75f, 2.0f, 0.5f).as<float>(), 1.0f);
+
+    const Primitive a = primitive_utils::contrast(mx::Vector2{0.0f, 1.0f}, 0.5f, 0.5f);
+    ASSERT_EQ(a.as<mx::Vector2>(), mx::Vector2(0.25f, 0.75f));
+}
+
+TEST(primitive_tests, test_remap)
+{
+    ASSERT_FLOAT_EQ(primitive_utils::remap(5.0f, 0.0f, 10.0f, 2.0f, 4.0f).as<float>(), 3.0f);
+
+    // values outside the input range aren't clamped
+    ASSERT_FLOAT_EQ(primitive_utils::remap(20.0f, 0.0f, 10.0f, 2.0f, 4.0f).as<float>(), 6.0f);
+
+    // ints aren't divided as ints
+    ASSERT_FLOAT_EQ(primitive_utils::remap(5, 0, 10, 0, 1).as<float>(), 0.5f);
+
+    const Primitive a = primitive_utils::remap(mx::Vector3{0.0f, 0.5f, 1.0f}, 0.0f, 1.0f, -1.0f, 1.0f);
+    ASSERT_EQ(a.as<mx::Vector3>(), mx::Vector3(-1.0f, 0.0f, 1.0f));
+
+    // an empty input range is a division by zero
+    ASSERT_THROW(primitive_utils::remap(0.5f, 1.0f, 1.0f, 0.0f, 1.0f), CompileError);
+}
+
 TEST(primitive_tests, test_vector_nodes)
 {
     ASSERT_FLOAT_EQ(primitive_utils::magnitude(mx::Vector2{3.0f, 4.0f}).as<float>(), 5.0f);
@@ -374,6 +442,12 @@ TEST(primitive_tests, test_vector_nodes)
     ASSERT_FLOAT_EQ(a[1], 0.6f);
     ASSERT_FLOAT_EQ(a[2], 0.0f);
     ASSERT_FLOAT_EQ(a[3], 0.8f);
+
+    const Primitive b = primitive_utils::crossproduct(mx::Vector3{1.0f, 2.0f, 3.0f}, mx::Vector3{4.0f, 5.0f, 6.0f});
+    ASSERT_EQ(b.as<mx::Vector3>(), mx::Vector3(-3.0f, 6.0f, -3.0f));
+
+    ASSERT_FLOAT_EQ(primitive_utils::mincomponent(mx::Vector3{2.0f, -1.0f, 3.0f}).as<float>(), -1.0f);
+    ASSERT_FLOAT_EQ(primitive_utils::maxcomponent(mx::Color4{0.1f, 0.2f, 0.9f, 0.4f}).as<float>(), 0.9f);
 }
 
 TEST(primitive_tests, test_vector_nodes_fail)
@@ -381,4 +455,24 @@ TEST(primitive_tests, test_vector_nodes_fail)
     ASSERT_THROW(primitive_utils::magnitude(1.0f), CompileError);
     ASSERT_THROW(primitive_utils::normalize(mx::Color3{}), CompileError);
     ASSERT_THROW(primitive_utils::distance(1.0f, 2.0f), CompileError);
+    ASSERT_THROW(primitive_utils::crossproduct(mx::Vector2{}, mx::Vector2{}), CompileError);
+    ASSERT_THROW(primitive_utils::mincomponent(1.0f), CompileError);
+    ASSERT_THROW(primitive_utils::maxcomponent(mx::Matrix33{}), CompileError);
+}
+
+TEST(primitive_tests, test_matrix_nodes)
+{
+    const mx::Matrix33 a{1, 2, 3, 4, 5, 6, 7, 8, 10};
+    ASSERT_EQ(primitive_utils::transpose(a).as<mx::Matrix33>(), mx::Matrix33(1, 4, 7, 2, 5, 8, 3, 6, 10));
+    ASSERT_FLOAT_EQ(primitive_utils::determinant(a).as<float>(), -3.0f);
+
+    const mx::Matrix44 b{2, 0, 0, 1, 0, 3, 0, 0, 0, 0, 4, 0, 0, 0, 0, 5};
+    ASSERT_EQ(primitive_utils::transpose(b).as<mx::Matrix44>(), mx::Matrix44(2, 0, 0, 0, 0, 3, 0, 0, 0, 0, 4, 0, 1, 0, 0, 5));
+    ASSERT_FLOAT_EQ(primitive_utils::determinant(b).as<float>(), 120.0f);
+}
+
+TEST(primitive_tests, test_matrix_nodes_fail)
+{
+    ASSERT_THROW(primitive_utils::transpose(mx::Vector3{}), CompileError);
+    ASSERT_THROW(primitive_utils::determinant(1.0f), CompileError);
 }

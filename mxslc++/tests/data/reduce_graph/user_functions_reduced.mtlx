@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <nodedef name="ND_mix" node="mix">
+    <output name="out" type="float" />
+    <input name="a" type="float" value="0" />
+    <input name="b" type="float" value="0" />
+  </nodedef>
+  <nodegraph name="NG_mix" nodedef="ND_mix">
+    <subtract name="var__0" type="float">
+      <input name="in1" type="float" interfacename="a" />
+      <input name="in2" type="float" interfacename="b" />
+    </subtract>
+    <output name="out" type="float" nodename="var__0" />
+  </nodegraph>
+  <mix name="t_function" type="float">
+    <input name="a" type="float" value="5" />
+    <input name="b" type="float" value="3" />
+  </mix>
+  <remap name="t_library" type="float">
+    <input name="x" type="float" value="5" />
+  </remap>
+</materialx>

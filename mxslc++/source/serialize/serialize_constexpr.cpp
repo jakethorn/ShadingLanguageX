@@ -9,6 +9,7 @@
 
 #include "runtime/Function.h"
 #include "runtime/interface.h"
+#include "runtime/Runtime.h"
 #include "utils/primitive_utils.h"
 #include "runtime/Type.h"
 #include "runtime/variables/Variable.h"
@@ -63,21 +64,42 @@ namespace mxslc::serialize
             {"absval", wrap(primitive_utils::absval)},
             {"sin", wrap(primitive_utils::sin)},
             {"cos", wrap(primitive_utils::cos)},
+            {"tan", wrap(primitive_utils::tan)},
+            {"asin", wrap(primitive_utils::asin)},
+            {"acos", wrap(primitive_utils::acos)},
+            {"atan2", wrap(primitive_utils::atan2)},
             {"sqrt", wrap(primitive_utils::sqrt)},
             {"exp", wrap(primitive_utils::exp)},
+            {"ln", wrap(primitive_utils::ln)},
+            {"sign", wrap(primitive_utils::sign)},
+            {"safepower", wrap(primitive_utils::safepower)},
+            {"trianglewave", wrap(primitive_utils::trianglewave)},
             {"min", wrap(primitive_utils::min)},
             {"max", wrap(primitive_utils::max)},
             {"clamp", wrap(primitive_utils::clamp)},
             {"mix", wrap(primitive_utils::mix)},
             {"smoothstep", wrap(primitive_utils::smoothstep)},
+            {"contrast", wrap(primitive_utils::contrast)},
+            {"remap", wrap(primitive_utils::remap)},
             {"magnitude", wrap(primitive_utils::magnitude)},
             {"distance", wrap(primitive_utils::distance)},
             {"normalize", wrap(primitive_utils::normalize)},
+            {"crossproduct", wrap(primitive_utils::crossproduct)},
+            {"mincomponent", wrap(primitive_utils::mincomponent)},
+            {"maxcomponent", wrap(primitive_utils::maxcomponent)},
+            {"transpose", wrap(primitive_utils::transpose)},
+            {"determinant", wrap(primitive_utils::determinant)},
         };
+
+        bool is_materialx_node(const FuncPtr& func)
+        {
+            const mx::NodeDefPtr node_def = func->node_def();
+            return node_def and node_def == Runtime::get().materialx_library()->getNodeDef(node_def->getName());
+        }
 
         bool is_constexpr(const FuncPtr& func, const ParameterValues& input_values, vector<Primitive>& comptime_values)
         {
-            if (not contains(CONSTEXPR_FUNCS, func->name()))
+            if (not is_materialx_node(func) or not contains(CONSTEXPR_FUNCS, func->name()))
                 return false;
 
             for (const auto& [param, input_value] : input_values)
