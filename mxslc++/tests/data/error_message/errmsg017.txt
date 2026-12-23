@@ -1,1 +1,8 @@
-errmsg017.mxsl, line 1: Invalid cast of primitive of type 'string' to 'boolean'
+-- Type error ----------------------------------------- errmsg017.mxsl:1
+
+Invalid cast of primitive of type 'string' to 'boolean'.
+
+-> 1 | if ("false")
+   2 | {
+
+

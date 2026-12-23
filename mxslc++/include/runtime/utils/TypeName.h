@@ -8,7 +8,7 @@
 #include <MaterialXCore/Types.h>
 
 #include "common.h"
-#include "errors/CompileError.h"
+#include "error_handling/errors/InternalError.h"
 
 namespace mxslc::runtime_utils
 {
@@ -51,7 +51,7 @@ namespace mxslc::runtime_utils
             NAME_OF(void, Void)
 #undef NAME_OF
 
-            throw CompileError{"Unknown type"};
+            throw InternalError{"Invalid type."};
         }
 
         static bool is_primitive(const string& type_name)

@@ -1,1 +1,8 @@
-bad_directive003.mxsl, line 1: #else without #(if/ifdef/ifndef)
+-- Preprocess error ---------------------------- bad_directive003.mxsl:1
+
+Encountered #else without an opening #if directive.
+
+-> 1 | #else
+   2 | float a;
+
+

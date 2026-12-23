@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <nodedef name="ND_normal" node="normal">
+    <output name="out" type="vector3" />
+    <input name="space" type="string" value="" />
+  </nodedef>
+  <nodegraph name="NG_normal" nodedef="ND_normal">
+    <output name="out" type="vector3" nodename="node1" />
+    <constant name="node1" type="vector3">
+      <input name="value" type="vector3" value="0, 0, 0" />
+    </constant>
+  </nodegraph>
+</materialx>

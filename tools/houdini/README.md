@@ -72,6 +72,9 @@ parameter, they can be keyframed or driven by expressions.
   may still use them.
 - Compile errors appear on the node. Houdini wraps them in "Invalid source ...", because the compile runs inside
   the asset.
+- **Open in Editor** opens the SLX file in `$SLX_EDITOR`, `$VISUAL` or `$EDITOR`, or else in VS Code or the
+  application your OS opens it with. If the node has a compile error, it opens the file the error is in, which can be
+  a file that the node's file includes. VS Code also goes to the line of the error.
 
 ## Node library
 

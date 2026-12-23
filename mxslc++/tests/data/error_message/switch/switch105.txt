@@ -1,1 +1,9 @@
-switch105.mxsl, line 2: Switch case index -1 is out of range, indices must be between 0 and 99
+-- Value error ---------------------------------------- switch105.mxsl:2
+
+Index out of range (index: -1, range: 99).
+
+   1 | float i = randomfloat();
+-> 2 | float a = switch(i)
+   3 | {
+
+

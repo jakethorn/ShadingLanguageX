@@ -8,8 +8,7 @@
 #include "common.h"
 #include "Token.h"
 #include "TokenType.h"
-#include "utils/Span.h"
-#include "errors/CompileError.h"
+#include "error_handling/errors/CompileError.h"
 
 namespace mxslc
 {
@@ -17,7 +16,7 @@ namespace mxslc
     {
     public:
         TokenReader() = default;
-        explicit TokenReader(vector<Token> tokens) : tokens_{std::move(tokens)} { }
+        explicit TokenReader(vector<Token> tokens);
 
         size_t size() const;
         bool empty() const;
@@ -25,7 +24,6 @@ namespace mxslc
         void ignore(TokenType token_type);
 
         const Token& peek(size_t n = 0) const;
-        Span<Token> peek_until(TokenType type, size_t max_tokens = std::numeric_limits<size_t>::max()) const;
 
         Token consume();
         optional<Token> consume(const vector<TokenType>& types);
@@ -39,7 +37,7 @@ namespace mxslc
             const Token& token = peek();
             if ((... || (token == types)))
             {
-                return std::move(tokens_[index_++]);
+                return consume();
             }
 
             return std::nullopt;
@@ -75,10 +73,10 @@ namespace mxslc
             const Token& token = peek();
             if ((... || (token == types)))
             {
-                return std::move(tokens_[index_++]);
+                return consume();
             }
 
-            throw CompileError{token, "Unexpected token: " + token.lexeme()};
+            throw syntax_error(token, "Unexpected token: " + token.lexeme() + ".");
         }
 
         Token match_identifier_or_keyword();
@@ -88,6 +86,8 @@ namespace mxslc
 
         vector<Token> tokens_;
         size_t index_{0};
+
+        mutable DebugInfo debug_info_;
     };
 }
 

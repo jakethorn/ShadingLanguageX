@@ -2,6 +2,7 @@
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { summariseErrors } from './compileErrors';
 import { CompiledFiles, exists, isVisible, writeCompiledFile } from './compiledFiles';
 import { createCommandLogger } from './compilerOutput';
 import type { SlxDiagnostics } from './diagnostics';
@@ -52,9 +53,8 @@ async function runWithStatus<T>(message: string, task: () => Promise<T>): Promis
 
 async function showFailure(log: vscode.LogOutputChannel, action: string, document: vscode.TextDocument, error: EngineError): Promise<void> {
     log.error(`${action} ${describeDocument(document)} failed: ${error.message}`);
-    const firstLine = error.message.split('\n')[0];
     const actions = error.isEngineFailure ? [SHOW_OUTPUT] : [SHOW_PROBLEMS, SHOW_OUTPUT];
-    const choice = await vscode.window.showErrorMessage(`SLX: ${firstLine}`, ...actions);
+    const choice = await vscode.window.showErrorMessage(`SLX: ${summariseErrors(error.errors)}`, ...actions);
     if (choice === SHOW_PROBLEMS) await vscode.commands.executeCommand('workbench.actions.view.problems');
     else if (choice === SHOW_OUTPUT) log.show(true);
 }

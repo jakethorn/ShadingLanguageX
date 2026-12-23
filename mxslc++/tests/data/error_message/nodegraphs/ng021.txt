@@ -1,1 +1,9 @@
-ng021.mxsl, line 9: Variable or parameterless function not defined: x
+-- Runtime error ------------------------------------------ ng021.mxsl:9
+
+Variable or parameterless function not defined: x.
+
+    8 |     {
+->  9 |         return vec3{x, y, 0.0};
+   10 |     }
+
+

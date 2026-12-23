@@ -1,0 +1,4 @@
+// load my libs source code
+#include "my_libs.mxsl"
+
+int i = 1 + 1;

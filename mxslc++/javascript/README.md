@@ -42,16 +42,27 @@ The module is an ES6 module that exports a factory function:
 import Mxslc from './JsMxslc.js';
 const mx = await Mxslc();
 
-// Compile using a CompileOptions instance.
+// Compile an SLX string to a MTLX (MaterialX XML) string using a CompileOptions instance.
 const opts = new mx.CompileOptions();
-opts.version = '1.39.5';
+opts.version = '1.39.6';
 opts.reduceGraph = true;
-const mtlx2 = mx.compileSlxToMtlx('float z = add(1.0, 2.0);', opts);
+const mtlx = mx.compileSlxToMtlx('float z = sin(position().x);', opts);
 opts.delete();
 
-// Decompile a MTLX (MaterialX XML) string back to an SLX string.
+// Decompile a MTLX string back to an SLX string.
 const slx = mx.decompileMtlxToSlx(mtlx);
 ```
+
+The functions are synchronous and throw an `Error` if the source has errors (see [Errors](#errors)):
+
+- `mx.compileSlxToMtlx(slx, opts)` → MTLX string.
+- `mx.decompileMtlxToSlx(mtlx)` → SLX string.
+- `mx.getKeywords()` → array of the SLX keywords.
+- `mx.reflect()` / `mx.reflect(opts)` → `{ globals, typeNames, functionNames }` of an empty program: the
+  types and functions every program can use.
+- `mx.reflectFromString(slx)` / `mx.reflectFromString(slx, opts)` → `{ globals, typeNames, functionNames }`
+  of the source. `globals` is an array of `{ name, type, defaultValue }`, and `typeNames` and
+  `functionNames` are sorted arrays of strings.
 
 ### CompileOptions
 
@@ -61,8 +72,52 @@ const slx = mx.decompileMtlxToSlx(mtlx);
 - `reduceGraph` (boolean)
 - `errorOnMissingGlobals` (boolean)
 - `errorOnUnusedGlobals` (boolean)
-- `defaultFunctionBehaviour` (`NodeDef`, `NodeGraph`, `Inline` or `Comptime`) - how
+- `defaultFunctionBehaviour` (`mx.FunctionBehaviour.NodeDef`, `NodeGraph`, `Inline` or `Comptime`) - how
   functions without one of these modifiers compile. Defaults to `NodeDef`.
+
+and these methods:
+
+- `addSource(name, source)` / `clearSources()` - in-memory files that `#include` and `#library` can
+  name, e.g. `opts.addSource('noise.mxsl', 'float grain(float s) { ... }')` for `#include "noise.mxsl"`.
+- `addSearchDirectory(dir)` / `clearSearchDirectories()` / `searchDirectories()` - folders of the
+  module's virtual file system to search for included files. `searchDirectories()` returns a
+  `StringVector` (`size()`, `get(i)`, `delete()`).
+
+### Errors
+
+The thrown `Error` has these fields:
+
+- `name` - `'CompileError'` from `compileSlxToMtlx`, `reflect` and `reflectFromString`, and `'Error'`
+  from `decompileMtlxToSlx`.
+- `message` - the text of every error, each a header with its category and location, then its message,
+  e.g.:
+
+  ```
+  -- Runtime error ------------------------------------------------ line 2
+
+  A value cannot be assigned to a non-mutable variable: float x
+  Use the mutable modifier if you want to change a variable after its definition.
+  ```
+
+- `category` - the kind of error, e.g. `'Syntax error'`. It is `''` if there is more than one error.
+- `file` - the name given to `addSource` of the file the error is in. It is left out for errors in the
+  string passed to the function, if there is more than one error, and for errors that aren't in the source.
+- `line` - the line the error is on. It is left out if it isn't known or if there is more than one error.
+- `errors` - an array of `{ category, message, file, line }`, one for each error, with `file` and `line`
+  left out when they aren't known. `message` here has no header or source lines.
+
+The [User Guide](../../docs/UserGuide.md#error-categories) describes each category. For example:
+
+```js
+try {
+    mx.compileSlxToMtlx('float x = ;\nfloat y = 1.0;\nfloat z = ;\n', opts);
+} catch (e) {
+    for (const error of e.errors)
+        console.log(error.line, error.category, error.message);
+}
+// 1 Syntax error Unexpected token: ;.
+// 3 Syntax error Unexpected token: ;.
+```
 
 ## Testing
 

@@ -1,1 +1,9 @@
-node_expr002.mxsl, line 2: Node expression arguments must be named
+-- Compile error ----------------------------------- node_expr002.mxsl:2
+
+Node expression arguments must be named.
+
+   1 | vec3 normals = normal();
+-> 2 | vec3 nm1 = node normalmap2(normals, "tangent", 0.1);
+   3 | vec3 nm2 = node karma:foo();
+
+

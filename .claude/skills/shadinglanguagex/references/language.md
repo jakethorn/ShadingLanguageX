@@ -45,7 +45,8 @@ sketches or deliberately invalid examples.
 
 ## 2. Program structure
 
-A file is a list of statements executed in order. Stray `;` are allowed at the top level.
+A file is a list of statements executed in order. Extra `;` are allowed after any statement, but not
+before the first statement of a file or block.
 
 | Statement | Example |
 |---|---|
@@ -58,6 +59,7 @@ A file is a list of statements executed in order. Stray `;` are allowed at the t
 | for loop | `for (int i from 0 to 3) { ... }` |
 | return | `return x;` |
 | print | `print a, b;` |
+| block (groups statements, no new scope, see §16) | `{ float t = a * 2.0; print t; }` |
 | document attribute | `@@madewith "slx"` |
 
 A file needs no `main`. Top-level code builds the graph directly. An entry function is optional (see
@@ -73,7 +75,7 @@ A file needs no `main`. Top-level code builds the graph directly. An entry funct
 | `vector2` / `vector3` / `vector4` | `vec2` / `vec3` / `vec4` | components `xyzw` |
 | `color3` / `color4` | | channels `rgba` |
 | `matrix33` / `matrix44` | `mat3` / `mat4` | rows via `m[i]` |
-| `string`, `filename` | | |
+| `string`, `filename` | | a `filename` literal has an `f` suffix, `"a.png"f` |
 | `surfaceshader`, `displacementshader`, `volumeshader`, `lightshader`, `material`, `BSDF`, `EDF`, `VDF` | | closure/shader types, only produced by nodes or `default(T)` |
 | `{T1 n1, T2 n2}` / `{T1, T2}` | | unnamed struct (tuple) |
 | `using Name = type;` | | alias for a struct **or any type** (`using real = float;`) |
@@ -97,7 +99,7 @@ Arrays don't exist. Use structs or tuples, which can be indexed (see §7).
 
 When more than one overload could accept an implicit conversion, the call is ambiguous and fails.
 
-**Named constructors** `T{...}` (bool, int, float, vec2-4, color3/4, mat3/4) are compile-time (`comptime`)
+**Named constructors** `T{...}` (bool, int, float, vec2-4, color3/4, mat3/4, filename) are compile-time (`comptime`)
 functions defined in `stdlib.mxsl`:
 
 | Form | Meaning | Node, if the arg is runtime |
@@ -110,7 +112,8 @@ functions defined in `stdlib.mxsl`:
 | `vec2{x, y}` `vec3{x, y, z}` `vec4{x, y, z, w}` (same for colours) | build | `combine2/3/4` |
 | `vec3{v2, z}` `vec3{x, v2}` `color3{rg, b}` `color3{r, gb}` | mixed | `separate2` + `combine3` |
 | `vec4{v3, w}` `vec4{x, v3}` `vec4{v2, v2}` `vec4{v2, z, w}` `vec4{x, v2, w}` `vec4{x, y, v2}` `color4{c3, a}` ... | mixed | separate + combine |
-| `mat3{r0, r1, r2}` (vec3 rows) `mat4{r0, r1, r2, r3}` (vec4 rows) | build; the only matrix forms, the identity is `default(mat3)` | `creatematrix` |
+| `mat3{r0, r1, r2}` (vec3 rows) `mat4{r0, r1, r2, r3}` (vec4 rows), or 9 / 16 floats in row order | build; the identity is `mat3{}` or `default(mat3)` | `creatematrix` |
+| `filename{s}` | string to filename; `s` must be compile-time | error |
 
 Arity must match one of these. `vec3{1.0, 2.0}` and `vec4{1.0, v2}` are **errors**, because missing
 components are not zero-filled. Keyword args such as `color3{g = 1.0}` don't work either. Class types
@@ -129,7 +132,8 @@ Elements are typed by context, so `{randomfloat(), 0}` passed to a `vec2` parame
 
 - Without an initialiser, a variable holds the type's default value (zero, false, `""` or an empty shader),
   except `global`, which comes from the compiler options.
-- Redefining a name in the same scope is an error (*Variable already defined*). Inner scopes may shadow.
+- Redefining a name in the same scope is an error (*Variable with the name 'x' already defined in
+  a.mxsl:1*, which says where the first definition is). Inner scopes may shadow.
 
 Variable modifiers. Any of them may be wrapped in `[[ ]]`, for example `[[mutable]] float x;` or
 `[[inline comptime]] float f(...)`.
@@ -333,6 +337,10 @@ param := [@attrs] [mods] type name [= default-expr]       // mods: const mutable
 - **Overloading** includes the return type. `vec2 f()` and `vec3 f()` can coexist, and the expected type
   at the call picks one. A `default` modifier on an overload breaks ties:
   `default vec3 foo(float in = 0.0)` beats `vec3 foo(int in = 0)` for `foo()`.
+- Defining a function again with the same return type, name and parameter types in the same scope is an
+  error (*Function already defined in a.mxsl:1: float f(float)*). Parameter names don't count, and for a
+  template each listed type counts as its own signature. A function may have the same signature as a
+  MaterialX node or `stdlib.mxsl` function, e.g. `vec3 normal(string space)`.
 
 ### Templates
 `T name<type1, type2, ...>(T x, ...)` stamps out one function per listed type. Inside the function,
@@ -381,7 +389,7 @@ standard_surface(base = s + c, normal = pos);
 | *(none)* | whatever the `default_function_behaviour` compile option says: `nodedef` unless set to `nodegraph`, `inline` or `comptime` |
 | `nodedef` | NodeDef + NodeGraph. Parameters are runtime interface inputs, so they can't be used as loop bounds or `if`-statement conditions |
 | `inline` | expanded at each call site. Parameters keep their compile-time-ness |
-| `comptime` | inline, and everything inside is folded where possible (`power` and similar still emit nodes, see the lowering reference) |
+| `comptime` | inline, and everything inside is folded where possible (noises and some other nodes still emit nodes, see the lowering reference) |
 | `nodegraph` | a NodeGraph with no NodeDef. Every in-parameter needs a default, and you can't pass arguments except out-params by name |
 | `default` | tie-breaker in overload resolution |
 
@@ -502,15 +510,17 @@ standard_surface(base = |q|);
   - Every argument must be named. The parentheses are optional when there are none (`node my:seed`).
   - The category may be a keyword and may contain `:` (`node karma:foo`).
   - The output type is `<T>`, or otherwise the one type the context expects. `auto x = node foo();`
-    and an argument to an overloaded parameter fail with *Ambiguously typed node expression*.
+    and an argument to an overloaded parameter fail with *Unable to infer the type of the node
+    expression*.
   - Each input gets the type of its argument, and nothing is type-checked. `in1 = 1` makes an
-    `integer` input, so write `1.0` for a float. A string literal makes a `string` input and there is
-    no `filename{...}` constructor, so pass a `filename` variable to a file input.
+    `integer` input, so write `1.0` for a float. A string literal makes a `string` input, so pass a
+    `filename` literal (`"a.png"f`) to a file input.
   - Attributes work as they do on calls: `@doc` above the statement goes on the node, and `@in.doc`
     above the statement or `@doc` before an argument goes on that input.
   - A class or struct type (a multi-output node) produces an invalid document.
   - Known bug: a foldable category (`add`, `divide`, `ifgreater`, ...) with compile-time arguments is
-    folded with the arguments in the order written, not matched by name. Write them in NodeDef order.
+    folded with the arguments in the order written, not matched by name, and a missing input crashes the
+    compiler. Give every input, in NodeDef order.
 
 ```slx
 vec3 n = normal();
@@ -558,9 +568,10 @@ standard_surface(base_color = albedo, base = mad(randomfloat()));
 ## 16. Scope and name resolution
 
 - Braces create scopes (function bodies, loop bodies, if-statement blocks). Names declared inside aren't
-  visible outside.
+  visible outside. A bare `{ ... }` block is the exception: it only groups statements, so names declared
+  in it stay visible after it and can't reuse a name from around it.
 - Scopes nest like this: MaterialX libraries, then `stdlib.mxsl` extensions, then the file's global
-  scope, then each block.
+  scope, then each block. NodeDefs loaded with `#library` join the global scope.
 - Inner declarations hide outer ones of the same name. Function lookup checks the innermost scope that
   has a matching overload and then falls back outward. So defining `inline float clamp(float x)` adds an
   overload, and `clamp(x, 0.0, 1.0)` still reaches the MaterialX node.
@@ -575,7 +586,7 @@ Directives are processed before parsing. They run line-based and expand macros i
 |---|---|
 | `#include "path.mxsl"` | Paste the tokens of an SLX file. Each file is included at most once, later includes are skipped, and circular includes are an error. The path may be a macro or a string expression. `.mtlx` can't be included |
 | `#library "defs.mtlx"` | Load the NodeDefs in that MaterialX file as callable functions. They are **not** copied into the output, so the renderer must load that library too |
-| `#version 1.38.10` | Target MaterialX version: an unquoted number, which may come from macros (`#version MAJOR.MINOR.PATCH`). `1.38` means 1.38.10 and `1.39` means 1.39.5. It is honoured inside a taken `#if` branch |
+| `#version 1.38.10` | Target MaterialX version: an unquoted number, which may come from macros (`#version MAJOR.MINOR.PATCH`). `1.38` means 1.38.10 and `1.39` means 1.39.6. It is honoured inside a taken `#if` branch |
 | `#define NAME [tokens to end of line]` | Object-like or flag macro. Redefining replaces it. Expansion is recursive at use. **No function-like macros**, `#` or `##` |
 | `#undef NAME` | |
 | `#ifdef/#ifndef NAME`, `#if expr`, `#elif expr`, `#elifdef`, `#elifndef`, `#else`, `#endif` | Conditional compilation. `#if` evaluates literals after expansion with `+ - * / % ^ == != < <= > >= & \| !`, parentheses and chains (`#if 0.0 < X < 1.0`). There is no `defined()`, and an empty or undefined name is an error |
@@ -585,7 +596,7 @@ Predefined macros:
 - `__MAIN__`, defined while preprocessing the main file.
 - `__INCLUDE__`, defined inside included files.
 - `__FILE__`, the current file name as a string.
-- `__LINE__`, the current line number.
+- `__LINE__`, the current line number in the current file. It starts again at 1 in each included file.
 
 Macros also come from `CompileOptions.macros`, but the CLI has no `-D`. A macro replaces **every**
 matching identifier token, including field and parameter names, so define GLSL-compat macros (for

@@ -12,6 +12,20 @@ export function getFileStrings(fileNames, subPath)
     return fileNames.map(name => fs.readFileSync(path.resolve(subPath, name), 'utf8'));
 }
 
+// Run a function that is expected to throw and return what it threw.
+export function catchError(fn)
+{
+    try
+    {
+        fn();
+    }
+    catch (error)
+    {
+        return error;
+    }
+    throw new Error('Expected the function to throw.');
+}
+
 // Load the Emscripten module. The module factory returns a promise that
 // resolves to the mxslc API object once the WASM binary and the preloaded
 // data file (which contains the libraries/ folder) have been loaded.

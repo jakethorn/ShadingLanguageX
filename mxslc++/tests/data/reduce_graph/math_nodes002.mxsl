@@ -1,0 +1,22 @@
+// every math node is evaluated at compile-time, so only the noise and transform nodes are left
+
+float t_tan = noise2d(amplitude=tan(0.5));
+float t_asin = noise2d(amplitude=asin(0.5));
+float t_acos = noise2d(amplitude=acos(0.5));
+float t_atan2 = noise2d(amplitude=atan2(1.0, -2.0));
+float t_ln = noise2d(amplitude=ln(10.0));
+float t_sign = noise2d(amplitude=sign(-2.5));
+float t_safepower = noise2d(amplitude=safepower(-2.0, 2.0));
+float t_trianglewave = noise2d(amplitude=trianglewave(1.75));
+float t_contrast = noise2d(amplitude=contrast(0.75, 2.0));
+float t_remap = noise2d(amplitude=remap(5.0, 0.0, 10.0, 2.0, 4.0));
+float t_mincomponent = noise2d(amplitude=mincomponent(vec3{2.0, -1.0, 3.0}));
+float t_maxcomponent = noise2d(amplitude=maxcomponent(vec3{2.0, -1.0, 3.0}));
+float t_determinant = noise2d(amplitude=determinant(mat3{vec3{1.0, 2.0, 3.0}, vec3{4.0, 5.0, 6.0}, vec3{7.0, 8.0, 10.0}}));
+
+vec3 t_crossproduct = noise2d(amplitude=crossproduct(vec3{1.0, 2.0, 3.0}, vec3{4.0, 5.0, 6.0}));
+vec3 t_transpose = transformmatrix(position(), transpose(mat3{vec3{1.0, 2.0, 3.0}, vec3{4.0, 5.0, 6.0}, vec3{7.0, 8.0, 10.0}}));
+
+// vectors, where the last inputs can be floats
+vec3 t_remap_vec = noise2d(amplitude=remap(vec3{0.0, 0.5, 1.0}, 0.0, 1.0, -1.0, 1.0));
+vec3 t_contrast_vec = noise2d(amplitude=contrast(vec3{0.0, 0.5, 1.0}, 0.5));

@@ -83,7 +83,7 @@ To access SLX settings press `Ctrl+,`, go to Extensions and then SLX.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `slx.materialxVersion` | `1.39.5` | MaterialX version to compile against. A `#version` directive in the file takes precedence. |
+| `slx.materialxVersion` | `1.39.6` | MaterialX version to compile against. A `#version` directive in the file takes precedence. |
 | `slx.reduceGraph` | `true` | Optimise the compiled node graph. |
 | `slx.defaultFunctionBehaviour` | `nodedef` | How functions without a `nodedef`, `nodegraph`, `inline` or `comptime` modifier compile. |
 | `slx.errorOnMissingGlobals` | `false` | Report an error if a `global` variable is not passed a value. (Default `false` for now as VS Code has no way to pass global values to the compiler). |

@@ -8,15 +8,18 @@ namespace mxslc::primitive_utils
 {
     namespace
     {
+        float fract_float(const float x)
+        {
+            return x - std::floor(x);
+        }
+
         template<typename T>
         T fract_vec(const Primitive& in)
         {
-            float int_;
-
             T v = in.as<T>();
             for (size_t i = 0; i < T::numElements(); i++)
             {
-                v[i] = std::modf(v[i], &int_);
+                v[i] = fract_float(v[i]);
             }
             return v;
         }
@@ -25,10 +28,7 @@ namespace mxslc::primitive_utils
     Primitive fract(const Primitive& in)
     {
         if (in.is_a<float>())
-        {
-            float int_;
-            return std::modf(in.as<float>(), &int_);
-        }
+            return fract_float(in.as<float>());
 
 #define FRACT_VEC_IF(type) if (in.is_a<type>()) { return fract_vec<type>(in); }
         FRACT_VEC_IF(mx::Vector2)
@@ -38,6 +38,6 @@ namespace mxslc::primitive_utils
         FRACT_VEC_IF(mx::Color4)
 #undef FRACT_VEC_IF
 
-        throw CompileError{"Cannot fract a value of type '" + in.type_name() + "'"};
+        throw type_error("Cannot fract a value of type '" + in.type_name() + "'.");
     }
 }

@@ -1,1 +1,9 @@
-switch103.mxsl, line 4: Switch case index must be an integer
+-- Type error ----------------------------------------- switch103.mxsl:4
+
+Switch case index must be an integer
+
+   3 | {
+-> 4 |     case 2.5: 1.0,
+   5 |     2.0
+
+

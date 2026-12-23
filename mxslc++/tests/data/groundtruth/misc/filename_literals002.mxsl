@@ -1,0 +1,10 @@
+filename f1 = filename{"hello world"};
+constant(f1);
+
+constant(filename{"goodbye world"});
+
+auto f2 = filename{"image.png"};
+constant(f2);
+
+constant("this should be a string");
+constant("this should be a filename"f);

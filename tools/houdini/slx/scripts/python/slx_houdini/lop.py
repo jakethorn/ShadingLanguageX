@@ -11,17 +11,25 @@ from slx_houdini import NODE_TYPE_NAME, compiler, editor, examples, file_watcher
 
 MATERIALX_MATERIALS_PATH = "/MaterialX/Materials"
 LOADED_EXAMPLE_KEY = "slx_loaded_example"  # node user data: the example whose code the node holds
-ERROR_LINE_PATTERN = re.compile(r"\bline (\d+)")
 
 _compile_results = {}  # node session id -> CompileResult
 _declared_globals = {}  # node session id -> (source and settings key, [GlobalParameter])
 _scheduled_global_updates = set()  # session ids of nodes whose global parameters change once their cook ends
 _hidden_global_updates = set()  # session ids of nodes whose global parameters change once no hidden tab shows them
-_is_runtime_created = False
 
 
 class SourceError(Exception):
     """A problem with the node's SLX source or settings, reported as an error on the node."""
+
+    def __init__(self, message, summary=None, location=(None, None)):
+        super().__init__(message)
+        self.summary = summary or compiler.summarise_error(message)  # one line, for the status bar
+        self.location = location  # (file, line) of the problem in the SLX source, see compiler.locate_error
+
+
+def to_source_error(error):
+    """Returns the SourceError that reports an mxslc error, whose text shows the source lines around each error."""
+    return SourceError(str(error).strip(), compiler.summarise_error(error), compiler.locate_error(error))
 
 
 class CompileResult:
@@ -31,11 +39,7 @@ class CompileResult:
         self.xml = xml  # as compiled, before file paths are made absolute for USD
         self.material_names = list(material_names)
         self.global_parameters = global_parameters
-        self.error = error
-
-    def error_line(self):
-        match = ERROR_LINE_PATTERN.search(self.error or "")
-        return int(match.group(1)) if match else None
+        self.error = error  # the SourceError the cook raised, if it failed
 
 
 def cook(script_node):
@@ -61,7 +65,7 @@ def cook(script_node):
                               "Store a surfacematerial(...) in a material variable to create one.")
         assign_materials(node, stage, material_paths)
     except SourceError as e:
-        _compile_results[node.sessionId()] = CompileResult(error=str(e))
+        _compile_results[node.sessionId()] = CompileResult(error=e)
         raise hou.NodeError(str(e))
     _compile_results[node.sessionId()] = CompileResult(xml, material_paths, parameters)
     if not global_parameters.has_matching_parameters(node, parameters):
@@ -166,7 +170,7 @@ def get_declared_globals(node, mxslc, source, is_file, settings, source_key):
     try:
         parameters = global_parameters.get_global_parameters(mxslc, source, options, is_file)
     except RuntimeError as e:
-        raise SourceError("SLX compile error: {}".format(e))
+        raise to_source_error(e)
     _declared_globals[node.sessionId()] = (key, parameters)
     return parameters
 
@@ -213,20 +217,10 @@ def get_entry_arguments(node):
 
 
 def create_compile_options(mxslc, settings, global_values):
-    if compiler.has_sequence_value(list(global_values.values()) + settings["func_args"]):
-        create_runtime(mxslc)
     try:
         return mxslc.CompileOptions(globals=global_values, **settings)
     except (TypeError, ValueError, RuntimeError) as e:
         raise SourceError("Invalid compile options: {}".format(e))
-
-
-def create_runtime(mxslc):
-    """Works around mxslc raising "Runtime not created" for list values before anything has compiled."""
-    global _is_runtime_created
-    if not _is_runtime_created:
-        mxslc.compile_string_to_string("")
-        _is_runtime_created = True
 
 
 def get_materialx_version(node, mxslc):
@@ -238,7 +232,7 @@ def run_compiler(compile_function, source, options):
     try:
         return compile_function(source, options)
     except RuntimeError as e:
-        raise SourceError("SLX compile error: {}".format(e))
+        raise to_source_error(e)
 
 
 def make_file_paths_absolute(xml, source_directory):
@@ -365,7 +359,7 @@ def recompile_and_report(node):
     if not hou.isUIAvailable() or result is None:
         return
     if result.error:
-        hou.ui.setStatusMessage("{}: {}".format(node.path(), result.error), severity=hou.severityType.Error)
+        hou.ui.setStatusMessage("{}: {}".format(node.path(), result.error.summary), severity=hou.severityType.Error)
     else:
         message = "{}: compiled {} material(s)".format(node.path(), len(result.material_names))
         hou.ui.setStatusMessage(message, severity=hou.severityType.Message)
@@ -456,7 +450,12 @@ def on_open_editor_pressed(kwargs):
                               title="SLX Material")
         return
     result = _compile_results.get(node.sessionId())
-    editor.open_in_editor(path, result.error_line() if result else None)
+    error_file, error_line = result.error.location if result and result.error else (None, None)
+    if error_file and os.path.isfile(error_file):
+        # the error can be in a file that the node's file includes
+        editor.open_in_editor(error_file, error_line)
+    else:
+        editor.open_in_editor(path)
 
 
 def on_created(kwargs):
@@ -570,7 +569,8 @@ def get_compiled_xml(node, action):
     result = get_last_result(node)
     if result is None or result.xml is None:
         hou.ui.displayMessage("There's no compiled MaterialX to {}.".format(action), title="SLX Material",
-                              details=result.error if result else None, severity=hou.severityType.Warning)
+                              details=str(result.error) if result and result.error else None,
+                              severity=hou.severityType.Warning)
         return None
     return result.xml
 

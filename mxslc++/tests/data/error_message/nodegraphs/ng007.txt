@@ -1,1 +1,9 @@
-ng007.mxsl, line 5: Cannot access nonlocal variables in parameterless function
+-- Runtime error ------------------------------------------ ng007.mxsl:5
+
+Cannot access nonlocal variables in parameterless function.
+
+   4 | {
+-> 5 |     x = 1.0;
+   6 |     return 1.0;
+
+

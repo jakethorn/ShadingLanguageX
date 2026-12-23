@@ -38,6 +38,7 @@ namespace mxslc::expressions
         void init();
         void init(const TypePtr& target_type);
         void init(const vector<TypePtr>& target_types);
+        bool try_init();
         bool try_init(const TypePtr& target_type);
         bool try_init(const vector<TypePtr>& target_types);
         void update();
@@ -50,8 +51,8 @@ namespace mxslc::expressions
         VarPtr evaluate() const;
         void assign(const VarPtr& value) const;
 
-        bool has_error() const { return not error_message_.empty(); }
-        const string& error_message() const { return error_message_; }
+        bool has_error() const { return error_.has_value(); }
+        const CompileError& error() const { return *error_; }
 
         string to_string() const override = 0;
 
@@ -65,7 +66,7 @@ namespace mxslc::expressions
         Token token_;
 
         TypePtr target_type_;
-        string error_message_;
+        optional<CompileError> error_;
         bool is_initialized_{false};
 
         ModifierList mods_;

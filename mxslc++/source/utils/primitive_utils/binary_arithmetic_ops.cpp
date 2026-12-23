@@ -2,6 +2,7 @@
 // Created by jaket on 11/07/2026.
 //
 
+#include "error_handling/error_messages.h"
 #include "utils/primitive_utils.h"
 #include "runtime/Type.h"
 
@@ -29,7 +30,7 @@ namespace mxslc::primitive_utils
         ARITHMETIC_OP_IF(mx::Matrix44, OP)
         ARITHMETIC_OP_IF(string, OP)
 
-        throw CompileError{"Binary operator " TO_STRING(OP) " not supported for values of type '" + in1.type_name() + "' and '" + in2.type_name() + "'"};
+        throw binary_op_error(TO_STRING(OP), in1.type_name(), in2.type_name());
 #undef OP
     }
 
@@ -47,7 +48,7 @@ namespace mxslc::primitive_utils
         ARITHMETIC_OP_IF(mx::Matrix33, -)
         ARITHMETIC_OP_IF(mx::Matrix44, -)
 
-        throw CompileError{"Binary operator " TO_STRING(OP) " not supported for values of type '" + in1.type_name() + "' and '" + in2.type_name() + "'"};
+        throw binary_op_error(TO_STRING(OP), in1.type_name(), in2.type_name());
 #undef OP
     }
 
@@ -65,12 +66,15 @@ namespace mxslc::primitive_utils
         ARITHMETIC_OP_IF(mx::Matrix33, OP)
         ARITHMETIC_OP_IF(mx::Matrix44, OP)
 
-        throw CompileError{"Binary operator " TO_STRING(OP) " not supported for values of type '" + in1.type_name() + "' and '" + in2.type_name() + "'"};
+        throw binary_op_error(TO_STRING(OP), in1.type_name(), in2.type_name());
 #undef OP
     }
 
     Primitive divide(const Primitive& in1, const Primitive& in2)
     {
+        if (is_or_contains_zero(in2))
+            throw divide_by_zero_error();
+
 #define OP /
         ARITHMETIC_OP_IF(float, OP)
         ARITHMETIC_OP_IF(int, OP)
@@ -87,15 +91,20 @@ namespace mxslc::primitive_utils
         if (in1.is_a<string>() and in2.is_a<string>())
             return Primitive{in1.cast<fs::path>() / in2.cast<fs::path>()}.cast<string>();
 
-        throw CompileError{"Binary operator " TO_STRING(OP) " not supported for values of type '" + in1.type_name() + "' and '" + in2.type_name() + "'"};
+        throw binary_op_error(TO_STRING(OP), in1.type_name(), in2.type_name());
 #undef OP
     }
 
     namespace
     {
+        float floor_mod(const float lhs, const float rhs)
+        {
+            return lhs - rhs * std::floor(lhs / rhs);
+        }
+
         int imod(const int lhs, const int rhs)
         {
-            return lhs % rhs;
+            return (lhs % rhs + rhs) % rhs;
         }
 
         template<typename T>
@@ -104,18 +113,21 @@ namespace mxslc::primitive_utils
             vector<float> result;
             result.reserve(T::numElements());
             for (size_t i = 0; i < T::numElements(); ++i)
-                result.push_back(std::fmod(lhs[i], rhs[i]));
+                result.push_back(floor_mod(lhs[i], rhs[i]));
             return T{result};
         }
     }
 
     Primitive modulo(const Primitive& in1, const Primitive& in2)
     {
+        if (is_or_contains_zero(in2))
+            throw divide_by_zero_error();
+
 #define MODULO_IF(type, func) \
 if ((in1.is_a<type>() and in2.is_castable_to<type>()) or (in2.is_a<type>() and in1.is_castable_to<type>())) \
 return func(in1.cast<type>(), in2.cast<type>());
 
-        MODULO_IF(float, std::fmod)
+        MODULO_IF(float, floor_mod)
         MODULO_IF(int, imod)
         MODULO_IF(mx::Vector2, vmod)
         MODULO_IF(mx::Vector3, vmod)
@@ -123,7 +135,7 @@ return func(in1.cast<type>(), in2.cast<type>());
         MODULO_IF(mx::Color3, vmod)
         MODULO_IF(mx::Color4, vmod)
 
-        throw CompileError{"Binary operator % not supported for values of type '" + in1.type_name() + "' and '" + in2.type_name() + "'"};
+        throw binary_op_error("%", in1.type_name(), in2.type_name());
 #undef MODULO_IF
     }
 
@@ -165,7 +177,7 @@ return func(in1.cast<type>(), in2.cast<type>());
         POWER_IF(mx::Color3, vpow)
         POWER_IF(mx::Color4, vpow)
 
-        throw CompileError{"Binary operator ^ not supported for values of type '" + in1.type_name() + "' and '" + in2.type_name() + "'"};
+        throw binary_op_error("^", in1.type_name(), in2.type_name());
 #undef POWER_IF
     }
 }

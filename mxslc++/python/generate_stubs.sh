@@ -26,4 +26,24 @@ python -m pybind11_stubgen mxslc._mxslc \
 sed -i.bak 's/^__version__: str = .*/__version__: str/' python/mxslc/_mxslc.pyi
 rm python/mxslc/_mxslc.pyi.bak
 
+# The attributes of ShadingLanguageXError are set on each exception when it is
+# raised, so stubgen cannot see them and writes an empty class instead.
+python - <<'EOF'
+from pathlib import Path
+
+stubs = Path("python/mxslc/_mxslc.pyi")
+generated = "class ShadingLanguageXError(RuntimeError):\n    pass\n"
+annotated = (
+    "class ShadingLanguageXError(RuntimeError):\n"
+    "    category: str\n"
+    "    message: str\n"
+    "    file: str | None\n"
+    "    line: int | None\n"
+    "    errors: list[ErrorInfo]\n"
+)
+text = stubs.read_text()
+assert generated in text, "stubgen no longer writes ShadingLanguageXError as an empty class"
+stubs.write_text(text.replace(generated, annotated))
+EOF
+
 echo "Wrote python/mxslc/_mxslc.pyi"

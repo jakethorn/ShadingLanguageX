@@ -4,6 +4,8 @@
 
 #include "CompileOptions.h"
 
+#include "error_handling/errors/ConfigurationError.h"
+#include "error_handling/errors/IOError.h"
 #include "runtime/interface.h"
 #include "runtime/variables/Variable.h"
 #include "utils/container_utils.h"
@@ -20,9 +22,9 @@ namespace mxslc
         search_dirs_.push_back(std::move(dir));
     }
 
-    void CompileOptions::add_default_search_directories(const optional<fs::path>& src_path)
+    void CompileOptions::add_default_search_directories()
     {
-        container_utils::extend(search_dirs_, io_utils::get_default_search_directories(src_path));
+        container_utils::extend(search_dirs_, io_utils::get_default_search_directories());
     }
 
     void CompileOptions::set_current_working_directory(fs::path dir)
@@ -42,6 +44,26 @@ namespace mxslc
             dirs.push_back(*cwd_);
         container_utils::extend(dirs, search_dirs_);
         return dirs;
+    }
+
+    void CompileOptions::add_include(fs::path include)
+    {
+        includes_.push_back(std::move(include));
+    }
+
+    void CompileOptions::clear_includes()
+    {
+        includes_.clear();
+    }
+
+    void CompileOptions::add_library(fs::path library)
+    {
+        libraries_.push_back(std::move(library));
+    }
+
+    void CompileOptions::clear_libraries()
+    {
+        libraries_.clear();
     }
 
     string CompileOptions::normalise_source_name(const string& name)
@@ -78,7 +100,7 @@ namespace mxslc
         const string key = normalise_source_name(name);
         const auto it = sources_.find(key);
         if (it == sources_.end())
-            throw CompileError{"Source does not exist: " + name};
+            throw IOError{"Source does not exist: " + name};
 
         return it->second;
     }
@@ -141,7 +163,7 @@ namespace mxslc
     {
         if (has_macro(name))
             return macros_.at(name);
-        throw CompileError{"Macro does not exist: " + name};
+        throw ConfigurationError{"Macro does not exist: " + name + "."};
     }
 
     bool CompileOptions::has_macro(const string& name) const
@@ -181,11 +203,11 @@ namespace mxslc
         globals_.clear();
     }
 
-    const VarPtr &CompileOptions::get_global(const string& name) const
+    const VarPtr& CompileOptions::get_global(const string& name) const
     {
         if (has_global(name))
             return globals_.at(name);
-        throw CompileError{"Global does not exist: " + name};
+        throw ConfigurationError{"Global does not exist: " + name + "."};
     }
 
     bool CompileOptions::has_global(const string& name) const
@@ -196,7 +218,7 @@ namespace mxslc
     void CompileOptions::add_entry_function_argument(VarPtr value)
     {
         value->set_is_external();
-        func_args_.push_back(std::move(value));
+        entry_args_.push_back(std::move(value));
     }
 
     void CompileOptions::add_entry_function_argument(Primitive value)
@@ -206,8 +228,8 @@ namespace mxslc
 
     void CompileOptions::set_entry_function_arguments(vector<VarPtr> args)
     {
-        func_args_ = std::move(args);
-        for (const VarPtr& arg : func_args_)
+        entry_args_ = std::move(args);
+        for (const VarPtr& arg : entry_args_)
             arg->set_is_external();
     }
 
@@ -222,6 +244,6 @@ namespace mxslc
 
     void CompileOptions::clear_entry_function_arguments()
     {
-        func_args_.clear();
+        entry_args_.clear();
     }
 }

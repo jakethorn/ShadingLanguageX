@@ -17,13 +17,19 @@
     <input name="in1" type="vector3" nodename="var__0" />
     <input name="in2" type="vector3" nodename="var__1" />
   </add>
+  <geompropvalue name="l" type="boolean">
+    <input name="geomprop" type="string" value="l" />
+  </geompropvalue>
+  <geompropvalue name="r" type="boolean">
+    <input name="geomprop" type="string" value="r" />
+  </geompropvalue>
   <randomfloat name="var__2" type="float" />
   <absval name="var__3" type="float">
     <input name="in" type="float" nodename="var__2" />
   </absval>
   <or name="var__4" type="boolean">
-    <input name="in1" type="boolean" value="true" />
-    <input name="in2" type="boolean" value="false" />
+    <input name="in1" type="boolean" nodename="l" />
+    <input name="in2" type="boolean" nodename="r" />
   </or>
   <convert name="var__5" type="float">
     <input name="in" type="boolean" nodename="var__4" />

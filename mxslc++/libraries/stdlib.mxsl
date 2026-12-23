@@ -835,3 +835,8 @@ comptime matrix44 __matrix44__()
 {
     return constant();
 }
+
+comptime filename __filename__(string s)
+{
+    return s;
+}

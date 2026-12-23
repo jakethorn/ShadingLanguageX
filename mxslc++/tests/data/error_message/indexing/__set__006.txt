@@ -1,1 +1,7 @@
-__set__006.mxsl, line 1: Temporary variable being passed to ref or out parameter 'vector'
+-- Runtime error ------------------------------------- __set__006.mxsl:1
+
+Temporary variable being passed to ref or out parameter 'vector'.
+
+-> 1 | position()[0] = 1.0;
+
+

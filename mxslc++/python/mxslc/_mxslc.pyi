@@ -6,7 +6,28 @@ import collections.abc
 import os
 import pathlib
 import typing
-__all__: list[str] = ['CompileOptions', 'Decompiler', 'FunctionBehaviour', 'GlobalInfo', 'Macro', 'Reflection', 'Variable', 'compile_file_to_file', 'compile_file_to_string', 'compile_string_to_file', 'compile_string_to_string', 'create_variable', 'decompile_file_to_file', 'decompile_file_to_string', 'decompile_string_to_file', 'decompile_string_to_string', 'get_keywords', 'reflect', 'reflect_from_file', 'reflect_from_string']
+__all__: list[str] = ['CompileOptions', 'Decompiler', 'ErrorInfo', 'FunctionBehaviour', 'GlobalInfo', 'Macro', 'Reflection', 'ShadingLanguageXError', 'Variable', 'compile_file_to_file', 'compile_file_to_string', 'compile_string_to_file', 'compile_string_to_string', 'create_variable', 'decompile_file_to_file', 'decompile_file_to_string', 'decompile_string_to_file', 'decompile_string_to_string', 'get_keywords', 'reflect', 'reflect_from_file', 'reflect_from_string']
+class ErrorInfo:
+    def __str__(self) -> str:
+        ...
+    @property
+    def category(self) -> str:
+        ...
+    @property
+    def file(self) -> str | None:
+        ...
+    @property
+    def line(self) -> int | None:
+        ...
+    @property
+    def message(self) -> str:
+        ...
+class ShadingLanguageXError(RuntimeError):
+    category: str
+    message: str
+    file: str | None
+    line: int | None
+    errors: list[ErrorInfo]
 class Macro:
     @typing.overload
     def __init__(self, name: str) -> None:
@@ -80,7 +101,7 @@ class CompileOptions:
     reduce_graph: bool
     validate_graph: bool
     version: str
-    def __init__(self, output_file: os.PathLike | str | bytes | None = None, version: str = '1.39.5', macros: list = [], search_directories: collections.abc.Sequence[os.PathLike | str | bytes] = [], includes: collections.abc.Sequence[os.PathLike | str | bytes] = [], libraries: collections.abc.Sequence[os.PathLike | str | bytes] = [], globals: collections.abc.Mapping[str, typing.Any] = {}, error_on_missing_globals: bool = True, error_on_unused_globals: bool = True, func_name: str | None = None, func_args: list = [], reduce_graph: bool = True, validate_graph: bool = True, sources: collections.abc.Mapping[str, str] = {}, default_function_behaviour: FunctionBehaviour = FunctionBehaviour.NodeDef) -> None:
+    def __init__(self, output_file: os.PathLike | str | bytes | None = None, version: str = '1.39.6', macros: list = [], search_directories: collections.abc.Sequence[os.PathLike | str | bytes] = [], includes: collections.abc.Sequence[os.PathLike | str | bytes] = [], libraries: collections.abc.Sequence[os.PathLike | str | bytes] = [], globals: collections.abc.Mapping[str, typing.Any] = {}, error_on_missing_globals: bool = True, error_on_unused_globals: bool = True, func_name: str | None = None, func_args: list = [], reduce_graph: bool = True, validate_graph: bool = True, sources: collections.abc.Mapping[str, str] = {}, default_function_behaviour: FunctionBehaviour = FunctionBehaviour.NodeDef) -> None:
         ...
     def add_source(self, name: str, contents: str) -> None:
         ...
@@ -108,13 +129,13 @@ class CompileOptions:
     def includes(self) -> list[pathlib.Path]:
         ...
     @includes.setter
-    def includes(self, arg0: collections.abc.Sequence[os.PathLike | str | bytes]) -> None:
+    def includes(self, arg1: collections.abc.Sequence[os.PathLike | str | bytes]) -> None:
         ...
     @property
     def libraries(self) -> list[pathlib.Path]:
         ...
     @libraries.setter
-    def libraries(self, arg0: collections.abc.Sequence[os.PathLike | str | bytes]) -> None:
+    def libraries(self, arg1: collections.abc.Sequence[os.PathLike | str | bytes]) -> None:
         ...
     @property
     def macros(self) -> dict[str, Macro]:

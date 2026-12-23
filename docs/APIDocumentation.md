@@ -8,6 +8,7 @@
 4. [Variable](#variable)
 5. [Decompile Functions](#decompile-functions)
 6. [Reflection](#reflection)
+7. [Errors](#errors)
 
 ---
 
@@ -141,7 +142,7 @@ fs::path mtlx_path = mxslc::compile_to_file(fs::path{"mxsl/example.mxsl"}, fs::p
 ```python
 CompileOptions.__init__(
     output_file: str | pathlib.Path | None = None,
-    version: str = "1.39.5",
+    version: str = "1.39.6",
     macros: list[str | tuple[str, str] | Macro] = [],
     search_directories: list[str | pathlib.Path] = [],
     includes: list[str | pathlib.Path] = [],
@@ -245,7 +246,7 @@ struct CompileOptions
     // public fields
     optional<fs::path> output_file;
 
-    string version{"1.39.5"};
+    string version{"1.39.6"};
     bool reduce_graph{true};
     bool validate_graph{true};
     bool decompile_hints{false};
@@ -253,20 +254,25 @@ struct CompileOptions
     // used by functions defined without a nodedef, nodegraph, inline or comptime modifier
     FunctionBehaviour default_function_behaviour{FunctionBehaviour::NodeDef};
 
-    vector<fs::path> includes;
-    vector<fs::path> libraries;
-
     bool error_on_missing_globals{true};
     bool error_on_unused_globals{true};
 
-    optional<string> func_name;
-
     // search directory methods
     void add_search_directory(fs::path dir);
-    void add_default_search_directories(const optional<fs::path>& src_path = std::nullopt);
+    void add_default_search_directories();
     void set_current_working_directory(fs::path dir);
     void clear_search_directories();
     vector<fs::path> search_directories() const;
+
+    // include methods (files included before the source, as if by #include)
+    void add_include(fs::path include);
+    void clear_includes();
+    const vector<fs::path>& includes() const;
+
+    // library methods (.mtlx files whose NodeDefs can be called, as if by #library)
+    void add_library(fs::path library);
+    void clear_libraries();
+    const vector<fs::path>& libraries() const;
 
     // in-memory source methods (checked before the file system by #include and #library)
     void add_source(string name, const string& contents);
@@ -297,6 +303,11 @@ struct CompileOptions
     bool has_global(const string& name) const;
     const unordered_map<string, VarPtr>& globals() const;
 
+    // entry function methods
+    void set_entry_function(string name);
+    bool has_entry_function() const;
+    const string& entry_function() const;
+
     // entry function argument methods
     void add_entry_function_argument(VarPtr value);
     void add_entry_function_argument(Primitive value);
@@ -311,7 +322,6 @@ struct CompileOptions
 
     // utility methods
     bool has_output_file() const;
-    bool has_entry_function() const;
 };
 ```
 
@@ -324,8 +334,10 @@ opts.version = "1.39.4";
 opts.add_macro("DEBUG");
 opts.add_macro("PI", "3.14159");
 opts.add_search_directory("C:/Users/jaket/mtlx_libs");
+opts.add_include("glsl_macros.mxsl");
 opts.set_globals({{"roughness", 0.2f}, {"thin_film", true}});
 opts.error_on_missing_globals = false;
+opts.set_entry_function("main");
 opts.reduce_graph = false;
 
 mxslc::compile_to_file(fs::path{"example.mxsl"}, opts);
@@ -820,4 +832,148 @@ for (const string& type_name : reflection.type_names())
 
 for (const string& func_name : reflection.function_names())
     std:: cout << func_name << "\n";
+```
+
+---
+
+# Errors
+
+When the compiler encounters a problem, such as a syntax error in the source code, it will
+raise a `ShadingLanguageXError`. It contains information such as the category and location of the error,
+an error message and context. For example:
+
+```
+Category                                                   Filename       Line
+   v                                                          v            v
+-- Runtime error -------------------------------------------- example.mxsl:2
+
+      Message
+         v
+A value cannot be assigned to a non-mutable variable: float x
+Use the mutable modifier if you want to change a variable after its definition.
+
+      Context
+         v
+   1 | float x = 1.0;
+-> 2 | x = 2.0;
+```
+
+## Python
+
+### ShadingLanguageXError
+
+`mxslc.ShadingLanguageXError` is a subclass of `RuntimeError`, so `except RuntimeError` catches it too. `str(error)`
+generates the text above.
+
+```python
+ShadingLanguageXError.category: str
+ShadingLanguageXError.message: str
+ShadingLanguageXError.file: str | None
+ShadingLanguageXError.line: int | None
+ShadingLanguageXError.errors: list[ErrorInfo]
+```
+
+* `category` is the kind of error, e.g., `"Syntax error"` or `"IO error"`.
+* `message` is the message without the header or the source lines.
+* `file` is the path of the file the error is in, or the name of an in-memory source from `CompileOptions.sources`.
+  It is `None` for errors in a source string passed to a compile function, and for errors that aren't in the source.
+* `line` is the line the error is on, or `None` if it isn't known.
+* `errors` lists every error if there was more than one.
+
+### ErrorInfo
+
+The fields mean the same as in `ShadingLanguageXError`, and `str(info)` generates the same text.
+
+```python
+ErrorInfo.category: str
+ErrorInfo.message: str
+ErrorInfo.file: str | None
+ErrorInfo.line: int | None
+```
+
+### Python Example
+
+```python
+import mxslc
+
+try:
+    mxslc.compile_string_to_string(
+        """
+        float x = ;
+        float y = 1.0;
+        float z = ;
+        """
+    )
+except mxslc.ShadingLanguageXError as e:
+    for error in e.errors:
+        print(error.line, "--", error.category, "--", error.message)
+# 1 -- Syntax error -- Unexpected token: ;.
+# 3 -- Syntax error -- Unexpected token: ;.
+```
+
+## C++
+
+Every error is an `mxslc::ShadingLanguageXError`, which derives from `std::exception`. The error classes are in
+`include/error_handling/errors/`.
+
+```c++
+class ShadingLanguageXError : public std::exception
+{
+public:
+    const char* what() const noexcept override;  // the text above
+
+    const string& category() const;
+    bool has_debug_info() const;
+    const DebugInfo& debug_info() const;
+    const string& message() const;
+};
+
+class DebugInfo
+{
+public:
+    const SharedPathPtr& path() const;  // nullptr if it isn't known
+    string filename() const;
+    size_t line() const;                // 0 if it isn't known
+    bool empty() const;
+};
+
+class AggregateError final : public ShadingLanguageXError
+{
+public:
+    const vector<ShadingLanguageXError>& errors() const;
+};
+```
+
+| Class                     | Thrown for                                                                                       |
+|---------------------------|--------------------------------------------------------------------------------------------------|
+| `CompileError`            | Errors in the source code, e.g., syntax, type and runtime errors                                 |
+| `FunctionResolutionError` | A call that matches no function, or more than one. It is a `CompileError`                        |
+| `IOError`                 | A file that can't be found, read or written                                                      |
+| `ConfigurationError`      | An invalid compile option, e.g., a MaterialX version without libraries                           |
+| `DecompileError`          | MaterialX that can't be read or decompiled                                                       |
+| `InternalError`           | A bug in the compiler                                                                            |
+| `MaterialXValidateError`  | A compiled document that fails MaterialX validation. It is an `InternalError`                    |
+| `AggregateError`          | Several errors at once, returned by `errors()`                                                   |
+
+### C++ Example
+
+```c++
+#include <iostream>
+
+#include "compile.h"
+#include "error_handling/errors/AggregateError.h"
+
+try
+{
+    string mtlx = mxslc::compile_to_string(fs::path{"example.mxsl"});
+}
+catch (const mxslc::AggregateError& e)
+{
+    for (const mxslc::ShadingLanguageXError& error : e.errors())
+        std::cout << error.debug_info().line() << " " << error.category() << " " << error.message() << "\n";
+}
+catch (const mxslc::ShadingLanguageXError& e)
+{
+    std::cout << e.what() << "\n";
+}
 ```

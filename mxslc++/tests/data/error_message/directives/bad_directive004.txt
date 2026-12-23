@@ -1,1 +1,7 @@
-bad_directive004.mxsl, line 1: Unknown preprocessor directive: #notadirective
+-- Preprocess error ---------------------------- bad_directive004.mxsl:1
+
+Unknown preprocessor directive: #notadirective.
+
+-> 1 | #notadirective
+
+

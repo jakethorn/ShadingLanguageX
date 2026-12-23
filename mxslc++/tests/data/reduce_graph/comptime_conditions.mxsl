@@ -1,0 +1,13 @@
+// logical and math nodes can be used in the conditions of if statements
+for (int i from 0 to 5)
+{
+    if (float{i} % 2.0 == 0.0 and i != 2)
+    {
+        float even = noise2d(amplitude=float{i});
+    }
+}
+
+mutable float x = 0.0;
+if (true xor (false or true)) { x = 1.0; } else { x = 2.0; }
+if (max(1.0, 2.0) > 1.0) { x += 10.0; }
+float y = noise2d(amplitude=x);

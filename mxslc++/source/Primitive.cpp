@@ -2,8 +2,6 @@
 // Created by jaket on 05/07/2026.
 //
 
-#include <sstream>
-
 #include "Primitive.h"
 
 #include "common.h"
@@ -213,10 +211,10 @@ namespace mxslc
             for (size_t i = 0; i < T::numRows(); ++i)
             {
                 result += i > 0 ? ", " : "";
-                result += row_type + "{";
+                result += row_type + '{';
                 for (size_t j = 0; j < T::numColumns(); ++j)
                     result += (j > 0 ? ", " : "") + string_utils::format_float(m[i][j]);
-                result += "}";
+                result += '}';
             }
             return result;
         }
@@ -236,7 +234,7 @@ namespace mxslc
             else IF_VISITED_TYPE_IS(string)
                 return "\"" + v + "\"";
             else IF_VISITED_TYPE_IS(fs::path)
-                return "\"" + v.string() + "\"";
+                return "\"" + v.string() + "\"f";
             else IF_VISITED_TYPE_IS(mx::Vector2)
                 return "vec2{" + vector_components(v) + "}";
             else IF_VISITED_TYPE_IS(mx::Vector3)
@@ -248,10 +246,10 @@ namespace mxslc
             else IF_VISITED_TYPE_IS(mx::Color4)
                 return "color4{" + vector_components(v) + "}";
             else IF_VISITED_TYPE_IS(mx::Matrix33)
-                return "creatematrix(" + matrix_rows(v) + ")";
+                return "mat3{" + matrix_rows(v) + "}";
             else IF_VISITED_TYPE_IS(mx::Matrix44)
-                return "creatematrix(" + matrix_rows(v) + ")";
-            throw CompileError{"Unknown primitive type: " + type_utils::name_of<VISITED_TYPE>()};
+                return "mat4{" + matrix_rows(v) + "}";
+            throw InternalError{"Invalid primitive type."};
         });
     }
 }

@@ -14,7 +14,7 @@ using namespace std::string_literals;
 namespace fs = std::filesystem;
 
 #define EXECUTABLE "mxslc"s
-#define DEFAULT_MTLX_VERSION "1.39.5"s
+#define DEFAULT_MTLX_VERSION "1.39.6"s
 
 TEST(parse_args_tests, test_input_filepath)
 {
@@ -220,7 +220,7 @@ TEST(parse_args_tests, test_options_005)
     const mxslc::CommandLineArgs args = mxslc::parse_cli_args(argv);
 
     ASSERT_TRUE(args.is_valid);
-    ASSERT_EQ(args.options.func_name, "main"s);
+    ASSERT_EQ(args.options.entry_function(), "main"s);
     const auto& func_args = args.options.entry_function_arguments();
     ASSERT_EQ(func_args.size(), 1);
     ASSERT_TRUE(func_args[0]->is_compile_time<float>());

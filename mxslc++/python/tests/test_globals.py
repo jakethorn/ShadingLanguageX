@@ -90,7 +90,7 @@ try:
         dir = mx.Vector3(0, -1, 0)
         space = mxslc.create_variable("world")
 
-        opts = mxslc.CompileOptions(globals = {"light0": [pos, dir, space]})
+        opts = mxslc.CompileOptions(globals = {"light0": [pos, dir, space]}, reduce_graph=False)
         result = mxslc.compile_file_to_string(get_data_path("globals002.mxsl"), opts)
         assert_matches_groundtruth(result, "globals002.mtlx")
 
