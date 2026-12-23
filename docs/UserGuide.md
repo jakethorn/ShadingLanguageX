@@ -522,9 +522,9 @@ example.mxsl -o output_file.mtlx -v 1.38.10 --no-reduce-graph
 
 # Errors
 
-If the source code has errors, `mxslc` prints them, doesn't write a `.mtlx` file, and exits with code 1. Each error starts
-with a header that gives its category and the file and line it is on. Then comes the message and the lines of source
-around the error, with an arrow on the line of the error.
+If the source code has errors, `mxslc` prints them and exits with code 1, without writing a `.mtlx` file. Each error starts
+with a header that gives its category and the file and line it is on, an informative error message and the line of code 
+that caused the error.
 
 _example.mxsl_:
 
@@ -547,9 +547,8 @@ Use the mutable modifier if you want to change a variable after its definition.
 -> 2 | x = 2.0;
 ```
 
-After a syntax or scanning error, the compiler carries on reading the rest of the file, so it can report several errors
-at once. They are numbered in the order they appear. Fix them from the first, because a later error can be caused by an
-earlier one. Other errors stop the compile, so only the first is reported.
+After an error, the compiler carries on reading the rest of the file, so it can report several errors
+at once. They are numbered in the order they appear.
 
 _example.mxsl_:
 
@@ -581,21 +580,21 @@ Unexpected token: ;.
 
 | Category                    | Description                                                                                                                                                                                     |
 |-----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `Syntax error`              | The code doesn't follow the grammar of the language, e.g., a missing `;`, `&&` instead of `and`, or an if-expression without an `else` branch.                                                 |
+| `Syntax error`              | The code doesn't follow the grammar of the language, e.g., a missing `;`, or an if-expression without an `else` branch.                                                 |
 | `Scanning error`            | A character that isn't part of the language, e.g., `?`.                                                                                                                                         |
-| `Preprocess error`          | An invalid preprocessor directive or macro, e.g., an unknown directive, an empty `#if` condition, or a circular `#include`.                                                                    |
-| `Type error`                | A value of the wrong type, e.g., assigning an `int` to a `float` variable, or a swizzle or field that the type doesn't have.                                                                    |
-| `Value error`               | An invalid value, e.g., an integer literal that is too big, an index out of range, or a value that isn't known at compile-time, like `position()`, used where one is needed.                   |
-| `Runtime error`             | A problem found while the compiler runs the code, e.g., assigning to a variable that isn't `mutable`, using a name that isn't defined, defining a name twice, or a function that doesn't return a value. |
+| `Preprocess error`          | An invalid preprocessor directive or macro, e.g., an unknown directive, or circular `#include`.                                                                    |
+| `Type error`                | A value of the wrong type, e.g., assigning an `bool` to a `string` variable, or an invalid swizzle.                                                                    |
+| `Value error`               | An invalid value, e.g., an index out of range, or a value that isn't known at compile-time.                   |
+| `Runtime error`             | A problem found while the compiler runs the code, e.g., assigning to a variable that isn't `mutable`, using a name that isn't defined, defining a name twice, etc. |
 | `Function resolution error` | A function call that matches no function, or more than one.                                                                                                                                     |
 | `Template error`            | An invalid templated function or class, e.g., a templated function inside another one.                                                                                                         |
 | `Attribute error`           | An attribute that can't be added, e.g., `@foo.doc` above a node that has no input called `foo`.                                                                                                 |
-| `Serialize error`           | Code that can't be written as MaterialX, e.g., a `nodegraph` function that uses a variable from the function around it.                                                                         |
-| `MaterialX error`           | Something the MaterialX libraries don't have, e.g., an unknown geometric property in `geomprop(...)`.                                                                                           |
-| `Compile error`             | Any other error in the source code, e.g., two modifiers that can't go together, or arguments passed to a `nodegraph` function.                                                                  |
+| `Serialize error`           | An error that occurs while serializing the MaterialX document.                                                                         |
+| `MaterialX error`           | An error that occurs while accessing data from the Materialx libraries.                                                                                           |
+| `Compile error`             | Any other error that occurs during compilation.                                                                  |
 | `IO error`                  | A file that can't be found, read or written, e.g., an `#include` file that isn't in any search directory.                                                                                      |
 | `Configuration error`       | An invalid compile option, e.g., a MaterialX version whose libraries can't be found.                                                                                                            |
-| `Decompile error`           | A MaterialX file that can't be read or decompiled.                                                                                                                                              |
+| `Decompile error`           | A MaterialX file that can't be decompiled.                                                                                                                                              |
 | `Internal error`            | A problem inside the compiler, e.g., a compiled document that fails MaterialX validation.                                                                                                       |
 
 The C++ and Python APIs throw these errors as exceptions, with fields for the category, message, file and line of each
