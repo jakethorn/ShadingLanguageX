@@ -23,15 +23,25 @@ compiler holds is one of: a compile-time constant, a node or node output, a Node
 ## Compile-time evaluation
 
 - With `reduce_graph = true` (the default), a node call whose inputs are all compile-time is evaluated
-  by the compiler **if its category is foldable**. The foldable categories are `add`, `subtract`,
-  `multiply`, `divide`, `invert`, `not`, `ifequal`, `ifgreater`, `ifgreatereq`, `constant`,
-  `combine2/3/4`, `separate2/3/4`, `convert`, `extract`, `creatematrix`, `invertmatrix`, `switch`,
-  `fract`, `dotproduct`, `floor`, `ceil` and `round`. Node expressions with one of these categories
-  fold too, but because of a known bug they take their arguments in the order written instead of
-  matching them by name.
-- Everything else **always emits a node**, even with constant inputs. That includes `power` (`^`),
-  `modulo` (`%`), `absval` (`|x|`), `and`, `or`, `xor`, trig, `sqrt`, `clamp`, `mix`, noises and
-  `smoothstep`.
+  by the compiler **if its category is foldable**. The foldable categories are:
+  - arithmetic: `add`, `subtract`, `multiply`, `divide`, `modulo`, `power`, `safepower`, `invert`
+  - maths: `absval`, `sign`, `floor`, `ceil`, `round`, `fract`, `sqrt`, `exp`, `ln`, `min`, `max`,
+    `trianglewave`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan2`
+  - ranges: `clamp`, `mix`, `smoothstep`, `remap`, `contrast`
+  - vectors and matrices: `magnitude`, `distance`, `normalize`, `dotproduct`, `crossproduct`,
+    `mincomponent`, `maxcomponent`, `creatematrix`, `invertmatrix`, `transpose`, `determinant`
+  - logic and conditionals: `and`, `or`, `xor`, `not`, `ifequal`, `ifgreater`, `ifgreatereq`, `switch`
+  - channels and values: `combine2/3/4`, `separate2/3/4`, `extract`, `convert`, `constant`
+- Everything else **always emits a node**, even with constant inputs. That includes noises, `dot`,
+  `transformmatrix`, `rotate2d`, `rotate3d`, and colour nodes such as `luminance`, `saturate` and
+  `rgbtohsv`.
+- A folded division by zero is an error, *Division by zero*, for `divide`, `modulo` and `remap` (when
+  `inlow` equals `inhigh`). Any other result that is infinite or NaN, such as `ln(0.0)`, emits the node.
+- Only MaterialX's own nodes fold. A user function or a `#library` node with the same name as one of them
+  doesn't.
+- Node expressions with a foldable category fold too, but because of a known bug they take their
+  arguments in the order written instead of matching them by name, and a missing input crashes the
+  compiler. Give every input, in NodeDef order.
 - `--no-reduce-graph` (`reduce_graph = false`) disables folding for ordinary code. Named constructors
   (`vec3{...}`, `color3{...}`, `float{...}`) are `comptime`, so they **always** fold. `comptime`
   expressions, variables and functions also fold regardless of the option.
@@ -207,5 +217,5 @@ functions `inline` (`inline void main(...)`).
 - Swizzles cost separate and combine nodes. Use `convert` (`vec2{v3}`, `color3{v4}`) to drop trailing
   components with a single node, and `extract` (`v.x`, `v[0]`) for one component.
 - Branches aren't lazy. An expensive computation inside an if-expression branch always runs.
-- Use `comptime` for constant math you want folded, but remember `power`, `modulo`, `absval`, `and`,
-  `or` and `xor` are never folded.
+- Use `comptime` for constant math you want folded even under `--no-reduce-graph`, but remember that some
+  nodes never fold (see [Compile-time evaluation](#compile-time-evaluation)).

@@ -296,6 +296,7 @@ error* with MaterialX's message, e.g. `XML parse error (Error parsing start elem
 | `A value cannot be assigned to a non-mutable variable: float x` | missing `mutable` (variable, param, loop var, struct, out target) | declare `mutable` |
 | `You are trying to use a value that is not known at compile-time ...` | runtime value in an `if` statement, loop range or `comptime` context, or a non-inline function param used that way | if-expression, or `inline` function, or compile-time value |
 | `A non compile-time value cannot be assigned to a comptime variable.` | node assigned to `comptime` var or param | remove `comptime` or pass a constant |
+| `Division by zero.` | `/`, `%` or `remap` with a zero divisor known at compile time, including one component of a vector, or a missing global (0 under `--missing-globals-ok`) | change the constant, or pass a non-zero global |
 | `Missing else branch in if-expression.` | `T x = if (c) { a };` in a definition | add `else`, or define first then `x = if (c) { a };` |
 | `Unexpected token: &&.` / `\|\|` / `Unsupported character: ?.` | C operators | `and`, `or`, if-expression |
 | `Unexpected token: and.` at `and(`, `or(` or `xor(` | these nodes are keywords, not functions | `a and b`, `a or b`, `a xor b` |

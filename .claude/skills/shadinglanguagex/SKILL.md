@@ -152,7 +152,7 @@ print expr, expr;   typeof(x).name   typeof(x).str   default   default(T)   null
 18. **Nodes without a NodeDef**, such as renderer-specific nodes whose library isn't loaded, are made
     with a node expression: `vec3 n = node karma:foo(in = v, scale = 0.5);`. Every argument must be
     named. Each input takes the type of its argument, so `1` makes an integer input and a file input
-    needs a `filename` variable. The output type comes from `<T>` (`node foo<float>(...)`) or a typed
+    needs a `filename` literal, `"a.png"f`. The output type comes from `<T>` (`node foo<float>(...)`) or a typed
     destination. Nothing is type-checked against NodeDefs (see language.md §14).
 
 ## Picking a function kind
@@ -199,7 +199,8 @@ user wants custom NodeDefs. The documentation's own examples write entry functio
 - A node expression with a class or struct type (a multi-output node) produces an invalid document.
 - Known bug: a node expression whose category the compiler can fold (`add`, `divide`, `ifgreater`, ...,
   see materialx-lowering.md) and whose arguments are all compile-time is folded with its arguments in
-  the order written, not matched by name, even without `comptime`. Write them in NodeDef input order.
+  the order written, not matched by name, even without `comptime`. A missing input crashes the compiler.
+  Give every input, in NodeDef order.
 - A non-inline function that returns `default(T)` for a shader type (for example `volumeshader`) emits an
   invalid `constant` node and fails validation. Make it `inline`.
 

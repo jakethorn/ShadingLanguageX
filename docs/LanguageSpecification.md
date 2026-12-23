@@ -1464,37 +1464,21 @@ Some expressions can be evaluated at compile time, given that:
 2. Either the shader was compiled with the `reduce_graph` option, or the expression is marked as `comptime` or is inside a `comptime` function.
 
 For example, instead of `1 + 1` evaluating to an `add` node, it will simply evaluate to `2`. On the other hand, evaluating `geompropvalue<float>("x") + 1.0`
-is not possible at compile-time because the user value is not known until render time. The following list shows the MaterialX Nodes that
+is not possible at compile-time because the geometric property is not known until render time. The following list shows the MaterialX Nodes that
 are currently optimised to evaluate at compile-time, if possible.
 
-| Nodes          |
-|----------------|
-| `add`          |
-| `subtract`     |
-| `multiply`     |
-| `divide`       |
-| `invert`       |
-| `not`          |
-| `ifequal`      |
-| `ifgreater`    |
-| `ifgreatereq`  |
-| `constant`     |
-| `combine2`     |
-| `combine3`     |
-| `combine4`     |
-| `separate2`    |
-| `separate3`    |
-| `separate4`    |
-| `convert`      |
-| `extract`      |
-| `creatematrix` |
-| `invertmatrix` |
-| `switch`       |
-| `fract`        |
-| `dotproduct`   |
-| `floor`        |
-| `ceil`         |
-| `round`        |
+| Category     | Nodes                                                                                        |
+|--------------|----------------------------------------------------------------------------------------------|
+| Arithmetic   | `add` `subtract` `multiply` `divide` `modulo` `power` `safepower` `invert`                   |
+| Math         | `absval` `sign` `floor` `ceil` `round` `fract` `sqrt` `exp` `ln` `min` `max` `trianglewave`  |
+| Trigonometry | `sin` `cos` `tan` `asin` `acos` `atan2`                                                      |
+| Ranges       | `clamp` `mix` `smoothstep` `remap` `contrast`                                                |
+| Vectors      | `magnitude` `distance` `normalize` `dotproduct` `crossproduct` `mincomponent` `maxcomponent` |
+| Matrices     | `creatematrix` `invertmatrix` `transpose` `determinant`                                      |
+| Logic        | `and` `or` `xor` `not`                                                                       |
+| Conditionals | `ifequal` `ifgreater` `ifgreatereq` `switch`                                                 |
+| Channels     | `combine2` `combine3` `combine4` `separate2` `separate3` `separate4` `extract`               |
+| Other        | `constant` `convert`                                                                         |
 
 This also means that expressions or statements that require compile time values such as if statements, for loops and 
 some indexing operators can also use these expressions and not just literals. For example:
@@ -1933,14 +1917,10 @@ float f = foo(1, 2) + randomfloat();
 ```xml
 <?xml version="1.0"?>
 <materialx version="1.39">
-  <power name="var__0" type="float">
-    <input name="in1" type="float" value="0.666667" />
-    <input name="in2" type="float" value="4" />
-  </power>
-  <randomfloat name="var__1" type="float" />
+  <randomfloat name="var__0" type="float" />
   <add name="f" type="float">
-    <input name="in1" type="float" nodename="var__0" />
-    <input name="in2" type="float" nodename="var__1" />
+    <input name="in1" type="float" value="0.197531" />
+    <input name="in2" type="float" nodename="var__0" />
   </add>
 </materialx>
 ```
@@ -2438,17 +2418,17 @@ of the shader.
 
 ```
 print "hello world";
-    > hello world
+    > "hello world"
     
 print 1 + 1;
     > 2
     
 print randomcolor();
-    > <randomcolor name="node1" type="color3" />
+    > node (randomcolor, var__0)
     
 float u, v = separate2(texcoord());
 print u;
-    > <output name="outx" type="float" />
+    > node-output (separate2, var__2.outx)
 ```
 
 Multiple expressions can be passed, with each printing on a new line:

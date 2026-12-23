@@ -75,7 +75,7 @@ A file needs no `main`. Top-level code builds the graph directly. An entry funct
 | `vector2` / `vector3` / `vector4` | `vec2` / `vec3` / `vec4` | components `xyzw` |
 | `color3` / `color4` | | channels `rgba` |
 | `matrix33` / `matrix44` | `mat3` / `mat4` | rows via `m[i]` |
-| `string`, `filename` | | |
+| `string`, `filename` | | a `filename` literal has an `f` suffix, `"a.png"f` |
 | `surfaceshader`, `displacementshader`, `volumeshader`, `lightshader`, `material`, `BSDF`, `EDF`, `VDF` | | closure/shader types, only produced by nodes or `default(T)` |
 | `{T1 n1, T2 n2}` / `{T1, T2}` | | unnamed struct (tuple) |
 | `using Name = type;` | | alias for a struct **or any type** (`using real = float;`) |
@@ -99,7 +99,7 @@ Arrays don't exist. Use structs or tuples, which can be indexed (see §7).
 
 When more than one overload could accept an implicit conversion, the call is ambiguous and fails.
 
-**Named constructors** `T{...}` (bool, int, float, vec2-4, color3/4, mat3/4) are compile-time (`comptime`)
+**Named constructors** `T{...}` (bool, int, float, vec2-4, color3/4, mat3/4, filename) are compile-time (`comptime`)
 functions defined in `stdlib.mxsl`:
 
 | Form | Meaning | Node, if the arg is runtime |
@@ -112,7 +112,8 @@ functions defined in `stdlib.mxsl`:
 | `vec2{x, y}` `vec3{x, y, z}` `vec4{x, y, z, w}` (same for colours) | build | `combine2/3/4` |
 | `vec3{v2, z}` `vec3{x, v2}` `color3{rg, b}` `color3{r, gb}` | mixed | `separate2` + `combine3` |
 | `vec4{v3, w}` `vec4{x, v3}` `vec4{v2, v2}` `vec4{v2, z, w}` `vec4{x, v2, w}` `vec4{x, y, v2}` `color4{c3, a}` ... | mixed | separate + combine |
-| `mat3{r0, r1, r2}` (vec3 rows) `mat4{r0, r1, r2, r3}` (vec4 rows) | build; the only matrix forms, the identity is `default(mat3)` | `creatematrix` |
+| `mat3{r0, r1, r2}` (vec3 rows) `mat4{r0, r1, r2, r3}` (vec4 rows), or 9 / 16 floats in row order | build; the identity is `mat3{}` or `default(mat3)` | `creatematrix` |
+| `filename{s}` | string to filename; `s` must be compile-time | error |
 
 Arity must match one of these. `vec3{1.0, 2.0}` and `vec4{1.0, v2}` are **errors**, because missing
 components are not zero-filled. Keyword args such as `color3{g = 1.0}` don't work either. Class types
@@ -388,7 +389,7 @@ standard_surface(base = s + c, normal = pos);
 | *(none)* | whatever the `default_function_behaviour` compile option says: `nodedef` unless set to `nodegraph`, `inline` or `comptime` |
 | `nodedef` | NodeDef + NodeGraph. Parameters are runtime interface inputs, so they can't be used as loop bounds or `if`-statement conditions |
 | `inline` | expanded at each call site. Parameters keep their compile-time-ness |
-| `comptime` | inline, and everything inside is folded where possible (`power` and similar still emit nodes, see the lowering reference) |
+| `comptime` | inline, and everything inside is folded where possible (noises and some other nodes still emit nodes, see the lowering reference) |
 | `nodegraph` | a NodeGraph with no NodeDef. Every in-parameter needs a default, and you can't pass arguments except out-params by name |
 | `default` | tie-breaker in overload resolution |
 
@@ -512,13 +513,14 @@ standard_surface(base = |q|);
     and an argument to an overloaded parameter fail with *Unable to infer the type of the node
     expression*.
   - Each input gets the type of its argument, and nothing is type-checked. `in1 = 1` makes an
-    `integer` input, so write `1.0` for a float. A string literal makes a `string` input and there is
-    no `filename{...}` constructor, so pass a `filename` variable to a file input.
+    `integer` input, so write `1.0` for a float. A string literal makes a `string` input, so pass a
+    `filename` literal (`"a.png"f`) to a file input.
   - Attributes work as they do on calls: `@doc` above the statement goes on the node, and `@in.doc`
     above the statement or `@doc` before an argument goes on that input.
   - A class or struct type (a multi-output node) produces an invalid document.
   - Known bug: a foldable category (`add`, `divide`, `ifgreater`, ...) with compile-time arguments is
-    folded with the arguments in the order written, not matched by name. Write them in NodeDef order.
+    folded with the arguments in the order written, not matched by name, and a missing input crashes the
+    compiler. Give every input, in NodeDef order.
 
 ```slx
 vec3 n = normal();
