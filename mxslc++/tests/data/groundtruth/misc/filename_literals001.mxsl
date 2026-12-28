@@ -1,0 +1,11 @@
+auto f1 = "images/some_image.png"f;
+constant(f1);
+constant(typeof(f1).name);
+
+filename f2 = "hello world"f;
+constant(f2);
+constant(typeof(f2).name);
+
+filename f3 = "image.exr";
+constant(f3);
+constant(typeof(f3).name);

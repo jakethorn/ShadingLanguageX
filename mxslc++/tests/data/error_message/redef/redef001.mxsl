@@ -1,0 +1,9 @@
+vec3 myfunc(string space)
+{
+    return {0, 0, 0};
+}
+
+vec3 myfunc(string space)
+{
+    return {1, 1, 1};
+}

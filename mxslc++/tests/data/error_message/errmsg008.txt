@@ -1,1 +1,9 @@
-errmsg008.mxsl, line 3: Cannot assign an expression of type integer to a variable or parameter of type string
+-- Type error ----------------------------------------- errmsg008.mxsl:3
+
+An expression of type integer cannot be assigned to a variable of type string.
+
+   2 | {
+-> 3 |     return 1;
+   4 | }
+
+

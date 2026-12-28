@@ -1,1 +1,8 @@
-errmsg006.mxsl, line 1: Multiple parameters with the name 'a'
+-- Compile error -------------------------------------- errmsg006.mxsl:1
+
+The parameter list contains multiple parameters with the name 'a'.
+
+-> 1 | void foo(int a, int a)
+   2 | {
+
+

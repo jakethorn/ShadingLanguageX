@@ -1,1 +1,9 @@
-bad_nodegraphs003.mxsl, line 2: Functions cannot be both inline and nodegraph
+-- Compile error ------------------------------ bad_nodegraphs003.mxsl:2
+
+Function 'foo' cannot be both inline and nodegraph.
+
+   1 | 
+-> 2 | inline nodegraph float foo(float x = 1, float y = 1)
+   3 | {
+
+

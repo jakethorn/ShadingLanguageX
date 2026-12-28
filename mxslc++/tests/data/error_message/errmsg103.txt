@@ -1,0 +1,17 @@
+The ShadingLanguageX compiler encountered 2 errors:
+1) -- Syntax error --------------------------------------- errmsg103.mxsl:1
+
+Unexpected token: float.
+
+-> 1 | float float float;
+   2 | 123 float 7 ();
+
+
+2) -- Syntax error --------------------------------------- errmsg103.mxsl:2
+
+Unexpected token: float.
+
+   1 | float float float;
+-> 2 | 123 float 7 ();
+
+

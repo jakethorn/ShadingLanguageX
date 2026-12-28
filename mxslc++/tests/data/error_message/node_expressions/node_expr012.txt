@@ -1,1 +1,7 @@
-node_expr012.mxsl, line 1: Unexpected token: !
+-- Syntax error ------------------------------------ node_expr012.mxsl:1
+
+Unexpected token: !.
+
+-> 1 | float a = node me!foo<float>();
+
+

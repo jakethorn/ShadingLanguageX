@@ -1,1 +1,9 @@
-switch112.mxsl, line 4: Switch which index 150 is out of range, indices must be between 0 and 99
+-- Value error ---------------------------------------- switch112.mxsl:4
+
+Index out of range (index: 150, range: 99).
+
+   3 | float c = switch(7) { 1.0, default: 9.0 };
+-> 4 | float d = switch(150) { 1.0, 2.0 };
+   5 | float e = switch(-3) { 1.0, 2.0 };
+
+

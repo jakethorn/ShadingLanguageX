@@ -1,0 +1,11 @@
+// calls to user functions and library nodes aren't evaluated as the MaterialX node with the same name
+
+#library "../includes/node_names_lib.mtlx"
+
+float mix(float a, float b)
+{
+    return a - b;
+}
+
+float t_function = mix(5.0, 3.0);
+float t_library = remap(x=5.0);

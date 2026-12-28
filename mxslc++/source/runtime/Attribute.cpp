@@ -4,7 +4,7 @@
 
 #include "runtime/Attribute.h"
 
-#include "errors/CompileError.h"
+#include "error_handling/errors/CompileError.h"
 
 namespace mxslc::runtime
 {
@@ -15,7 +15,7 @@ namespace mxslc::runtime
         if (has_child())
         {
             if (element->getChild(child_) == nullptr)
-                throw CompileError{"Attribute could not be added because there is no child element with the name '" + child_ + "'"};
+                throw attribute_error("Attribute could not be added because there is no child element with the name '" + child_ + "'.");
             element->getChild(child_)->setAttribute(name_, value_);
         }
         else

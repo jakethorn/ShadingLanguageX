@@ -1,1 +1,7 @@
-errmsg005.mxsl, line 1: Missing else branch in if-expression
+-- Syntax error --------------------------------------- errmsg005.mxsl:1
+
+Missing else branch in if-expression.
+
+-> 1 | float x = if (true) {1.0};
+
+

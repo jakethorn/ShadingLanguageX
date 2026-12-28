@@ -7,7 +7,7 @@ def test_compile_options_ctor_defaults():
     options = mxslc.CompileOptions()
 
     assert options.output_file is None
-    assert options.version == "1.39.5"
+    assert options.version == "1.39.6"
     assert len(options.macros) == 0
     assert len(options.search_directories) == 0
     assert len(options.includes) == 0
@@ -134,7 +134,7 @@ def test_compile_options_properties():
 
 def test_compile_options_ctor_invalid_args():
     with pytest.raises(TypeError):
-        mxslc.CompileOptions(verison="1.39.5")
+        mxslc.CompileOptions(verison="1.39.6")
 
     with pytest.raises(TypeError):
         mxslc.CompileOptions(macros="bad macro")

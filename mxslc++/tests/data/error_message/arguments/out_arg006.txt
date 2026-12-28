@@ -1,1 +1,9 @@
-out_arg006.mxsl, line 7: Cannot assign value to non-mutable variable: out_x1
+-- Runtime error ------------------------------------- out_arg006.mxsl:7
+
+A value cannot be assigned to a non-mutable variable: float out_x1
+Use the mutable modifier if you want to change a variable after its definition.
+
+   6 | float out_x1;
+-> 7 | foo1(out out_x1);
+
+

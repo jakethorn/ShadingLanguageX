@@ -1,1 +1,8 @@
-comptime011.mxsl, line 1: Comptime expressions evaluated to a variable of type integer, not float
+-- Type error --------------------------------------- comptime011.mxsl:1
+
+Comptime expression did not evaluate to a float, but instead evaluated to a integer.
+
+-> 1 | float b = comptime node add(in1=1, in2=1);
+   2 | constant(b);
+
+

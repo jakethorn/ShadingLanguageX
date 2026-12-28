@@ -8,31 +8,32 @@ import shutil
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "slx", "scripts", "python"))
 
 from slx_houdini import compiler, examples  # noqa: E402
 
-AVAILABLE = ["1.38.10", "1.39.4", "1.39.5"]
+AVAILABLE = ["1.38.10", "1.39.4", "1.39.5", "1.39.6"]
 
 
 class ChooseMaterialXVersionTests(unittest.TestCase):
     def test_exact_match(self):
-        self.assertEqual(compiler.choose_materialx_version("1.39.5", AVAILABLE), "1.39.5")
+        self.assertEqual(compiler.choose_materialx_version("1.39.6", AVAILABLE), "1.39.6")
 
     def test_newest_version_not_newer_than_houdini(self):
         self.assertEqual(compiler.choose_materialx_version("1.39.4", AVAILABLE), "1.39.4")
-        self.assertEqual(compiler.choose_materialx_version("1.39.9", AVAILABLE), "1.39.5")
+        self.assertEqual(compiler.choose_materialx_version("1.39.9", AVAILABLE), "1.39.6")
 
     def test_only_newer_versions_of_the_same_minor(self):
         self.assertEqual(compiler.choose_materialx_version("1.38.7", AVAILABLE), "1.38.10")
         self.assertEqual(compiler.choose_materialx_version("1.39.3", AVAILABLE), "1.39.4")
 
     def test_version_without_patch_uses_newest_of_its_minor(self):
-        self.assertEqual(compiler.choose_materialx_version("1.39", AVAILABLE), "1.39.5")
+        self.assertEqual(compiler.choose_materialx_version("1.39", AVAILABLE), "1.39.6")
 
     def test_unknown_houdini_version_uses_newest(self):
-        self.assertEqual(compiler.choose_materialx_version(None, AVAILABLE), "1.39.5")
+        self.assertEqual(compiler.choose_materialx_version(None, AVAILABLE), "1.39.6")
 
 
 class FindSourceFilesTests(unittest.TestCase):
@@ -67,6 +68,27 @@ class FindSourceFilesTests(unittest.TestCase):
         shared = os.path.dirname(self.write_file("shared/a.mxsl", ""))
         expected = [main, os.path.join(shared, "a.mxsl"), os.path.join(self.directory, "missing.mxsl")]
         self.assertEqual(compiler.find_source_files(main, [shared]), expected)
+
+
+class ErrorTests(unittest.TestCase):
+    # stand-ins for mxslc.ShadingLanguageXError and the ErrorInfo of each error it lists
+    syntax_error = SimpleNamespace(category="Syntax error", message="Unexpected token: ;.", file=None, line=1)
+    missing_file = SimpleNamespace(category="IO error", message="File a.mxsl could not be found.\nSearched paths:\na.mxsl",
+                                   file="/work/main.mxsl", line=2)
+
+    def test_summary_is_the_first_error_and_how_many_more_there_are(self):
+        self.assertEqual(compiler.summarise_error(SimpleNamespace(errors=[self.syntax_error])),
+                         "Syntax error: Unexpected token: ;.")
+        self.assertEqual(compiler.summarise_error(SimpleNamespace(errors=[self.missing_file, self.syntax_error])),
+                         "IO error: File a.mxsl could not be found. (+1 more)")
+
+    def test_summary_of_other_errors_is_their_first_line(self):
+        self.assertEqual(compiler.summarise_error(RuntimeError("XML parse error\nmore")), "XML parse error")
+
+    def test_location_is_where_the_first_error_is(self):
+        self.assertEqual(compiler.locate_error(SimpleNamespace(errors=[self.missing_file, self.syntax_error])),
+                         ("/work/main.mxsl", 2))
+        self.assertEqual(compiler.locate_error(RuntimeError("no location")), (None, None))
 
 
 class ExampleTests(unittest.TestCase):

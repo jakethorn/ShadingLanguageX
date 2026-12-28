@@ -1,0 +1,35 @@
+for (3)
+{
+
+}
+
+for (3)
+{
+    print "hello world";
+}
+
+for (;;)
+{
+
+}
+
+for (;;)
+{
+    print "hello world";
+}
+
+float _add(float, float b)
+{
+    return a + b;
+}
+
+_add(1, 2);
+
+_add(1 2);
+
+bool b = if (something { true } else { false };
+
+if cond)
+{
+
+}

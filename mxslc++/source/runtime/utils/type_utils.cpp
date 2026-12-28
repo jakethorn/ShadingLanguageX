@@ -37,9 +37,7 @@ namespace mxslc::type_utils
 
     TypePtr resolve(const vector<TypePtr>& fields)
     {
-        return Runtime::get().scope().resolve_type(
-            create_type(fields)
-        );
+        return Type::unnamed_struct(fields);
     }
 
     bool contains_auto(const TypePtr& type)

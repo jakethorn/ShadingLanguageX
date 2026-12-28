@@ -1,1 +1,8 @@
-errmsg002.mxsl, line 3: Expression of type {float x, float y} does not have a field at index 2
+-- Value error ---------------------------------------- errmsg002.mxsl:3
+
+Index out of range (index: 2, range: 2).
+
+   2 | Point p = {1, 2};
+-> 3 | p[2] = 3;
+
+

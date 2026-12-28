@@ -1,1 +1,8 @@
-bad_directive001.mxsl, line 1: Empty #if condition
+-- Preprocess error ---------------------------- bad_directive001.mxsl:1
+
+Empty #if condition.
+
+-> 1 | #if
+   2 | float a = 1.0;
+
+

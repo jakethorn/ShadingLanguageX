@@ -6,7 +6,7 @@
 
 #include <iostream>
 
-#include "errors/CompileError.h"
+#include "error_handling/errors/ShadingLanguageXError.h"
 #include "utils/container_utils.h"
 
 namespace mxslc
@@ -35,15 +35,9 @@ namespace mxslc
         print(Error, message);
     }
 
-    void Logger::error(const CompileError& e)
+    void Logger::error(const ShadingLanguageXError& e)
     {
         error(e.what());
-    }
-
-    void Logger::assert(const bool condition, const string& message)
-    {
-        if (condition)
-            error(message);
     }
 
     void Logger::disable()

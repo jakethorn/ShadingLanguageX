@@ -1,1 +1,9 @@
-ng008.mxsl, line 10: Cannot access nonlocal variables in parameterless function
+-- Runtime error ----------------------------------------- ng008.mxsl:10
+
+Cannot access nonlocal variables in parameterless function.
+
+    9 | {
+-> 10 |     return bar() + 1.0;
+   11 | }
+
+

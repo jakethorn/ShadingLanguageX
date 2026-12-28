@@ -1,0 +1,24 @@
+// every math node is evaluated at compile-time, so only the noise nodes are left
+
+float t_modulo = noise2d(amplitude=5.5 % 2.0);
+float t_power = noise2d(amplitude=2.0 ^ 3.0);
+float t_int_power = noise2d(amplitude=float{3 ^ 2});
+float t_absval = noise2d(amplitude=absval(-1.5));
+float t_sin = noise2d(amplitude=sin(0.5));
+float t_cos = noise2d(amplitude=cos(0.5));
+float t_sqrt = noise2d(amplitude=sqrt(16.0));
+float t_exp = noise2d(amplitude=exp(1.0));
+float t_min = noise2d(amplitude=min(4.0, 3.0, 5.0));
+float t_max = noise2d(amplitude=max(4.0, 3.0));
+float t_clamp = noise2d(amplitude=clamp(3.0));
+float t_mix = noise2d(amplitude=mix(10.0, 20.0, 0.25));
+float t_smoothstep = noise2d(amplitude=smoothstep(0.25));
+float t_magnitude = noise2d(amplitude=magnitude(vec2{3.0, 4.0}));
+float t_distance = noise2d(amplitude=distance(vec3{1.0, 1.0, 1.0}, vec3{1.0, 4.0, 5.0}));
+
+// vectors, where the last inputs can be floats
+vec3 t_min_vec = noise2d(amplitude=min(vec3{1.0, 5.0, 3.0}, 2.0));
+vec3 t_clamp_vec = noise2d(amplitude=clamp(vec3{-1.0, 0.5, 2.0}, 0.0, 1.0));
+vec3 t_mix_vec = noise2d(amplitude=mix(vec3{1.0, 2.0, 3.0}, vec3{0.0, 0.0, 0.0}, 0.5));
+vec3 t_mix_amounts = noise2d(amplitude=mix(vec3{1.0, 1.0, 1.0}, vec3{0.0, 0.0, 0.0}, vec3{0.0, 0.5, 1.0}));
+vec3 t_normalize = noise2d(amplitude=normalize(vec3{0.0, 3.0, 4.0}));

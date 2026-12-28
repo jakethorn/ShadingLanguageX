@@ -1,1 +1,8 @@
-funcquery005.mxsl, line 16: No function could be found with the name 'bar'
+-- Function resolution error ---------------------- funcquery005.mxsl:16
+
+No function could be found with the name: bar.
+
+   15 | 
+-> 16 | bar();
+
+

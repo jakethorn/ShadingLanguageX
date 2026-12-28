@@ -6,6 +6,7 @@
 
 #include "expressions/FunctionCall.h"
 
+#include "error_handling/errors/FunctionResolutionError.h"
 #include "expressions/MethodCall.h"
 #include "expressions/ThisExpression.h"
 #include "expressions/interface.h"
@@ -144,7 +145,7 @@ namespace mxslc::expressions
             arg.validate(param);
 
             if (func_->is_nodegraph() and not param.is_out())
-                throw CompileError{"Arguments cannot be passed to nodegraph functions"};
+                throw compile_error("Arguments cannot be passed to nodegraph functions.");
         }
     }
 

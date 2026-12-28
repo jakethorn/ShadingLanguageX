@@ -1,1 +1,8 @@
-errmsg011.mxsl, line 1: Non-void function 'foo' did not return a value
+-- Runtime error -------------------------------------- errmsg011.mxsl:1
+
+Non-void function 'foo' did not return a value.
+
+-> 1 | vec2 foo()
+   2 | {
+
+

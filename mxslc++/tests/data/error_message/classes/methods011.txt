@@ -1,1 +1,8 @@
-methods011.mxsl, line 12: No method could be found with the name 'A.sub'
+-- Function resolution error ------------------------ methods011.mxsl:12
+
+No method could be found with the name: A.sub.
+
+   11 | A a = {1.0, 2.0};
+-> 12 | constant(a.sub());
+
+

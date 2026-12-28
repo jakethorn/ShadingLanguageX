@@ -1,8 +1,8 @@
 """Generate the SLX signature listing of a MaterialX data library (the "Full listing" in stdlib.md).
 
 Usage:
-    python gen_stdlib.py <path/to/libraries/1.39.5>                      # print the listing
-    python gen_stdlib.py <path/to/libraries/1.39.5> --update ../references/stdlib.md
+    python gen_stdlib.py <path/to/libraries/1.39.6>                      # print the listing
+    python gen_stdlib.py <path/to/libraries/1.39.6> --update ../references/stdlib.md
 
 Mirrors how mxslc++ turns NodeDefs into functions (source/utils/load_mtlx.cpp):
   * function name   = NodeDef `node` attribute (category)
@@ -191,7 +191,7 @@ def format_group(cat, in_names, out_names, variants, types, multi_overload):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("libraries", type=Path, help="a versioned MaterialX libraries folder, e.g. libraries/1.39.5")
+    ap.add_argument("libraries", type=Path, help="a versioned MaterialX libraries folder, e.g. libraries/1.39.6")
     ap.add_argument("--update", type=Path, help="rewrite everything after the '# Full listing' heading of this file")
     args = ap.parse_args()
 

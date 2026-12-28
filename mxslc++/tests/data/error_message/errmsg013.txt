@@ -1,1 +1,8 @@
-errmsg013.mxsl, line 2: Variable or parameterless function not defined: y
+-- Runtime error -------------------------------------- errmsg013.mxsl:2
+
+Variable or parameterless function not defined: y.
+
+   1 | float x = 1.0;
+-> 2 | float z = y;
+
+

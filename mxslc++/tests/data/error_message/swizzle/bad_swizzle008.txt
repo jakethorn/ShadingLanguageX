@@ -1,1 +1,8 @@
-bad_swizzle008.mxsl, line 2: Cannot assign an expression of type vector2 to a variable or parameter of type vector3
+-- Type error ------------------------------------ bad_swizzle008.mxsl:2
+
+An expression of type vector2 cannot be assigned to a variable of type vector3.
+
+   1 | vec3 v;
+-> 2 | vec3 u = v.xy;
+
+

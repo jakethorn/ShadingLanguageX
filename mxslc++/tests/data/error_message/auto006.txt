@@ -1,1 +1,7 @@
-auto006.mxsl, line 1: Branch expressions do not evaluate to the same type
+-- Type error ------------------------------------------- auto006.mxsl:1
+
+If-expression branches do not evaluate to the same type.
+
+-> 1 | auto x = if (true) { "world" } else { 1.0 };
+
+

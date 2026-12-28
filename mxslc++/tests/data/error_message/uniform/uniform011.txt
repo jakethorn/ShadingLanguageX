@@ -1,1 +1,8 @@
-uniform011.mxsl, line 1: Uniform modifier can only be applied to parameter and argument variables
+-- Compile error ------------------------------------- uniform011.mxsl:1
+
+The 'uniform' modifier can only be applied to parameter and argument variables.
+
+-> 1 | uniform float a = constant();
+   2 | constant(a);
+
+

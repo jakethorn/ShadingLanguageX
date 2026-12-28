@@ -1,1 +1,10 @@
-mutable010.mxsl, line 7: Cannot assign value to non-mutable variable: a__0
+-- Runtime error ------------------------------------- mutable010.mxsl:7
+
+A value cannot be assigned to a non-mutable variable: const float a__0
+Use the mutable modifier if you want to change a variable after its definition.
+
+   6 | {
+-> 7 |     a = b;
+   8 |     return 3;
+
+

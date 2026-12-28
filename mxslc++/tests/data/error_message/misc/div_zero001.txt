@@ -1,0 +1,7 @@
+-- Value error -------------------------------------- div_zero001.mxsl:1
+
+Division by zero.
+
+-> 1 | int a = 1 / 0;
+
+

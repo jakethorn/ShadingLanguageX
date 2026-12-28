@@ -1,0 +1,5 @@
+// the library is added next to the MaterialX libraries, so the node graph of this function is still numbered after
+// NG_tiledimage_float of the MaterialX libraries
+#library "../../includes/my_lib.mtlx"
+float tiledimage_float => { float b = randomfloat(); return b; }
+float w = tiledimage_float + 1.0;

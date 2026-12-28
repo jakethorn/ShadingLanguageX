@@ -1,1 +1,9 @@
-ng022.mxsl, line 9: Variable not defined: this
+-- Runtime error ------------------------------------------ ng022.mxsl:9
+
+Variable not defined: this.
+
+    8 |     {
+->  9 |         return vec3{this.x, this.y, 0.0};
+   10 |     }
+
+

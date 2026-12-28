@@ -1,1 +1,8 @@
-comptime012.mxsl, line 1: Cannot assign an expression of type integer to a variable or parameter of type float
+-- Type error --------------------------------------- comptime012.mxsl:1
+
+An expression of type integer cannot be assigned to a variable of type float.
+
+-> 1 | float b = comptime node add<int>(in1=1, in2=1);
+   2 | constant(b);
+
+

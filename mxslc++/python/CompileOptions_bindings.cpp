@@ -48,15 +48,18 @@ void bind_compile_options(py::module_& m)
 
                 opts->set_sources(sources);
 
-                opts->includes = includes;
-                opts->libraries = libraries;
+                for (const fs::path& include : includes)
+                    opts->add_include(include);
+
+                for (const fs::path& library : libraries)
+                    opts->add_library(library);
 
                 for (const auto& [name, value] : globals)
                     opts->add_global(name, utils::to_cpp_variable(value));
 
                 opts->error_on_missing_globals = error_on_missing_globals;
                 opts->error_on_unused_globals = error_on_unused_globals;
-                opts->func_name = func_name;
+                opts->set_entry_function(func_name.value_or(""));
 
                 for (const py::handle& arg : func_args)
                     opts->add_entry_function_argument(utils::to_cpp_variable(arg));
@@ -118,8 +121,26 @@ void bind_compile_options(py::module_& m)
         .def("clear_sources", &CompileOptions::clear_sources)
         .def("has_source", &CompileOptions::has_source, py::arg("name"))
         .def("get_source", &CompileOptions::get_source, py::arg("name"))
-        .def_readwrite("includes", &CompileOptions::includes)
-        .def_readwrite("libraries", &CompileOptions::libraries)
+        .def_property("includes",
+            [](const CompileOptions& opts) {
+                return opts.includes();
+            },
+            [](CompileOptions& opts, const vector<fs::path>& includes) {
+                opts.clear_includes();
+                for (const fs::path& include : includes)
+                    opts.add_include(include);
+            }
+        )
+        .def_property("libraries",
+            [](const CompileOptions& opts) {
+                return opts.libraries();
+            },
+            [](CompileOptions& opts, const vector<fs::path>& libraries) {
+                opts.clear_libraries();
+                for (const fs::path& library : libraries)
+                    opts.add_library(library);
+            }
+        )
         .def_property("globals",
             [](const CompileOptions& opts) {
                 return opts.globals();
@@ -132,7 +153,16 @@ void bind_compile_options(py::module_& m)
         )
         .def_readwrite("error_on_missing_globals", &CompileOptions::error_on_missing_globals)
         .def_readwrite("error_on_unused_globals", &CompileOptions::error_on_unused_globals)
-        .def_readwrite("func_name", &CompileOptions::func_name)
+        .def_property("func_name",
+            [](const CompileOptions& opts) -> optional<string> {
+                if (opts.has_entry_function())
+                    return opts.entry_function();
+                return std::nullopt;
+            },
+            [](CompileOptions& opts, const optional<string>& func_name) {
+                opts.set_entry_function(func_name.value_or(""));
+            }
+        )
         .def_property("func_args",
             [](const CompileOptions& opts) {
                 return opts.entry_function_arguments();

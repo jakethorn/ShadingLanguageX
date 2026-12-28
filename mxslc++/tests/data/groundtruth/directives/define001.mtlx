@@ -1,5 +1,34 @@
 <?xml version="1.0"?>
 <materialx version="1.39">
+  <nodedef name="ND_foo" node="foo">
+    <output name="out" type="color3" />
+    <input name="rgb" type="float" value="0" />
+  </nodedef>
+  <nodegraph name="NG_foo" nodedef="ND_foo">
+    <convert name="var__0" type="color3">
+      <input name="in" type="float" interfacename="rgb" />
+    </convert>
+    <output name="out" type="color3" nodename="var__0" />
+  </nodegraph>
+  <nodedef name="ND_foo2" node="foo">
+    <output name="out" type="color3" />
+    <input name="r" type="float" value="0" />
+    <input name="g" type="float" value="0" />
+    <input name="b" type="float" value="0" />
+  </nodedef>
+  <nodegraph name="NG_foo2" nodedef="ND_foo2">
+    <combine3 name="var__0" type="color3">
+      <input name="in1" type="float" interfacename="r" />
+      <input name="in2" type="float" interfacename="g" />
+      <input name="in3" type="float" interfacename="b" />
+    </combine3>
+    <output name="out" type="color3" nodename="var__0" />
+  </nodegraph>
+  <foo name="c" type="color3">
+    <input name="r" type="float" value="0.5" />
+    <input name="g" type="float" value="1" />
+    <input name="b" type="float" value="0.5" />
+  </foo>
   <multiply name="var__0" type="float">
     <input name="in1" type="float" value="3.14" />
     <input name="in2" type="float" value="2" />
@@ -20,18 +49,18 @@
     <input name="in1" type="float" value="0.5" />
     <input name="in2" type="float" value="2.2" />
   </power>
-  <combine3 name="d" type="color3">
-    <input name="in1" type="float" nodename="var__1" />
-    <input name="in2" type="float" nodename="var__2" />
-    <input name="in3" type="float" nodename="var__3" />
-  </combine3>
+  <foo name="d" type="color3">
+    <input name="r" type="float" nodename="var__1" />
+    <input name="g" type="float" nodename="var__2" />
+    <input name="b" type="float" nodename="var__3" />
+  </foo>
   <power name="var__4" type="float">
     <input name="in1" type="float" value="0.5" />
     <input name="in2" type="float" value="2.2" />
   </power>
-  <convert name="e" type="color3">
-    <input name="in" type="float" nodename="var__4" />
-  </convert>
+  <foo name="e" type="color3">
+    <input name="rgb" type="float" nodename="var__4" />
+  </foo>
   <power name="var__5" type="float">
     <input name="in1" type="float" value="0.5" />
     <input name="in2" type="float" value="2.2" />
@@ -40,7 +69,7 @@
     <input name="in1" type="float" value="1" />
     <input name="in2" type="float" nodename="var__5" />
   </subtract>
-  <convert name="f" type="color3">
-    <input name="in" type="float" nodename="var__6" />
-  </convert>
+  <foo name="f" type="color3">
+    <input name="rgb" type="float" nodename="var__6" />
+  </foo>
 </materialx>

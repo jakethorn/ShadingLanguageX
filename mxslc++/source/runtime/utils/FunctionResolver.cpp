@@ -2,16 +2,14 @@
 // Created by jaket on 27/06/2026.
 //
 
-#include <cassert>
-
 #include "runtime/utils/FunctionResolver.h"
 
-#include "errors/AmbiguousFunctionError.h"
+#include "error_handling/errors/FunctionResolutionError.h"
+#include "error_handling/errors/CompileError.h"
 #include "runtime/ArgumentList.h"
 #include "runtime/Function.h"
 #include "runtime/Scope.h"
 #include "runtime/Type.h"
-#include "utils/string_utils.h"
 
 namespace mxslc::runtime_utils
 {
@@ -53,12 +51,18 @@ namespace mxslc::runtime_utils
         }
 
         if (checked_funcs.empty())
-            checked_funcs = scope().get_functions(*query_.name);
+        {
+            FunctionQuery simple_query;
+            if (query_.class_type) simple_query.class_type = query_.class_type;
+            if (query_.name) simple_query.name = query_.name;
+
+            checked_funcs = scope().get_functions(simple_query);
+        }
 
         if (underlying_errors_.empty())
-            throw AmbiguousFunctionError{query_, checked_funcs};
+            throw FunctionResolutionError{query_, checked_funcs};
         else
-            throw AmbiguousFunctionError{underlying_errors_[0]};
+            throw FunctionResolutionError{underlying_errors_[0]};
     }
 
     FuncPtr FunctionResolver::resolve(const Scope*& scope, vector<FuncPtr>& checked_funcs) const
@@ -114,9 +118,9 @@ namespace mxslc::runtime_utils
 
     namespace
     {
-        bool is_function_resolution_error(const string& error_message)
+        bool is_function_resolution_error(const CompileError& error)
         {
-            return not string_utils::starts_with(error_message, "Cannot assign");
+            return error.category() == "Function resolution error";
         }
     }
 
@@ -131,8 +135,8 @@ namespace mxslc::runtime_utils
             if (arg.is_initialized() or arg.try_init(target_types))
                 initialized_arg_count++;
 
-            if (arg.has_error() and is_function_resolution_error(arg.error_message()))
-                underlying_errors_.emplace_back(arg.error_message());
+            if (arg.has_error() and is_function_resolution_error(arg.error()))
+                underlying_errors_.emplace_back(arg.error().message());
         }
 
         return initialized_arg_count;
@@ -165,7 +169,7 @@ namespace mxslc::runtime_utils
             return nullptr;
         if (default_funcs.size() == 1)
             return default_funcs.front();
-        throw CompileError{"More than one default function found during function resolution"};
+        throw runtime_error("More than one default function found during function resolution.");
     }
 
     void FunctionResolver::perform_implicit_casts(const FuncPtr& func) const

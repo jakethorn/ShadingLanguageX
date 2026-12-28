@@ -6,7 +6,7 @@
 #library "utils.mtlx" // nodes
 // <-------- keyword.control.directive.include.slx
 //                    ^^^^^^^^ comment.line.double-slash.slx
-#version 1.39.5
+#version 1.39.6
 // <-------- keyword.control.directive.version.slx
 //       ^^^^^^ constant.numeric.version.slx
 #define PI 3.14

@@ -1,1 +1,8 @@
-switch101.mxsl, line 2: Switch expression has no cases
+-- Syntax error --------------------------------------- switch101.mxsl:2
+
+Switch expression has no cases.
+
+   1 | float i = randomfloat();
+-> 2 | float a = switch(i) { };
+
+

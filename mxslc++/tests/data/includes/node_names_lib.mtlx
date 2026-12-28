@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <nodedef name="ND_node_names_lib_remap" node="remap">
+    <output name="out" type="float" />
+    <input name="x" type="float" value="0" />
+  </nodedef>
+</materialx>

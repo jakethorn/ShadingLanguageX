@@ -4,6 +4,7 @@
 
 #include "utils/swizzle_utils.h"
 
+#include "error_handling/errors/InternalError.h"
 #include "runtime/Type.h"
 #include "runtime/utils/invoke.h"
 #include "runtime/variables/Variable.h"
@@ -71,7 +72,7 @@ namespace mxslc::swizzle_utils
                 return Type::Color4;
         }
 
-        throw CompileError{"Invalid swizzle: " + swizzle};
+        throw InternalError{"Invalid swizzle: " + swizzle + "."};
     }
 
     int get_channel_index(const char channel)
@@ -85,7 +86,7 @@ namespace mxslc::swizzle_utils
         if (channel == 'w' or channel == 'a')
             return 3;
 
-        throw CompileError{"Invalid swizzle channel: "s + channel};
+        throw InternalError{"Invalid swizzle channel: "s + channel + "."};
     }
 
     bool is_swizzle(const string& swizzle)

@@ -1,1 +1,8 @@
-Unterminated #if directive
+-- Preprocess error ---------------------------- bad_directive002.mxsl:1
+
+Unterminated #if directive.
+
+-> 1 | #if 1
+   2 | float a = 1.0;
+
+

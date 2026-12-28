@@ -8,8 +8,8 @@
 
 #include "Primitive.h"
 #include "runtime/Type.h"
-#include "errors/CompileError.h"
-#include "errors/MaterialXValidateError.h"
+#include "error_handling/errors/CompileError.h"
+#include "error_handling/errors/MaterialXValidateError.h"
 #include "utils/Logger.h"
 
 namespace mxslc::mtlx_utils
@@ -79,7 +79,7 @@ namespace mxslc::mtlx_utils
         if (node_def)
             return node_def;
 
-        throw CompileError{"Cannot find NodeDef for " + node->getCategory()};
+        throw materialx_error("Cannot find NodeDef for " + node->getCategory() + ".");
     }
 
     mx::NodeDefPtr get_node_def(const mx::NodeGraphPtr& node_graph, const mx::DocumentPtr& mtlx_lib)
@@ -92,7 +92,7 @@ namespace mxslc::mtlx_utils
         if (node_def)
             return node_def;
 
-        throw CompileError{"Cannot find NodeDef for " + node_graph->getName()};
+        throw materialx_error("Cannot find NodeDef for " + node_graph->getName() + ".");
     }
 
     mx::NodeGraphPtr get_node_graph(const mx::NodeDefPtr& node_def)
@@ -211,6 +211,20 @@ namespace mxslc::mtlx_utils
     void remove_port(const mx::PortElementPtr& port)
     {
         port->getParent()->removeChild(port->getName());
+    }
+
+    void add_data_library(const mx::DocumentPtr& doc, const mx::ConstDocumentPtr& library)
+    {
+        if (not doc->hasDataLibrary())
+        {
+            doc->setDataLibrary(library);
+            return;
+        }
+
+        const mx::DocumentPtr data_library = mx::createDocument();
+        data_library->importLibrary(library);
+        data_library->setDataLibrary(doc->getDataLibrary());
+        doc->setDataLibrary(data_library);
     }
 
     void validate(const mx::DocumentPtr& doc)

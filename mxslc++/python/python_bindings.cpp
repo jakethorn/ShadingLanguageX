@@ -12,6 +12,7 @@
 #include "Decompiler_bindings.h"
 #include "Macro_bindings.h"
 #include "reflect_bindings.h"
+#include "ShadingLanguageXError_bindings.h"
 
 PYBIND11_MODULE(_mxslc, m)
 {
@@ -20,6 +21,7 @@ PYBIND11_MODULE(_mxslc, m)
     m.attr("__version__") = MXSLCXX_PY_VERSION;
 #endif
 
+    bind_shading_language_x_error(m);
     bind_macro(m);
     bind_variable(m);
     bind_create_variable(m);

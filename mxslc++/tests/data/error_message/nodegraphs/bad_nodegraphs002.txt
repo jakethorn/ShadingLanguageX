@@ -1,1 +1,9 @@
-bad_nodegraphs002.mxsl, line 3: Nodegraph function parameter 'x' must have a default value
+-- Compile error ------------------------------ bad_nodegraphs002.mxsl:3
+
+Nodegraph function parameter 'x' must have a default value.
+
+   2 | [[nodegraph]]
+-> 3 | float foo(float x, float y)
+   4 | {
+
+

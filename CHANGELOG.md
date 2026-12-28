@@ -1,3 +1,36 @@
+# (mxslc++) Version 0.5.0
+
+### Languages Features
+
+* Added `geomprop(x)` syntax to set `defaultgeomprop` attributes on input elements (link)
+* Added node expressions which allows the compiler to emit arbitrary MaterialX nodes (link)
+* Added logical operator keywords `and`, `or`, `xor` and `not` (link)
+* Added `filename` literals and constructor (link)
+* Added block statements (link)
+
+### Error Reporting
+
+* Improved error message formatting.
+* Improved error source location reporting.
+* Multiple scanning and parsing errors are now reported at once.
+* Added error categories (e.g., `Runtime error` `Syntax error`; link)
+
+### Other Improvements
+
+* Updated reflection API (link)
+* Added Python stubs. IDEs should now give code completion suggestions.
+* Added more compile-time node evaluations.
+* Updated to MaterialX 1.39.6.
+* Updated official VS Code and Houdini extensions to use the new reflection and error reporting APIs.
+
+### Bug Fixes
+
+* Defining the same function twice now shows the correct error.
+* Compile-time evaluations that would have resulted in a NaN or Inf now default back to MaterialX nodes.
+* Fixed `fract` and `modulo` to give the same result as MaterialX.
+* Fixed divide by zero crash in the preprocessor.
+* And more...
+
 # (mxslc++) Version 0.4.0
 
 ### Language Features

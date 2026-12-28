@@ -1,0 +1,2 @@
+float r = randomfloat();
+float a = r * divide(1.0, 0.0);

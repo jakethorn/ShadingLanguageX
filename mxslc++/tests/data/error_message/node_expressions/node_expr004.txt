@@ -1,1 +1,7 @@
-node_expr004.mxsl, line 1: Ambiguously typed node expression
+-- Type error -------------------------------------- node_expr004.mxsl:1
+
+Unable to infer the type of the node expression: nodefoo.
+
+-> 1 | bool nm6 = node bar(in1=node foo());
+
+

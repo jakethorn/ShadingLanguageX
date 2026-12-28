@@ -1,1 +1,9 @@
-bad_return_stmt004.mxsl, line 3: Must return a value from non-void function 'foo'
+-- Runtime error ----------------------------- bad_return_stmt004.mxsl:3
+
+Must return a value from non-void function 'foo'.
+
+   2 | {
+-> 3 |     return;
+   4 | }
+
+

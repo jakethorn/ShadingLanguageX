@@ -1,1 +1,8 @@
-errmsg014.mxsl, line 6: No function could be found with the name 'bar'
+-- Function resolution error -------------------------- errmsg014.mxsl:6
+
+No function could be found with the name: bar.
+
+   5 | 
+-> 6 | float b = bar();
+
+

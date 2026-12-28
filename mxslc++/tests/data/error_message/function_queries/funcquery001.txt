@@ -1,3 +1,11 @@
-funcquery001.mxsl, line 17: No function could be found with the signature 'foo(b)'
+-- Function resolution error ---------------------- funcquery001.mxsl:17
+
+No function could be found with the signature:
+    foo(B)
 Possible match:
-void foo(A a)
+    void foo(A a)
+
+   16 | B b;
+-> 17 | foo(b);
+
+

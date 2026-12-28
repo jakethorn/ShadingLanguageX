@@ -1,1 +1,9 @@
-bad_nodegraphs004.mxsl, line 7: Invalid node graph input. You cannot reference variables from an enclosing function in a nodegraph function.
+-- Serialize error ---------------------------- bad_nodegraphs004.mxsl:7
+
+Invalid node graph input. You cannot reference variables from an enclosing function in a nodegraph function.
+
+   6 | 
+-> 7 |     nodegraph float foo(float x = a, float y = b)
+   8 |     {
+
+

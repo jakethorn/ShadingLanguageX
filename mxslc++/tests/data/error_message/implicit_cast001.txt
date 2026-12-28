@@ -1,1 +1,8 @@
-implicit_cast001.mxsl, line 7: Temporary variable being passed to ref or out parameter 'a'
+-- Runtime error ------------------------------- implicit_cast001.mxsl:7
+
+Temporary variable being passed to ref or out parameter 'a'.
+
+   6 | mutable vec2 v;
+-> 7 | foo(v);
+
+

@@ -56,7 +56,7 @@ namespace mxslc::statements
         type_ = scope().resolve_type(type_);
 
         if (mods_.contains(TokenType::Uniform))
-            throw CompileError{"Uniform modifier can only be applied to parameter and argument variables"};
+            throw compile_error("The 'uniform' modifier can only be applied to parameter and argument variables.");
     }
 
     void VariableDefinition::execute_impl() const
@@ -83,6 +83,7 @@ namespace mxslc::statements
             value = create_variable(type_);
 
         const VarPtr var = create_variable(mods_.without(TokenType::Global, TokenType::Geomprop), type_, value);
+        var->set_debug_info(token_);
         var->add_to_scope(name_);
 
         if (is_global)

@@ -1,1 +1,4 @@
-bad_swizzle007.mxsl, line 2: Invalid swizzle: rg
+-- Internal error ------------------------------------------------------
+
+Invalid swizzle: rg.
+

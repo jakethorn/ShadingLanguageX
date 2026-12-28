@@ -1,5 +1,10 @@
-float a1 = |float{true and false}|;
-float a2 = |float{true or false}|;
-float a3 = |float{true xor false}|;
-float a4 = |float{true & false}|;
-float a5 = |float{true ^ false}|;
+float foo(bool b)
+{
+    return float{b};
+}
+
+float a1 = |foo(true and false)|;
+float a2 = |foo(true or false)|;
+float a3 = |foo(true xor false)|;
+float a4 = |foo(true & false)|;
+float a5 = |foo(true ^ false)|;

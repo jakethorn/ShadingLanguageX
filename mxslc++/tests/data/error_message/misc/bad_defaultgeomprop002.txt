@@ -1,1 +1,8 @@
-bad_defaultgeomprop002.mxsl, line 1: Cannot assign an expression of type vector2 to a variable or parameter of type string
+-- Type error ---------------------------- bad_defaultgeomprop002.mxsl:1
+
+An expression of type vector2 cannot be assigned to a variable of type string.
+
+-> 1 | float foo(string s = geomprop(UV0))
+   2 | {
+
+

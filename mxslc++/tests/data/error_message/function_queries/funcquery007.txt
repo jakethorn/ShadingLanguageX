@@ -1,1 +1,8 @@
-funcquery007.mxsl, line 6: Variable or parameterless function not defined: something
+-- Runtime error ----------------------------------- funcquery007.mxsl:6
+
+Variable or parameterless function not defined: something.
+
+   5 | 
+-> 6 | int i = foo(something);
+
+

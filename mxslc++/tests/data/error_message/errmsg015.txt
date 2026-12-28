@@ -1,1 +1,7 @@
-errmsg015.mxsl, line 1: 'inline' is not a valid modifier here
+-- Compile error -------------------------------------- errmsg015.mxsl:1
+
+'inline' is not a valid modifier here.
+
+-> 1 | inline float x = 1.0;
+
+

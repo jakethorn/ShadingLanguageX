@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { parentPort, workerData } from 'node:worker_threads';
 import {
     ENGINE_LOAD_ERROR,
+    type CompileErrorInfo,
     type CompileRequest,
     type EngineMessage,
     type EngineRequest,
@@ -83,8 +84,13 @@ function compile(mx: MxslcModule, request: CompileRequest): string {
     }
 }
 
-function describeError(error: unknown): { errorName: string; errorMessage: string } {
-    if (error instanceof Error) return { errorName: error.name, errorMessage: error.message };
+// The compiler's errors also list each error it reported. See rethrow_as_js_error in JsMxslc.cpp.
+interface MxslcError extends Error {
+    errors?: CompileErrorInfo[];
+}
+
+function describeError(error: unknown): { errorName: string; errorMessage: string; errors?: CompileErrorInfo[] } {
+    if (error instanceof Error) return { errorName: error.name, errorMessage: error.message, errors: (error as MxslcError).errors };
     return { errorName: 'Error', errorMessage: String(error) };
 }
 

@@ -1,0 +1,8 @@
+-- Value error -------------------------------- divide_by_zero002.mxsl:1
+
+Division by zero.
+
+-> 1 | #if 5.0 / 0.0 > 1.0
+   2 | float a = randomfloat();
+
+

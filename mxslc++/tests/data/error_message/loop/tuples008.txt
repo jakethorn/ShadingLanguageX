@@ -1,1 +1,8 @@
-tuples008.mxsl, line 1: Cannot assign an expression of type integer to a variable or parameter of type tuple<integer>
+-- Type error ----------------------------------------- tuples008.mxsl:1
+
+An expression of type integer cannot be assigned to a variable of type tuple<integer>.
+
+-> 1 | for (int i from 1)
+   2 | {
+
+

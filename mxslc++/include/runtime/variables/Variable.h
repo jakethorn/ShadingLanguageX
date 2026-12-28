@@ -34,6 +34,9 @@ namespace mxslc::runtime
 
         const string& name() const;
 
+        void set_debug_info(const DebugInfo& debug_info);
+        const DebugInfo& debug_info() const { return debug_info_; }
+
         virtual bool is_assignable() const;
         virtual bool is_temporary() const;
         virtual bool is_local();
@@ -75,6 +78,7 @@ namespace mxslc::runtime
         bool is_external() const { return is_external_; }
         void set_is_external();
 
+        string signature() const;
         string to_string() const override;
 
     protected:
@@ -94,6 +98,8 @@ namespace mxslc::runtime
         vector<VarPtr> children_;
         ValuePtr value_;
         string name_;
+        DebugInfo debug_info_;
+
         Scope* defining_scope_{nullptr};
         bool is_initialized_{false};
         bool is_external_{false};

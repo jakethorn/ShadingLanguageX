@@ -1,1 +1,8 @@
-tuples002.mxsl, line 1: Cannot assign an expression of type {float, float, float} to a variable or parameter of type {integer, integer, integer}
+-- Type error ----------------------------------------- tuples002.mxsl:1
+
+An expression of type {float, float, float} cannot be assigned to a variable of type {integer, integer, integer}.
+
+-> 1 | {int, int, int} a = 1.0 to 3.0;
+   2 | constant(a[0]);
+
+

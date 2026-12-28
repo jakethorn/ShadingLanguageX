@@ -22,7 +22,7 @@ def test_entry_func_with_complex_args():
 
 
 def test_entry_func_with_incorrect_name():
-    with pytest.raises(RuntimeError):
+    with pytest.raises(RuntimeError, match="boo"):
         opts = mxslc.CompileOptions(func_name="boo", func_args=[6.66, (1.0, 0.0, 0.0), "world"])
         mxslc.compile_file_to_string(get_data_path("entry004.mxsl"), opts)
 

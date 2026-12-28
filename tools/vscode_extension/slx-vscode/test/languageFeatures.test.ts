@@ -64,7 +64,7 @@ const signature = (outputType: string, inputs: NodeSignature['inputs']): NodeSig
     nodedef: `ND_${outputType}`,
     inputs,
     outputs: [{ name: 'out', type: outputType }],
-    versions: ['1.39.5'],
+    versions: ['1.39.6'],
 });
 
 test('formatDefaultValue writes defaults as SLX', () => {
@@ -108,10 +108,10 @@ const language = SlxLanguage.load(path.resolve(__dirname, '../../data'));
 const skip = language ? false : 'data/ has not been generated';
 
 test('the language data has the nodes of each MaterialX version', { skip }, () => {
-    const image = language!.nodeSignatures('image', '1.39.5');
+    const image = language!.nodeSignatures('image', '1.39.6');
     assert.ok(image.length > 1);
     assert.ok(image[0].inputs.some((i) => i.name === 'texcoord' && i.defaultgeomprop === 'UV0'));
-    assert.ok(language!.nodeNames('1.39.5').includes('hextiledimage'));
+    assert.ok(language!.nodeNames('1.39.6').includes('hextiledimage'));
     assert.ok(!language!.nodeNames('1.38.10').includes('hextiledimage'));
     assert.ok(language!.stdlibOverloads('min').length > 0);
     assert.equal(language!.canonicalType('vec3'), 'vector3');
@@ -119,19 +119,19 @@ test('the language data has the nodes of each MaterialX version', { skip }, () =
 
 test('resolveVersion uses the closest version there is data for', { skip }, () => {
     assert.equal(language!.resolveVersion('1.39.4'), '1.39.4');
-    assert.equal(language!.resolveVersion('1.39.9'), '1.39.5');
+    assert.equal(language!.resolveVersion('1.39.9'), '1.39.6');
     assert.equal(language!.resolveVersion('1.0.0'), '1.38.10');
 });
 
 test('formatNodeHover lists one input per line for a node with one signature', { skip }, () => {
-    const hover = formatNodeHover('standard_surface', language!.nodeSignatures('standard_surface', '1.39.5'), '1.39.5');
+    const hover = formatNodeHover('standard_surface', language!.nodeSignatures('standard_surface', '1.39.6'), '1.39.6');
     assert.match(hover, /^```slx\nsurfaceshader standard_surface\(\n {4}float base = 1\.0,\n {4}color3 base_color = color3\{0\.8, 0\.8, 0\.8\},/);
-    assert.match(hover, /\n```\nMaterialX 1\.39\.5 node · pbr$/);
+    assert.match(hover, /\n```\nMaterialX 1\.39\.6 node · pbr$/);
 });
 
 test('formatNodeHover links to the specification', () => {
-    const hover = formatNodeHover('add', [signature('float', [{ name: 'in1', type: 'float' }])], '1.39.5', 'https://example.com/spec.md#node-add');
-    assert.match(hover, /MaterialX 1\.39\.5 node · \[MaterialX specification\]\(https:\/\/example\.com\/spec\.md#node-add\)$/);
+    const hover = formatNodeHover('add', [signature('float', [{ name: 'in1', type: 'float' }])], '1.39.6', 'https://example.com/spec.md#node-add');
+    assert.match(hover, /MaterialX 1\.39\.6 node · \[MaterialX specification\]\(https:\/\/example\.com\/spec\.md#node-add\)$/);
 });
 
 test('the language data links nodes to their section of the specification', { skip }, () => {

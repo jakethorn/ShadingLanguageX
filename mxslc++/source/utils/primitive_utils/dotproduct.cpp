@@ -16,7 +16,7 @@ namespace mxslc::primitive_utils
         DOT_IF(mx::Vector3)
         DOT_IF(mx::Vector4)
 
-        throw CompileError{"Cannot dotproduct values of type '" + in1.type_name() + "' and '" + in2.type_name() + "'"};
+        throw type_error("Cannot dotproduct values of type '" + in1.type_name() + "' and '" + in2.type_name() + "'.");
     }
 }
 

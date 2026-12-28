@@ -1,1 +1,8 @@
-colonop005.mxsl, line 2: Variable of type 'surfaceshader' does not have a port or valid swizzle with the name: base_colo
+-- Type error ---------------------------------------- colonop005.mxsl:2
+
+Variable of type 'surfaceshader' does not have a port or swizzle with the name: base_colo.
+
+   1 | surfaceshader surface = standard_surface();
+-> 2 | surface.base_colo = randomcolor();
+
+

@@ -8,8 +8,13 @@ add_library(mxslc_lib
         TokenType.cpp
         Primitive.cpp
         CompileOptions.cpp
-        errors/CompileError.cpp
-        errors/AmbiguousFunctionError.cpp
+        error_handling/errors/ShadingLanguageXError.cpp
+        error_handling/errors/FunctionResolutionError.cpp
+        error_handling/errors/AggregateError.cpp
+        error_handling/error_messages.cpp
+        error_handling/DebugInfo.cpp
+        error_handling/ErrorReporter.cpp
+        error_handling/ErrorContext.cpp
         decompile/SourceCode.cpp
         decompile/decompile.cpp
         decompile/Decompiler.cpp
@@ -113,6 +118,10 @@ add_library(mxslc_lib
         utils/primitive_utils/round.cpp
         utils/primitive_utils/fract.cpp
         utils/primitive_utils/dotproduct.cpp
+        utils/primitive_utils/componentwise_nodes.cpp
+        utils/primitive_utils/vector_nodes.cpp
+        utils/primitive_utils/matrix_nodes.cpp
+        utils/primitive_utils/validation_functions.cpp
         serialize/Serializer.cpp
         serialize/serialize_constexpr.cpp
         serialize/serialize_constexpr_wrapper.cpp

@@ -1,0 +1,9 @@
+void myfunc<int>(float a, T b, filename c)
+{
+
+}
+
+void myfunc<float>(T x, int y, filename z)
+{
+
+}

@@ -47,6 +47,7 @@ namespace mxslc::mtlx_utils
     void clear_binding(const mx::PortElementPtr& port, const string& new_value);
     void remove_port(const mx::PortElementPtr& port);
 
+    void add_data_library(const mx::DocumentPtr& doc, const mx::ConstDocumentPtr& library);
     void validate(const mx::DocumentPtr& doc);
 }
 

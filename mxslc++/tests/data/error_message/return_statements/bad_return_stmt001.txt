@@ -1,1 +1,7 @@
-bad_return_stmt001.mxsl, line 1: Stack unwind error. There is likely a return statement in an invalid location.
+-- Runtime error ----------------------------- bad_return_stmt001.mxsl:1
+
+Stack unwind error. There is likely a return statement in an invalid location.
+
+-> 1 | return 1;
+
+

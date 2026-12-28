@@ -255,7 +255,7 @@ async function convertMtlxToMxsl() {
         editorMxsl.setValue(result);
         logMessage(`MTLX decompiled to MXSL (${result.length} chars)`, 'success');
     } catch (err) {
-        logMessage('Decompile error: ' + errorMessage(err), 'error');
+        logMessage(errorMessage(err), 'error');
     }
 }
 
@@ -275,7 +275,7 @@ async function convertMxslToMtlx() {
         editorMtlx.setValue(result);
         logMessage(`MXSL compiled to MTLX (${result.length} chars)`, 'success');
     } catch (err) {
-        logMessage('Compile error: ' + errorMessage(err), 'error');
+        logMessage(errorMessage(err), 'error');
     }
 }
 

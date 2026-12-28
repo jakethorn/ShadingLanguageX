@@ -1,3 +1,11 @@
-funcquery008.mxsl, line 6: No function could be found with the signature 'integer foo(1)'
+-- Function resolution error ----------------------- funcquery008.mxsl:6
+
+No function could be found with the signature:
+    integer foo(integer)
 Possible match:
-void foo(integer i)
+    void foo(integer i)
+
+   5 | 
+-> 6 | int i = foo(1);
+
+

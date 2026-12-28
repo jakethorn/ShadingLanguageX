@@ -1,7 +1,7 @@
 # Standard library: MaterialX nodes as SLX functions
 
 Every NodeDef in the target MaterialX data library (stdlib, pbrlib, bxdf, nprlib, lights, cmlib) is
-callable without any `#include`. The listing at the end was generated from the MaterialX **1.39.5**
+callable without any `#include`. The listing at the end was generated from the MaterialX **1.39.6**
 NodeDefs using the compiler's own mapping rules. Every line was compile-checked with both positional and
 named arguments, except the uncallable nodes listed below.
 
@@ -109,7 +109,7 @@ Listing notation:
 
 ---
 
-# Full listing (MaterialX 1.39.5)
+# Full listing (MaterialX 1.39.6)
 
 ## stdlib
 
@@ -224,8 +224,10 @@ Listing notation:
 - `color4 matte(color4 fg = 0.0, color4 bg = 0.0, float mix = 1.0)`
 - `T max<T>(T in1 = 0.0, T in2 = 0.0)` — T: float|vec2|vec3|vec4|color3|color4
 - `T max(T in1 = 0.0, float in2 = 0.0)` — T: vec2|vec3|vec4|color3|color4
+- `float maxcomponent<V>(V in = 0.0)` — V: vec2|vec3|vec4|color3|color4
 - `T min<T>(T in1 = 0.0, T in2 = 0.0)` — T: float|vec2|vec3|vec4|color3|color4
 - `T min(T in1 = 0.0, float in2 = 0.0)` — T: vec2|vec3|vec4|color3|color4
+- `float mincomponent<V>(V in = 0.0)` — V: vec2|vec3|vec4|color3|color4
 - `T minus<T>(T fg = 0.0, T bg = 0.0, float mix = 1.0)` — T: float|color3|color4
 - `T mix(T fg, T bg, float mix = 0.0)` — T: BSDF|EDF|VDF
 - `T mix<T>(T fg = 0.0, T bg = 0.0, T mix = 0.0)` — T: float|vec2|vec3|vec4|color3|color4
@@ -413,7 +415,11 @@ Listing notation:
 - `T g22_ap1_to_lin_rec709<T>(T in)` — T: color3|color4
 - `T g22_rec709_to_lin_rec709<T>(T in)` — T: color3|color4
 - `T lin_adobergb_to_lin_rec709<T>(T in)` — T: color3|color4
+- `T lin_ap0_scene_to_lin_rec709<T>(T in)` — T: color3|color4
+- `T lin_ciexyzd65_scene_to_lin_rec709<T>(T in)` — T: color3|color4
 - `T lin_displayp3_to_lin_rec709<T>(T in)` — T: color3|color4
+- `T lin_rec2020_scene_to_lin_rec709<T>(T in)` — T: color3|color4
 - `T rec709_display_to_lin_rec709<T>(T in)` — T: color3|color4
+- `T srgb_ap1_scene_to_lin_rec709<T>(T in)` — T: color3|color4
 - `T srgb_displayp3_to_lin_rec709<T>(T in)` — T: color3|color4
 - `T srgb_texture_to_lin_rec709<T>(T in)` — T: color3|color4

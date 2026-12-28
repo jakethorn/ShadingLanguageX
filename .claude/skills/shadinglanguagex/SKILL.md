@@ -6,7 +6,7 @@ description: Write, debug, explain and compile ShadingLanguageX (SLX), the C-lik
 # ShadingLanguageX (SLX)
 
 SLX is a small C-like language whose programs compile to MaterialX documents. Everything here was
-verified against the mxslc++ compiler (v0.3.x, MaterialX 1.39.5 libraries). Where the official docs and
+verified against the mxslc++ compiler (v0.3.x, MaterialX 1.39.6 libraries). Where the official docs and
 the compiler disagree, this skill follows the compiler.
 
 ## Mental model: the compiler *runs* your program
@@ -91,7 +91,7 @@ print expr, expr;   typeof(x).name   typeof(x).str   default   default(T)   null
 ## Rules that trip people up, especially coming from GLSL or HLSL
 
 1. **Constructors use braces**: `vec3{1, 0, 0}`, never `vec3(1, 0, 0)` (error: *No function could be found with
-   the name 'vec3'*). Argument counts must match an overload exactly: `vec3{x, y}` is an error, and so is
+   the name: vec3.*). Argument counts must match an overload exactly: `vec3{x, y}` is an error, and so is
    `vec4{x, v2}`. Valid forms: `T{}`, `T{scalar}` (splat or convert), all components, or vector/scalar mixes
    such as `vec3{v2, z}`, `vec3{x, v2}`, `vec4{v3, w}`, `vec4{v2, v2}`, `vec4{x, v2, w}`. `vec4{}` and
    `color4{}` are all zeros. Matrices are built from their rows, `mat3{vec3{2, 0, 0}, vec3{0, 2, 0}, vec3{0, 0, 1}}`
@@ -129,8 +129,8 @@ print expr, expr;   typeof(x).name   typeof(x).str   default   default(T)   null
     (`0 to 3` is 0,1,2,3, and `5 to 1` is empty), and their bounds must be compile-time. There is no
     `break`, `while`, or C-style `for (;;)`. A plain vector isn't iterable, so index it instead.
 12. **Runtime branching**: use if-expressions. An `if` *statement* on a runtime value fails with
-    *Variable is not available at compile-time*. The `else` branch is mandatory except in a plain
-    assignment `x = if (c) { a };`.
+    *You are trying to use a value that is not known at compile-time*. The `else` branch is mandatory
+    except in a plain assignment `x = if (c) { a };`.
 13. **Declare before use**: functions, types and variables must be defined above their first use, and
     there is no recursion. Strings have no escape sequences. There are no hex literals; floats accept
     `1.`, `.5`, `2e3` and `1.5f`.
@@ -152,7 +152,7 @@ print expr, expr;   typeof(x).name   typeof(x).str   default   default(T)   null
 18. **Nodes without a NodeDef**, such as renderer-specific nodes whose library isn't loaded, are made
     with a node expression: `vec3 n = node karma:foo(in = v, scale = 0.5);`. Every argument must be
     named. Each input takes the type of its argument, so `1` makes an integer input and a file input
-    needs a `filename` variable. The output type comes from `<T>` (`node foo<float>(...)`) or a typed
+    needs a `filename` literal, `"a.png"f`. The output type comes from `<T>` (`node foo<float>(...)`) or a typed
     destination. Nothing is type-checked against NodeDefs (see language.md §14).
 
 ## Picking a function kind
@@ -199,7 +199,8 @@ user wants custom NodeDefs. The documentation's own examples write entry functio
 - A node expression with a class or struct type (a multi-output node) produces an invalid document.
 - Known bug: a node expression whose category the compiler can fold (`add`, `divide`, `ifgreater`, ...,
   see materialx-lowering.md) and whose arguments are all compile-time is folded with its arguments in
-  the order written, not matched by name, even without `comptime`. Write them in NodeDef input order.
+  the order written, not matched by name, even without `comptime`. A missing input crashes the compiler.
+  Give every input, in NodeDef order.
 - A non-inline function that returns `default(T)` for a shader type (for example `volumeshader`) emits an
   invalid `constant` node and fails validation. Make it `inline`.
 
@@ -213,7 +214,7 @@ user wants custom NodeDefs. The documentation's own examples write entry functio
 - [references/compiler.md](references/compiler.md): every CLI flag, response files, the Python, C++ and
   JS APIs, `CompileOptions`, search paths, MaterialX versions, the decompiler, the debugger, and common
   error messages with their fixes.
-- [references/stdlib.md](references/stdlib.md): SLX signatures for every MaterialX 1.39.5 node,
+- [references/stdlib.md](references/stdlib.md): SLX signatures for every MaterialX 1.39.6 node,
   calling conventions, SLX-only extensions, and a GLSL-to-SLX mapping. The file is about 50 KB, so
   read the header and then search for the node you need (for example `grep -n " image[<(]"`) instead of
   loading the whole listing.

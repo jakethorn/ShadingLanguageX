@@ -13,7 +13,7 @@
 #include "runtime/Scope.h"
 #include "runtime/Type.h"
 #include "runtime/utils/monomorphize.h"
-#include "errors/CompileError.h"
+#include "error_handling/errors/CompileError.h"
 #include "runtime/interface.h"
 #include "statements/interface.h"
 #include "statements/MultiVariableDefinition.h"
@@ -39,7 +39,7 @@ namespace mxslc::statements
     StmtPtr ClassDefinition::monomorphize(const TypePtr& template_type) const
     {
         if (is_templated())
-            throw CompileError{"Nested templated classes is not supported"};
+            throw template_error("Nested templated classes is not supported.");
 
         auto&& [parent, body] = runtime_utils::monomorphize_all(template_type, parent_, body_);
         return create_statement<ClassDefinition>(name_, template_types_, std::move(parent), std::move(body), token_);
@@ -47,7 +47,7 @@ namespace mxslc::statements
 
     void ClassDefinition::execute_impl() const
     {
-        const TypePtr class_type = create_type(name_);
+        const TypePtr class_type = create_type(name_, token_);
         add_fields(class_type);
         scope().add_type(class_type);
         add_methods_and_constructors(class_type);
@@ -63,7 +63,7 @@ namespace mxslc::statements
             const bool is_ctor_def = dynamic_cast<ConstructorDefinition*>(stmt.get());
             if (not (is_var_def or is_multi_var_def or is_func_def or is_ctor_def))
             {
-                throw CompileError{"Only fields, methods and constructors are allowed in class definitions"};
+                throw compile_error(stmt->token(), "Only fields, methods and constructors are allowed in class definitions.");
             }
         }
     }
@@ -116,7 +116,7 @@ namespace mxslc::statements
     void ClassDefinition::add_constructor(const TypePtr& class_type, ConstructorDefinition* ctor_def) const
     {
         if (class_type->name() != ctor_def->class_name())
-            throw CompileError{"Constructor name does not match class name"};
+            throw compile_error("The constructor name '" + ctor_def->class_name() + "' does not match the class name '" + class_type->name() + "'.");
         ctor_def->execute();
     }
 

@@ -50,7 +50,6 @@ namespace mxslc
         Field field();
         Parameter parameter(size_t index);
         vector<TypePtr> template_list();
-        StmtPtr function_body();
         StmtPtr return_statement();
 
         ExprPtr expression(const ModifierList& mods = {});

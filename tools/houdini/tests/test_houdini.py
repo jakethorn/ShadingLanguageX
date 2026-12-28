@@ -175,7 +175,17 @@ class SlxMaterialTests(unittest.TestCase):
         self.node.parm("code").set("float x = 1.0\nfloat y = 2.0;")
         errors = self.get_errors()
         self.assertIn("line 2", errors)
-        self.assertEqual(slx_houdini.lop._compile_results[self.node.sessionId()].error_line(), 2)
+        error = slx_houdini.lop.get_last_result(self.node).error
+        self.assertEqual(error.location, (None, 2))
+        self.assertEqual(error.summary, "Syntax error: Unexpected token: float.")
+
+    def test_compile_error_in_an_included_file_is_located_in_that_file(self):
+        self.use_file_source()
+        utils_path = self.write_file("utils.mxsl", "float add_one(float x) { return x + nope; }\n")
+        self.assertIn("utils.mxsl:1", self.get_errors())
+        error_file, error_line = slx_houdini.lop.get_last_result(self.node).error.location
+        self.assertTrue(os.path.samefile(error_file, utils_path))
+        self.assertEqual(error_line, 1)
 
     def test_missing_file_is_reported(self):
         self.node.parm("source").set("file")

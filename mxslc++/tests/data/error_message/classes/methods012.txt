@@ -1,3 +1,11 @@
-methods012.mxsl, line 12: No method could be found with the signature 'float A.add(1.0, 2.0)'
+-- Function resolution error ------------------------ methods012.mxsl:12
+
+No method could be found with the signature:
+    float A.add(float, float)
 Possible match:
-float A.add()
+    float A.add()
+
+   11 | A a = {1.0, 2.0};
+-> 12 | float f = a.add(1.0, 2.0);
+
+

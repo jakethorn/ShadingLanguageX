@@ -1,1 +1,8 @@
-bad_swizzle006.mxsl, line 2: Variable of type 'color3' does not have a port or valid swizzle with the name: rgz
+-- Type error ------------------------------------ bad_swizzle006.mxsl:2
+
+Variable of type 'color3' does not have a port or swizzle with the name: rgz.
+
+   1 | mutable color3 c;
+-> 2 | constant(c.rgz);
+
+

@@ -1,0 +1,8 @@
+float a = 3.0;
+
+float foo(float b = a)
+{
+    return b;
+}
+
+float a = 4.0;

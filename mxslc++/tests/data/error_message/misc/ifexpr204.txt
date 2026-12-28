@@ -1,1 +1,8 @@
-ifexpr204.mxsl, line 23: Branch expressions do not evaluate to the same type
+-- Type error ---------------------------------------- ifexpr204.mxsl:23
+
+If-expression branches do not evaluate to the same type.
+
+   22 | 
+-> 23 | auto x = if (true) { f } else { b };
+
+

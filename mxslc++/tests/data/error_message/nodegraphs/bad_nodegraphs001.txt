@@ -1,1 +1,8 @@
-bad_nodegraphs001.mxsl, line 8: Arguments cannot be passed to nodegraph functions
+-- Compile error ------------------------------ bad_nodegraphs001.mxsl:8
+
+Arguments cannot be passed to nodegraph functions.
+
+   7 | 
+-> 8 | constant(foo(3, 4));
+
+

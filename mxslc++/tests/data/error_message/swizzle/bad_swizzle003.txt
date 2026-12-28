@@ -1,1 +1,8 @@
-bad_swizzle003.mxsl, line 2: Swizzle cannot have duplicate channels during assignment
+-- Runtime error --------------------------------- bad_swizzle003.mxsl:2
+
+Swizzle cannot have duplicate channels during an assignment.
+
+   1 | mutable vec3 v;
+-> 2 | v.yyz = vec3{1,2,3};
+
+

@@ -1,0 +1,56 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <noise2d name="t_tan" type="float">
+    <input name="amplitude" type="float" value="0.546302" />
+  </noise2d>
+  <noise2d name="t_asin" type="float">
+    <input name="amplitude" type="float" value="0.523599" />
+  </noise2d>
+  <noise2d name="t_acos" type="float">
+    <input name="amplitude" type="float" value="1.0472" />
+  </noise2d>
+  <noise2d name="t_atan2" type="float">
+    <input name="amplitude" type="float" value="2.67795" />
+  </noise2d>
+  <noise2d name="t_ln" type="float">
+    <input name="amplitude" type="float" value="2.30259" />
+  </noise2d>
+  <noise2d name="t_sign" type="float">
+    <input name="amplitude" type="float" value="-1" />
+  </noise2d>
+  <noise2d name="t_safepower" type="float">
+    <input name="amplitude" type="float" value="-4" />
+  </noise2d>
+  <noise2d name="t_trianglewave" type="float">
+    <input name="amplitude" type="float" value="0.25" />
+  </noise2d>
+  <noise2d name="t_contrast" type="float">
+    <input name="amplitude" type="float" value="1" />
+  </noise2d>
+  <noise2d name="t_remap" type="float">
+    <input name="amplitude" type="float" value="3" />
+  </noise2d>
+  <noise2d name="t_mincomponent" type="float">
+    <input name="amplitude" type="float" value="-1" />
+  </noise2d>
+  <noise2d name="t_maxcomponent" type="float">
+    <input name="amplitude" type="float" value="3" />
+  </noise2d>
+  <noise2d name="t_determinant" type="float">
+    <input name="amplitude" type="float" value="-3" />
+  </noise2d>
+  <noise2d name="t_crossproduct" type="vector3">
+    <input name="amplitude" type="vector3" value="-3, 6, -3" />
+  </noise2d>
+  <position name="var__0" type="vector3" />
+  <transformmatrix name="t_transpose" type="vector3">
+    <input name="in" type="vector3" nodename="var__0" />
+    <input name="mat" type="matrix33" value="1, 4, 7, 2, 5, 8, 3, 6, 10" />
+  </transformmatrix>
+  <noise2d name="t_remap_vec" type="vector3">
+    <input name="amplitude" type="vector3" value="-1, 0, 1" />
+  </noise2d>
+  <noise2d name="t_contrast_vec" type="vector3">
+    <input name="amplitude" type="vector3" value="0.25, 0.5, 0.75" />
+  </noise2d>
+</materialx>

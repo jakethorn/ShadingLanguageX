@@ -1,1 +1,8 @@
-geomprop004.mxsl, line 1: 'geomprop' is not a valid modifier here
+-- Compile error ------------------------------------ geomprop004.mxsl:1
+
+'geomprop' is not a valid modifier here.
+
+-> 1 | int foo(geomprop int x)
+   2 | {
+
+

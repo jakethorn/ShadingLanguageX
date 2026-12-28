@@ -1,12 +1,22 @@
 <?xml version="1.0"?>
 <materialx version="1.39">
+  <nodedef name="ND_foo" node="foo">
+    <output name="out" type="float" />
+    <input name="b" type="boolean" value="false" />
+  </nodedef>
+  <nodegraph name="NG_foo" nodedef="ND_foo">
+    <convert name="var__0" type="float">
+      <input name="in" type="boolean" interfacename="b" />
+    </convert>
+    <output name="out" type="float" nodename="var__0" />
+  </nodegraph>
   <and name="var__0" type="boolean">
     <input name="in1" type="boolean" value="true" />
     <input name="in2" type="boolean" value="false" />
   </and>
-  <convert name="var__1" type="float">
-    <input name="in" type="boolean" nodename="var__0" />
-  </convert>
+  <foo name="var__1" type="float">
+    <input name="b" type="boolean" nodename="var__0" />
+  </foo>
   <absval name="a1" type="float">
     <input name="in" type="float" nodename="var__1" />
   </absval>
@@ -14,9 +24,9 @@
     <input name="in1" type="boolean" value="true" />
     <input name="in2" type="boolean" value="false" />
   </or>
-  <convert name="var__3" type="float">
-    <input name="in" type="boolean" nodename="var__2" />
-  </convert>
+  <foo name="var__3" type="float">
+    <input name="b" type="boolean" nodename="var__2" />
+  </foo>
   <absval name="a2" type="float">
     <input name="in" type="float" nodename="var__3" />
   </absval>
@@ -24,9 +34,9 @@
     <input name="in1" type="boolean" value="true" />
     <input name="in2" type="boolean" value="false" />
   </xor>
-  <convert name="var__5" type="float">
-    <input name="in" type="boolean" nodename="var__4" />
-  </convert>
+  <foo name="var__5" type="float">
+    <input name="b" type="boolean" nodename="var__4" />
+  </foo>
   <absval name="a3" type="float">
     <input name="in" type="float" nodename="var__5" />
   </absval>
@@ -34,9 +44,9 @@
     <input name="in1" type="boolean" value="true" />
     <input name="in2" type="boolean" value="false" />
   </and>
-  <convert name="var__7" type="float">
-    <input name="in" type="boolean" nodename="var__6" />
-  </convert>
+  <foo name="var__7" type="float">
+    <input name="b" type="boolean" nodename="var__6" />
+  </foo>
   <absval name="a4" type="float">
     <input name="in" type="float" nodename="var__7" />
   </absval>
@@ -44,9 +54,9 @@
     <input name="in1" type="boolean" value="true" />
     <input name="in2" type="boolean" value="false" />
   </xor>
-  <convert name="var__9" type="float">
-    <input name="in" type="boolean" nodename="var__8" />
-  </convert>
+  <foo name="var__9" type="float">
+    <input name="b" type="boolean" nodename="var__8" />
+  </foo>
   <absval name="a5" type="float">
     <input name="in" type="float" nodename="var__9" />
   </absval>

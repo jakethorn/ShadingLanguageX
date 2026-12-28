@@ -1,1 +1,8 @@
-errmsg003.mxsl, line 3: Variable of type '{float x, float y}' does not have a field or parameterless method with the name: z
+-- Type error ----------------------------------------- errmsg003.mxsl:3
+
+Variable of type '{float x, float y}' does not have a property with the name: z.
+
+   2 | Point p = {1, 2};
+-> 3 | p.z = 3;
+
+

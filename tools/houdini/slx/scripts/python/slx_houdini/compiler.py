@@ -134,8 +134,27 @@ def find_included_file(name, directories):
     return next((c for c in candidates if os.path.isfile(c)), candidates[0])
 
 
-def has_sequence_value(values):
-    return any(isinstance(v, list) for v in values)
+def summarise_error(error):
+    """Returns one line about an mxslc error, e.g. for the status bar: the category and first line of the message of
+    its first error, and how many more errors there are."""
+    errors = getattr(error, "errors", None)
+    if not errors:
+        lines = str(error).strip().splitlines()
+        return lines[0] if lines else ""
+    first = errors[0]
+    summary = first.message.splitlines()[0] if first.message else ""
+    if first.category:
+        summary = "{}: {}".format(first.category, summary)
+    if len(errors) > 1:
+        summary += " (+{} more)".format(len(errors) - 1)
+    return summary
+
+
+def locate_error(error):
+    """Returns (file, line) of the first error of an mxslc error. The file is None for code compiled from a string, and
+    either is None when mxslc doesn't know it."""
+    errors = getattr(error, "errors", None)
+    return (errors[0].file, errors[0].line) if errors else (None, None)
 
 
 def read_template():

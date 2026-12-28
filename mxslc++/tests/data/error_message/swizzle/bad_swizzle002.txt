@@ -1,1 +1,8 @@
-bad_swizzle002.mxsl, line 2: Variable of type 'vector3' does not have a port or valid swizzle with the name: xw
+-- Type error ------------------------------------ bad_swizzle002.mxsl:2
+
+Variable of type 'vector3' does not have a port or swizzle with the name: xw.
+
+   1 | vec3 v;
+-> 2 | vec2 a = v.xw;
+
+

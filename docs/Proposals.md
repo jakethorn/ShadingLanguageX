@@ -118,11 +118,10 @@ matching them to the node's inputs by name:
 - `node ifgreater(value2=1.0, value1=2.0, in1=10.0, in2=20.0)` evaluates to `20.0` instead of `10.0` with the
   default compile options.
 - `comptime node add(a=1.0, b=2.0)` evaluates to `3.0`, although `a` and `b` aren't inputs of `add`.
-- `comptime node add(in1=1.0)` reads past the end of the argument values, because `wrap` in
-  `serialize_constexpr_wrapper.h` indexes them without checking how many there are. It currently fails with
-  "Binary operator + not supported for values of type 'float' and 'void'".
-- `float b = node add<float>(in1=1, in2=1);` fails with "Comptime expressions evaluated to a variable of type
-  integer, not float", although it doesn't use `comptime`. Without graph reduction the node is written instead.
+- `node add(in1=1.0)` and `node remap(in=0.5, outhigh=4.0)` crash the compiler, because `wrap` in
+  `serialize_constexpr_wrapper.h` reads past the end of the argument values without checking how many there are.
+- `float b = node add<float>(in1=1, in2=1);` fails with "Comptime expression did not evaluate to a float, but instead
+  evaluated to a integer", although it doesn't use `comptime`. Without graph reduction the node is written instead.
 
 A fix would match the arguments to the inputs of the node's NodeDef by name and fill in missing inputs with their
 default values, as function calls already do, and would skip evaluating the node if an argument doesn't name one of

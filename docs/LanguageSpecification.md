@@ -177,7 +177,7 @@ Supported data types match the ones found in the MaterialX specification, with t
 | `matrix33`           | `matrix33{}`               |
 | `matrix44`           | `matrix44{}`               |
 | `string`             | `"tangent"`                   |
-| `filename`           | `"../textures/albedo.png"`    |
+| `filename`           | `"../textures/albedo.png"f`    |
 | `surfaceshader`      | `standard_surface(...)`       |
 | `displacementshader` | `displacement(...)`           |
 | `volumeshader`       | `volume(...)`                 |
@@ -376,19 +376,19 @@ can be accessed later or by controlling the flow of the program. Statements are 
 This document will cover each statement in detail in its own section. The following table gives a quick overview of all
 the statements supported by ShadingLanguageX.
 
-| Statement                 | Example                                     |
-|---------------------------|---------------------------------------------|
-| Variable Definition       | `float a = 0.0;`                            |
-| Variable Assignment       | `a = 1.0;`                                  |
+| Statement                 | Example                                         |
+|---------------------------|-------------------------------------------------|
+| Variable Definition       | `float a = 0.0;`                                |
+| Variable Assignment       | `a = 1.0;`                                      |
 | Function Definition       | `float add(float a, float b) { return a + b; }` |
-| Multi-Variable Definition | `float a, b = {0, 1};`                      |
-| If Statement              | `if (true) { ... } else { ... }`            |
-| For Range Loop            | `for (int i from 0:9) { a++; }`             |
-| For Each Loop             | `for (int i from {1, 5, 3}) { a += i; }`    |
-| Expression Statement      | `standard_surface(base=1.0);`               |
-| Using Statement           | `using Point = {float x, float y};`         |
-| Class Statement           | `class Point { float x; float y; }`         |
-| Print Statement           | `print a;`                                  |
+| Multi-Variable Definition | `float a, b = {0, 1};`                          |
+| If Statement              | `if (true) { ... } else { ... }`                |
+| For Each Loop             | `for (int i from 0:9) { a++; }`                 |
+| Block Statement           | `{ ... }`      |
+| Expression Statement      | `standard_surface(base=1.0);`                   |
+| Using Declaration         | `using Point = {float x, float y};`             |
+| Class Definition          | `class Point { float x; float y; }`             |
+| Print Statement           | `print a;`                                      |
 
 # Literals
 
@@ -399,7 +399,10 @@ Literals represent the fundamental data used by the system.
 | `boolean`  | `true` `false`                         |
 | `integer`  | `1` `79` `1000000`                      |
 | `float`    | `0.5` `2.` `.9` `2.5e6` `2.e3` `.9e-3` |
-| `string`   | `"tangent"` `"my_image.png"`           |
+| `string`   | `"tangent"`            |
+| `filename`   | `"image.png"f`            |
+
+`filename` literals have the same syntax as `string` literals, with an added `f` suffix.
 
 See 
 [Named Constructor](#named-constructor) 
@@ -1262,6 +1265,16 @@ color3 white = color3{1.0};
 color3 v_debug = color3{viewdirection()};
 ```
 
+The exception is `filename`, which can only be converted at compile-time from `string` values. Appropriately, the compiler
+will raise an error if the string value is not known at compile-time.
+
+```
+string s = "image.png";
+filename f = filename{s}; // ok, "image.png" is known at compile-time.
+
+filename g = filename{geompropvalueuniform<string>("x")}; // error
+```
+
 ## Two Or More Arguments
 
 For two or more arguments, the constructor builds the target type using the arguments in the order they are provided. 
@@ -1451,37 +1464,21 @@ Some expressions can be evaluated at compile time, given that:
 2. Either the shader was compiled with the `reduce_graph` option, or the expression is marked as `comptime` or is inside a `comptime` function.
 
 For example, instead of `1 + 1` evaluating to an `add` node, it will simply evaluate to `2`. On the other hand, evaluating `geompropvalue<float>("x") + 1.0`
-is not possible at compile-time because the user value is not known until render time. The following list shows the MaterialX Nodes that
+is not possible at compile-time because the geometric property is not known until render time. The following list shows the MaterialX Nodes that
 are currently optimised to evaluate at compile-time, if possible.
 
-| Nodes          |
-|----------------|
-| `add`          |
-| `subtract`     |
-| `multiply`     |
-| `divide`       |
-| `invert`       |
-| `not`          |
-| `ifequal`      |
-| `ifgreater`    |
-| `ifgreatereq`  |
-| `constant`     |
-| `combine2`     |
-| `combine3`     |
-| `combine4`     |
-| `separate2`    |
-| `separate3`    |
-| `separate4`    |
-| `convert`      |
-| `extract`      |
-| `creatematrix` |
-| `invertmatrix` |
-| `switch`       |
-| `fract`        |
-| `dotproduct`   |
-| `floor`        |
-| `ceil`         |
-| `round`        |
+| Category     | Nodes                                                                                        |
+|--------------|----------------------------------------------------------------------------------------------|
+| Arithmetic   | `add` `subtract` `multiply` `divide` `modulo` `power` `safepower` `invert`                   |
+| Math         | `absval` `sign` `floor` `ceil` `round` `fract` `sqrt` `exp` `ln` `min` `max` `trianglewave`  |
+| Trigonometry | `sin` `cos` `tan` `asin` `acos` `atan2`                                                      |
+| Ranges       | `clamp` `mix` `smoothstep` `remap` `contrast`                                                |
+| Vectors      | `magnitude` `distance` `normalize` `dotproduct` `crossproduct` `mincomponent` `maxcomponent` |
+| Matrices     | `creatematrix` `invertmatrix` `transpose` `determinant`                                      |
+| Logic        | `and` `or` `xor` `not`                                                                       |
+| Conditionals | `ifequal` `ifgreater` `ifgreatereq` `switch`                                                 |
+| Channels     | `combine2` `combine3` `combine4` `separate2` `separate3` `separate4` `extract`               |
+| Other        | `constant` `convert`                                                                         |
 
 This also means that expressions or statements that require compile time values such as if statements, for loops and 
 some indexing operators can also use these expressions and not just literals. For example:
@@ -1496,8 +1493,6 @@ print x[1+1]; // OK: 1+1 is evaluated at compile-time
 Unlike if and switch expressions, loops are compiled as statements in ShadingLanguageX, with the caveat that the number of
 loop iterations must be known at compile-time.
 
-For loops iterate over the fields of a value.
-
 ```
 for (modifier-list type name from value)
 {
@@ -1510,7 +1505,23 @@ for (modifier-list type name from value)
 `name` can be any valid identifier.  
 `value` can be any valid expression.
 
-The two most common ways to do this are using unnamed structs and ranges:
+`value` must be iterable. The two most common iterable values are ranges and unnamed structs, but values
+that have a user-defined type are also iterable.
+
+### Ranges
+
+See [Range Operator](#range-operator) for more information.
+
+```
+// render 10 randomly sized white circles
+mutable color3 c = color3{0.0};
+for (int i from 0 to 9)
+{
+    vec2 center = vec2{randomfloat(in=0, seed=i), randomfloat(in=1, seed=i)};
+    c = if (distance(center, texcoord()) < randomfloat(in=2, max=0.1, seed=i)) { color3{1.0} };
+}
+standard_surface(base_color=c);
+```
 
 ### Unnamed Structs
 
@@ -1530,19 +1541,51 @@ for (auto x from {1, vec2{}, "world"})
 }
 ```
 
-### Ranges
-
-See [Range Operator](#range-operator) for more information.
+### User-Defined Types
 
 ```
-// render 10 randomly sized white circles
-mutable color3 c = color3{0.0};
-for (int i from 0 to 9)
+class ColorPallet
 {
-    vec2 center = vec2{randomfloat(in=0, seed=i), randomfloat(in=1, seed=i)};
-    c = if (distance(center, texcoord()) < randomfloat(in=2, max=0.1, seed=i)) { color3{1.0} };
+    color3 main;
+    color3 sub;
+    color3 highlight;
 }
-standard_surface(base_color=c);
+
+ColorPallet color_pallet = ColorPallet{
+    color3{1, 0, 0},
+    color3{0.25, 0, 1},
+    color3{0, 0.5, 0.5}
+};
+
+for (color3 c from color_pallet)
+{
+    print c;
+}
+```
+
+#### Tip!
+
+You can initialise variables that have MaterialX types like color3 as well as user-defined types using an unnamed 
+constructor, for example, the previous code could be written as:
+
+```
+class ColorPallet
+{
+    color3 main;
+    color3 sub;
+    color3 highlight;
+}
+
+ColorPallet color_pallet = {
+    {1, 0, 0},
+    {0.25, 0, 1},
+    {0, 0.5, 0.5}
+};
+
+for (color3 c from color_pallet)
+{
+    print c;
+}
 ```
 
 # Functions
@@ -1874,14 +1917,10 @@ float f = foo(1, 2) + randomfloat();
 ```xml
 <?xml version="1.0"?>
 <materialx version="1.39">
-  <power name="var__0" type="float">
-    <input name="in1" type="float" value="0.666667" />
-    <input name="in2" type="float" value="4" />
-  </power>
-  <randomfloat name="var__1" type="float" />
+  <randomfloat name="var__0" type="float" />
   <add name="f" type="float">
-    <input name="in1" type="float" nodename="var__0" />
-    <input name="in2" type="float" nodename="var__1" />
+    <input name="in1" type="float" value="0.197531" />
+    <input name="in2" type="float" nodename="var__0" />
   </add>
 </materialx>
 ```
@@ -2379,17 +2418,17 @@ of the shader.
 
 ```
 print "hello world";
-    > hello world
+    > "hello world"
     
 print 1 + 1;
     > 2
     
 print randomcolor();
-    > <randomcolor name="node1" type="color3" />
+    > node (randomcolor, var__0)
     
 float u, v = separate2(texcoord());
 print u;
-    > <output name="outx" type="float" />
+    > node-output (separate2, var__2.outx)
 ```
 
 Multiple expressions can be passed, with each printing on a new line:
@@ -2715,7 +2754,7 @@ ShadingLanguageX provides some additional function overloads that are not part o
 
 # Scope
 
-ShadingLanguageX follows the same scoping rules as most C-based languages. Scopes are denoted by a pair of curly braces `{` `}` like in function declarations or for loops.
+ShadingLanguageX follows the same scoping rules as most C-based languages. Scopes are denoted by a pair of curly braces `{` `}` like in function declarations, for loops or simple block statements.
 Variables can be accessed and modified inside their own scope as well as any nested scopes.
 
 ```
@@ -2757,6 +2796,7 @@ Local variables and functions with the same name as nonlocal ones will hide the 
 float a = 1.0;
 float b = 2.0;
 float c = 3.0;
+
 void foo(float a = 10.0)
 {
     float b = 20.0;
@@ -2781,12 +2821,26 @@ void bar()
     }
     
     foo();
-        > "cooler foo";
+        > "cooler foo"
 }
 ```
 
 Variable and function hiding can be used to override the functionality of standard library functions as they are defined in a 
 scope above the global document scope.
+
+## Block Statements
+
+Block statements can be used to start a new scope. For example:
+
+```
+float a = 7.0;
+
+{
+    float a = 8.0;
+    print a;
+          > "8.0"
+}
+```
 
 # Preprocessor Directives
 

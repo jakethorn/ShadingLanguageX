@@ -94,6 +94,7 @@ namespace mxslc::runtime
             }
         };
 
+        FunctionQuery() = default;
         FunctionQuery(const string& name);
         FunctionQuery(const string& name, const TypePtr& template_type);
         FunctionQuery(const string& name, const bool& is_parameterless);

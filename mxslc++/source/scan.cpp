@@ -2,6 +2,7 @@
 // Created by jaket on 02/11/2025.
 //
 
+#include <functional>
 #include <regex>
 #include <unordered_set>
 
@@ -9,7 +10,8 @@
 
 #include "utils/io_utils.h"
 #include "utils/container_utils.h"
-#include "errors/CompileError.h"
+#include "error_handling/ErrorReporter.h"
+#include "error_handling/errors/CompileError.h"
 
 namespace mxslc
 {
@@ -21,16 +23,23 @@ namespace mxslc
 
     namespace
     {
-        bool try_match(const TokenType token_type, const regex& pattern, const string_view text, Token& token)
+        bool try_match(const std::function<TokenType(const string&)>& get_token_type, const regex& pattern, const string_view text, Token& token)
         {
             if (string_view_match match;
                 std::regex_search(text.begin(), text.end(), match, pattern, std::regex_constants::match_continuous))
             {
-                token = Token{token_type, match[0]};
+                string lexeme{match[0]};
+                const TokenType token_type = get_token_type(lexeme);
+                token = Token{token_type, std::move(lexeme)};
                 return true;
             }
 
             return false;
+        }
+
+        bool try_match(const TokenType token_type, const regex& pattern, const string_view text, Token& token)
+        {
+            return try_match([token_type](const string&) { return token_type; }, pattern, text, token);
         }
 
         bool try_match_float(const string_view text, Token& token)
@@ -47,8 +56,9 @@ namespace mxslc
 
         bool try_match_string(const string_view text, Token& token)
         {
-            static const regex pattern{R"("[^"]*")", std::regex_constants::optimize};
-            return try_match(TokenType::String, pattern, text, token);
+            static const regex pattern{R"("[^"]*"f?)", std::regex_constants::optimize};
+            const auto get_token_type = [](const string& lexeme) { return lexeme.back() == 'f' ? TokenType::Filename : TokenType::String; };
+            return try_match(get_token_type, pattern, text, token);
         }
 
         bool is_identifier_start_char(const char c)
@@ -93,15 +103,12 @@ namespace mxslc
         bool try_match_keyword_identifier(const string_view text, Token& token)
         {
             static const regex pattern{R"([_a-zA-Z][_a-zA-Z0-9]*)", std::regex_constants::optimize};
-            if (string_view_match match;
-                std::regex_search(text.begin(), text.end(), match, pattern, std::regex_constants::match_continuous))
+            const auto get_token_type = [](const string& lexeme)
             {
-                const TokenType t{match[0]};
-                token = Token{t.is_keyword() ? t : TokenType::Identifier, match[0]};
-                return true;
-            }
-
-            return false;
+                const TokenType t{lexeme};
+                return t.is_keyword() ? t : TokenType::Identifier;
+            };
+            return try_match(get_token_type, pattern, text, token);
         }
 
         bool try_match_comment(const string_view text, Token& token)
@@ -166,7 +173,7 @@ namespace mxslc
             return false;
         }
 
-        Token next_token(const string_view text, const size_t line)
+        Token next_token(const string_view text)
         {
             if (Token token; try_match_whitespace(text, token)
                              or try_match_compound_symbol(text, token)
@@ -180,44 +187,71 @@ namespace mxslc
             {
                 return token;
             }
+            else
+            {
+                return Token{TokenType::Unknown, string{text.front()}};
+            }
+        }
 
-            throw CompileError{"Scanning error on line " + std::to_string(line) + ", character: " + text.front()};
+        void report_error(string_view& text, const Token& token)
+        {
+            // report bad token
+            ErrorReporter::report(scanning_error(token, "Unsupported character: " + token.lexeme() + "."));
+
+            // fast-forward to end of line
+            text.remove_prefix(std::min(text.find('\n'), text.size()));
         }
     }
 
-    vector<Token> scan_string(string_view text, const optional<fs::path>& src_path)
+    vector<Token> scan_string(const string& text, const optional<fs::path>& src_path)
     {
-        vector<Token> tokens;
-        size_t line = 1;
+        // initialise
+        string_view view{text};
         const SharedPathPtr shared_path = copy_to_shared_ptr(src_path);
+        size_t line = 1;
+        vector<Token> tokens;
 
-        while (not text.empty())
+        // add file to error reporter for better error diagnostics
+        if (src_path)
+            ErrorReporter::add_file(*src_path, text);
+
+        // scan
+        while (not view.empty())
         {
-            Token token = next_token(text, line);
-            text.remove_prefix(token.lexeme().length());
+            // get next token
+            Token token = next_token(view);
+            token.set_debug_info({shared_path, line});
 
-            if (token == TokenType::Whitespace)
+            // move forward through the text
+            view.remove_prefix(token.lexeme().length());
+
+            // handle special tokens
+            if (token == TokenType::Unknown)
+            {
+                report_error(view, token);
+                continue;
+            }
+            else if (token == TokenType::Whitespace)
             {
                 continue;
             }
-
-            if (token == TokenType::Comment)
+            else if (token == TokenType::Comment)
             {
                 const string& comment = token.lexeme();
                 line += std::count(comment.begin(), comment.end(), '\n');
                 continue;
             }
-
-            token.set_line(line);
-            token.set_path(shared_path);
-
-            if (token == TokenType::Newline)
+            else if (token == TokenType::Newline)
             {
                 ++line;
             }
 
+            // add token to list
             tokens.push_back(std::move(token));
         }
+
+        // throw errors (if any)
+        ErrorReporter::throw_if_errors();
 
         return tokens;
     }

@@ -1,1 +1,8 @@
-colonop006.mxsl, line 2: Variable of type 'string' does not have a port or valid swizzle with the name: base_color
+-- Type error ---------------------------------------- colonop006.mxsl:2
+
+Variable of type 'string' does not have a port or swizzle with the name: base_color.
+
+   1 | string surface = "standard_surface";
+-> 2 | surface.base_color = randomcolor();
+
+

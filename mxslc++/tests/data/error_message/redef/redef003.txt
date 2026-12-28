@@ -1,0 +1,9 @@
+-- Runtime error --------------------------------------- redef003.mxsl:6
+
+Function already defined in redef003.mxsl:1: void myfunc(float, integer, filename).
+
+   5 | 
+-> 6 | void myfunc(float x, int y, filename z)
+   7 | {
+
+

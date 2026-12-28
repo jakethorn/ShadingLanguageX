@@ -1,0 +1,2 @@
+using myalias = float;
+using myalias = integer;

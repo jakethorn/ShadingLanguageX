@@ -50,7 +50,7 @@ path to the Emscripten SDK and the MaterialX source tree paths.
 Example:
 ```bash
 # Run from /mxslc++
-./javascript/build_javascript.sh ../../emsdk MaterialX-1.39.5
+./javascript/build_javascript.sh ../../emsdk MaterialX-1.39.6
 ```
 
 The compiled output is saved in `javascript/build/mxslc/javascript/bin/`
@@ -79,7 +79,7 @@ const mx = await Mxslc({
 });
 ```
 
-Then conversion calls (all synchronous, throw on error):
+Then conversion calls (all synchronous, throw on error, see [Errors](../README.md#errors)):
 
 - `mx.compileSlxToMtlx(slx, opts)` → MTLX XML string, with `opts = new mx.CompileOptions()`
 - `mx.decompileMtlxToSlx(mtlx)` → MXSL string

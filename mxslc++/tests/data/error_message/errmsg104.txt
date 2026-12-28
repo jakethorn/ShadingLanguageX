@@ -1,0 +1,72 @@
+The ShadingLanguageX compiler encountered 8 errors:
+1) -- Syntax error --------------------------------------- errmsg104.mxsl:1
+
+Unexpected token: 3.
+
+-> 1 | for (3)
+   2 | {
+
+
+2) -- Syntax error --------------------------------------- errmsg104.mxsl:6
+
+Unexpected token: 3.
+
+   5 | 
+-> 6 | for (3)
+   7 | {
+
+
+3) -- Syntax error -------------------------------------- errmsg104.mxsl:11
+
+Unexpected token: ;.
+
+   10 | 
+-> 11 | for (;;)
+   12 | {
+
+
+4) -- Syntax error -------------------------------------- errmsg104.mxsl:16
+
+Unexpected token: ;.
+
+   15 | 
+-> 16 | for (;;)
+   17 | {
+
+
+5) -- Syntax error -------------------------------------- errmsg104.mxsl:21
+
+Unexpected token: ,.
+
+   20 | 
+-> 21 | float _add(float, float b)
+   22 | {
+
+
+6) -- Syntax error -------------------------------------- errmsg104.mxsl:28
+
+Unexpected token: 2.
+
+   27 | 
+-> 28 | _add(1 2);
+   29 | 
+
+
+7) -- Syntax error -------------------------------------- errmsg104.mxsl:30
+
+Unexpected token: else.
+
+   29 | 
+-> 30 | bool b = if (something { true } else { false };
+   31 | 
+
+
+8) -- Syntax error -------------------------------------- errmsg104.mxsl:32
+
+Unexpected token: cond.
+
+   31 | 
+-> 32 | if cond)
+   33 | {
+
+
