@@ -1,0 +1,8 @@
+int[] a = {1, 2, 3};
+constant(typeof(a).name);
+constant(typeof(a).str);
+
+int[5] b = {1, 2, 3, 4, 5};
+constant(typeof(b).name);
+constant(typeof(b).str);
+

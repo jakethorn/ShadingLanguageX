@@ -1,0 +1,17 @@
+[[comptime]]
+int[] add_one(mutable int[4] a)
+{
+    mutable int i = 0;
+    for (auto _ from a)
+    {
+        a[i] += 1;
+        i++;
+    }
+
+    return a;
+}
+
+int[4] b = add_one({7, 4, 1, 2});
+dot(b[0]);
+dot(b[1]);
+dot(b[2]);

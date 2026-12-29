@@ -1,0 +1,9 @@
+-- Type error ------------------------------------- tuple_type004.mxsl:2
+
+Cannot create default value for variable of type filename[].
+
+   1 | //break;
+-> 2 | filename[] a;
+   3 | //filename[4] a;
+
+

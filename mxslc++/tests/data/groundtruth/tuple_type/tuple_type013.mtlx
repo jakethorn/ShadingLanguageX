@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <dot name="var__0" type="float">
+    <input name="in" type="float" nodename="var__1" />
+  </dot>
+  <extract name="var__1" type="float">
+    <input name="in" type="vector2" value="700, 800" />
+    <input name="index" type="integer" value="0" />
+  </extract>
+  <dot name="var__2" type="float">
+    <input name="in" type="float" nodename="var__3" />
+  </dot>
+  <extract name="var__3" type="float">
+    <input name="in" type="vector2" value="700, 800" />
+    <input name="index" type="integer" value="1" />
+  </extract>
+  <position name="b" type="vector3" />
+  <dot name="var__4" type="float">
+    <input name="in" type="float" nodename="var__5" />
+  </dot>
+  <extract name="var__5" type="float">
+    <input name="in" type="vector3" nodename="b" />
+    <input name="index" type="integer" value="0" />
+  </extract>
+  <dot name="var__6" type="float">
+    <input name="in" type="float" nodename="var__7" />
+  </dot>
+  <extract name="var__7" type="float">
+    <input name="in" type="vector3" nodename="b" />
+    <input name="index" type="integer" value="1" />
+  </extract>
+  <dot name="var__8" type="float">
+    <input name="in" type="float" nodename="var__9" />
+  </dot>
+  <extract name="var__9" type="float">
+    <input name="in" type="vector3" nodename="b" />
+    <input name="index" type="integer" value="2" />
+  </extract>
+</materialx>

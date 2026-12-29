@@ -1,0 +1,13 @@
+
+mutable int[] a = {7, 4, 1};
+
+mutable int i = 0;
+for (auto _ from a)
+{
+    a[i] += 1;
+    comptime i++;
+}
+
+dot(a[0]);
+dot(a[1]);
+dot(a[2]);

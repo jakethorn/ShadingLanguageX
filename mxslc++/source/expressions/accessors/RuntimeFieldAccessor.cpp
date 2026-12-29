@@ -15,11 +15,8 @@ namespace mxslc::expressions
         : value_expr_{std::move(value_expr)}, index_{std::move(index)}
     {
         const TypePtr value_type = value_expr_->type();
-        for (size_t i = 1; i < value_type->field_count(); ++i)
-        {
-            if (not value_type->field_type(i)->equals(value_type->field_type(0), /*field_names*/false))
-                throw type_error("Fields of type '" + value_type->to_string() + "' must all be the same type to be accessed using an index that is not known at compile-time.");
-        }
+        if (not type_utils::has_monotyped_fields(value_type))
+            throw type_error("Fields of type '" + value_type->to_string() + "' must all be the same type to be accessed using an index that is not known at compile-time.");
     }
 
     TypePtr RuntimeFieldAccessor::type() const

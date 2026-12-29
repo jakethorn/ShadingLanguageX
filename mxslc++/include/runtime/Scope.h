@@ -80,6 +80,7 @@ namespace mxslc::runtime
         vector<string> get_all_type_names() const;
 
     private:
+        void resolve_template_type(const TypePtr& type) const;
         void resolve_fields(const TypePtr& type) const;
 
         string name_;

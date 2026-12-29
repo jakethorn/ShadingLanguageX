@@ -129,15 +129,29 @@ namespace mxslc::expressions
         return subtypes;
     }
 
-    string UnnamedConstructor::init_error_message(const vector<TypePtr>& types) const
+    string UnnamedConstructor::init_error_message(const vector<TypePtr>& types)
     {
-        string message = "Cannot assign the unnamed constructor to a variable of type " + type_utils::to_string(types);
+        try
+        {
+            try_init();
+        }
+        catch (const ShadingLanguageXError&)
+        {
+
+        }
+
+        string message;
+        if (is_initialized())
+            message = "An expression of type " + type()->to_string() + " cannot be assigned to a variable of type " + type_utils::to_string(types) + ".";
+        else
+            message = "The expression could not be assigned to a variable of type " + type_utils::to_string(types) + ".";
+
         message += "\nUnderlying errors:\n";
 
         for (size_t i = 0; i < exprs_.size(); ++i)
         {
             if (exprs_[i]->has_error())
-                message += "Argument " + std::to_string(i) + ": " + exprs_[i]->error().message() + "\n";
+                message += "Argument " + std::to_string(i+1) + ": " + exprs_[i]->error().message() + "\n";
         }
 
         return message;

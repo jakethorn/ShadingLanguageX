@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <dot name="var__0" type="integer">
+    <input name="in" type="integer" value="1" />
+  </dot>
+  <dot name="var__1" type="integer">
+    <input name="in" type="integer" value="2" />
+  </dot>
+  <dot name="var__2" type="string">
+    <input name="in" type="string" value="{integer, integer}" />
+  </dot>
+  <dot name="var__3" type="string">
+    <input name="in" type="string" value="hello" />
+  </dot>
+  <dot name="var__4" type="string">
+    <input name="in" type="string" value="world" />
+  </dot>
+  <dot name="var__5" type="string">
+    <input name="in" type="string" value="!" />
+  </dot>
+  <dot name="var__6" type="string">
+    <input name="in" type="string" value="{string, string, string}" />
+  </dot>
+</materialx>

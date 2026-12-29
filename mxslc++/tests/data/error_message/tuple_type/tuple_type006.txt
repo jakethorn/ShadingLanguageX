@@ -1,0 +1,7 @@
+-- Type error ------------------------------------- tuple_type006.mxsl:1
+
+An expression of type integer[5] cannot be assigned to a variable of type integer[3].
+
+-> 1 | int[3] b = {1, 2, 3, 4, 5};
+
+

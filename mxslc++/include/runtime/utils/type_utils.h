@@ -28,6 +28,11 @@ namespace mxslc::type_utils
     bool contains_auto(const TypePtr& type);
     TypePtr replace_auto(const TypePtr& original_type, const TypePtr& replacement_type);
 
+    bool contains_tuple(const TypePtr& type);
+    TypePtr replace_tuple(const TypePtr& original_type, const TypePtr& replacement_type);
+
+    bool has_monotyped_fields(const ConstTypePtr& type, const ConstTypePtr& field_type = nullptr);
+
     string to_string(const vector<TypePtr>& types);
 
     template<typename T>

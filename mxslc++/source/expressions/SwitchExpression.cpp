@@ -97,8 +97,10 @@ namespace mxslc::expressions
                 return indexed_case_exprs_.at(index)->evaluate();
             return create_variable(type());
         }
-
-        return runtime_evaluate(which);
+        else
+        {
+            return runtime_evaluate(which);
+        }
     }
 
     namespace

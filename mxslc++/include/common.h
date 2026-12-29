@@ -73,9 +73,11 @@ namespace mxslc
 
         class Function;
         using FuncPtr = shared_ptr<Function>;
+        using ConstFuncPtr = shared_ptr<const Function>;
 
         class Type;
         using TypePtr = shared_ptr<Type>;
+        using ConstTypePtr = shared_ptr<const Type>;
 
         class Parameter;
         using ParameterValues = vector<pair<const Parameter&, VarPtr>>;

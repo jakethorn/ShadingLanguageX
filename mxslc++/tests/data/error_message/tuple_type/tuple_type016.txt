@@ -1,0 +1,12 @@
+-- Function resolution error --------------------- tuple_type016.mxsl:14
+
+No function could be found with the signature:
+    integer[4] add_one(integer[4])
+Possible match:
+    comptime integer[] add_one(mutable integer[4] a)
+
+   13 | 
+-> 14 | int[4] b = add_one({7, 4, 1, 2});
+   15 | dot(b[0]);
+
+

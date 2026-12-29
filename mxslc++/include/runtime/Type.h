@@ -9,6 +9,7 @@
 
 #include "runtime/Field.h"
 #include "runtime/utils/TypeName.h"
+#include "utils/EnableSharedFromThis.h"
 
 namespace mxslc::type_utils
 {
@@ -20,7 +21,7 @@ namespace mxslc::runtime
     using runtime_utils::TypeName;
     using runtime_utils::Monomorphizable;
 
-    class Type : public std::enable_shared_from_this<Type>, public Monomorphizable<TypePtr>, public Stringable
+    class Type : public EnableSharedFromThis<Type>, public Monomorphizable<TypePtr>, public Stringable
     {
         friend class type_utils::TypeAPI;
         friend class Scope;
@@ -28,7 +29,7 @@ namespace mxslc::runtime
     public:
         explicit Type(string name, DebugInfo debug_info = {});
         explicit Type(vector<Field> fields);
-        explicit Type(const vector<TypePtr>& fields);
+        explicit Type(const vector<TypePtr>& field_types);
         Type(string name, vector<Field> fields);
         Type(string name, vector<Field> fields, vector<weak_ptr<Function>> methods);
         Type(string name, TypePtr template_type);
@@ -75,7 +76,7 @@ namespace mxslc::runtime
 
         bool is_compatible_with(const TypePtr& other) const;
         bool is_compatible_with(const vector<TypePtr>& types) const;
-        bool equals(const TypePtr& other, bool field_names = false) const;
+        bool equals(const ConstTypePtr& other, bool field_names = false) const;
         bool is_in(const vector<TypePtr>& types) const;
 
         Scope* defining_scope() const { return defining_scope_; }

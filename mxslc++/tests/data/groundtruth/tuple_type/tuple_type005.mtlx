@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <constant name="var__0" type="string">
+    <input name="value" type="string" value="" />
+  </constant>
+  <constant name="var__1" type="string">
+    <input name="value" type="string" value="{integer, integer, integer}" />
+  </constant>
+  <constant name="var__2" type="string">
+    <input name="value" type="string" value="" />
+  </constant>
+  <constant name="var__3" type="string">
+    <input name="value" type="string" value="{integer, integer, integer, integer, integer}" />
+  </constant>
+</materialx>

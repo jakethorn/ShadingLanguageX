@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <dot name="var__0" type="integer">
+    <input name="in" type="integer" value="7" />
+  </dot>
+</materialx>

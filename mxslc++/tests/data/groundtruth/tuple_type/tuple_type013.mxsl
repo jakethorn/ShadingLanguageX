@@ -1,0 +1,8 @@
+float[] a = vec2{700, 800};
+dot(a[0]);
+dot(a[1]);
+
+float[] b = position();
+dot(b[0]);
+dot(b[1]);
+dot(b[2]);

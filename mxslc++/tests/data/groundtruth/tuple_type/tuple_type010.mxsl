@@ -1,0 +1,6 @@
+float[] a = {1, 2, 3};
+float[3] b = a;
+float[] c = b;
+constant(c[0]);
+constant(c[1]);
+constant(c[2]);
