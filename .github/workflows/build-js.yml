@@ -113,6 +113,11 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
       - name: Cache npm dependencies
         id: cache-npm
         uses: actions/cache@v6
@@ -120,7 +125,8 @@ jobs:
           path: |
             mxslc++/javascript/node_modules
             mxslc++/javascript/tests/node_modules
-          key: npm-${{ runner.os }}-${{ hashFiles('mxslc++/javascript/package-lock.json', 'mxslc++/javascript/tests/package-lock.json') }}
+            mxslc++/javascript/browser/node_modules
+          key: npm-${{ runner.os }}-${{ hashFiles('mxslc++/javascript/package-lock.json', 'mxslc++/javascript/tests/package-lock.json', 'mxslc++/javascript/browser/package-lock.json') }}
 
       - name: Cache MaterialX WASM build
         # Restores the compiled WebAssembly MaterialX build + install so the
@@ -135,8 +141,8 @@ jobs:
 
       - name: Build JavaScript / WASM, run unit tests, build browser
         # Builds MaterialX to WebAssembly, builds the JsMxslc module with
-        # -DBUILD_JS=ON, runs the Playwright unit tests, and copies the WASM
-        # artifacts into the browser app (browser/lib/).
+        # -DBUILD_JS=ON, runs the Playwright unit tests, generates browser
+        # language data/docs, and builds the browser Mini-IDE into browser/dist/.
         run: >
           mxslc++/javascript/build_javascript.sh
           "${{ github.workspace }}/emsdk"
@@ -153,17 +159,13 @@ jobs:
           if-no-files-found: error
 
       - name: Upload Pages artifact
-        # Upload browser app for GitHub Pages. 
+        # Upload built browser Mini-IDE for GitHub Pages.
         uses: actions/upload-pages-artifact@v5
         with:
-          path: mxslc++/javascript/browser
+          path: mxslc++/javascript/browser/dist
 
       # Build, test and package the VS Code extension with the WebAssembly
       # compiler built above. Allowed to fail without failing the build.
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
 
       - name: Generate the VS Code extension and bundle the compiler
         continue-on-error: true

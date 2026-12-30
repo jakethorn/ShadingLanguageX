@@ -1,0 +1,23 @@
+{
+  "name": "slx-browser-ide",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser Mini-IDE for ShadingLanguageX (SLX) with live MaterialX compilation and 3D preview.",
+  "scripts": {
+    "gen:data": "python scripts/gen_browser_data.py",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 8080"
+  },
+  "dependencies": {
+    "marked": "^15.0.7",
+    "monaco-editor": "^0.52.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0"
+  }
+}
