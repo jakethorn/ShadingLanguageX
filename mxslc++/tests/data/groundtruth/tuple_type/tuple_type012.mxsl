@@ -1,0 +1,10 @@
+auto[] a = {1, 2};
+dot(a[0]);
+dot(a[1]);
+dot(typeof(a).str);
+
+auto[3] b = {"hello", "world", "!"};
+dot(b[0]);
+dot(b[1]);
+dot(b[2]);
+dot(typeof(b).str);

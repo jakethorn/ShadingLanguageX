@@ -1,0 +1,19 @@
+[[inline]]
+float[] reverse(float[] values)
+{
+    mutable float[] result = values;
+
+    mutable int i = -1;
+    for (float v from values)
+    {
+        result[i--] = v;
+    }
+
+    return result;
+}
+
+float[] values = {1, 2, 3};
+float[] reversed_values = reverse(values);
+dot(reversed_values[0]);
+dot(reversed_values[1]);
+dot(reversed_values[2]);

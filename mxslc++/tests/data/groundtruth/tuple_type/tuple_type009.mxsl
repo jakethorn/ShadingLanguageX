@@ -1,0 +1,17 @@
+string[] a = {"hello", "world"};
+string[1] b = {"goodbye world"};
+float[] c = {1.0};
+float[1] d = {2.0};
+float[] e = {c[0] + d[0]};
+constant(e[0]);
+bool[3] f = {true, false, false};
+if (f[1])
+{
+    int[1] a = {5};
+    constant(a[0]);
+}
+else
+{
+    filename[1] a = {"image.png"};
+    constant(a[0]);
+}

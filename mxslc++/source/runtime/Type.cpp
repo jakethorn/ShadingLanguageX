@@ -38,11 +38,11 @@ namespace mxslc::runtime
         validate();
     }
 
-    Type::Type(const vector<TypePtr>& fields)
+    Type::Type(const vector<TypePtr>& field_types)
     {
-        fields_.reserve(fields.size());
-        for (const TypePtr& field : fields)
-            fields_.emplace_back(field);
+        fields_.reserve(field_types.size());
+        for (const TypePtr& field_type : field_types)
+            fields_.emplace_back(field_type);
     }
 
     Type::Type(string name, vector<Field> fields)
@@ -63,6 +63,12 @@ namespace mxslc::runtime
 
     }
 
+    Type::Type(string name, vector<Field> fields, TypePtr template_type)
+        : name_{std::move(name)}, fields_{std::move(fields)}, template_type_{std::move(template_type)}
+    {
+        validate();
+    }
+
     Type::Type(const TypePtr& field_type, const size_t field_count)
     {
         fields_.reserve(field_count);
@@ -72,8 +78,8 @@ namespace mxslc::runtime
 
     TypePtr Type::monomorphize(const TypePtr& template_type) const
     {
-        auto&& [name, fields] = runtime_utils::monomorphize_all(template_type, name_, fields_);
-        return create_type(std::move(name), std::move(fields));
+        auto&& [name, fields, template_type2] = runtime_utils::monomorphize_all(template_type, name_, fields_, template_type_);
+        return create_type(std::move(name), std::move(fields), std::move(template_type2));
     }
 
     void Type::add_field(Field field)
@@ -153,6 +159,9 @@ namespace mxslc::runtime
         {
             assert(vec_type.is_vector());
 
+            if (type.is_tuple())
+                return type.template_type()->is<float>();
+
             if (type.has_name())
                 return false;
 
@@ -170,6 +179,9 @@ namespace mxslc::runtime
 
         bool is_tuple_compatible(const Type& tuple_type, const Type& type)
         {
+            if (type.is_vector())
+                return tuple_type.template_type()->is<float>();
+
             if (not type.has_fields())
                 return false;
 
@@ -203,6 +215,9 @@ namespace mxslc::runtime
         if (other->is_vector() and is_vector_compatible(*other, *this))
             return true;
 
+        //if (is_tuple() and is_tuple_compatible(*this, *other))
+        //    return true;
+
         if (other->is_tuple() and is_tuple_compatible(*other, *this))
             return true;
 
@@ -232,13 +247,19 @@ namespace mxslc::runtime
         return false;
     }
 
-    bool Type::equals(const TypePtr& other, const bool field_names) const
+    bool Type::equals(const ConstTypePtr& other, const bool field_names) const
     {
         if (other == nullptr)
             return false;
 
         assert(is_resolved_);
         assert(other->is_resolved_);
+
+        //if (is_tuple() and not other->has_name() and type_utils::has_monotyped_fields(other, template_type()))
+        //    return true;
+        //
+        //if (other->is_tuple() and not has_name() and type_utils::has_monotyped_fields(shared_from_this(), other->template_type()))
+        //    return true;
 
         if (name_ != other->name_)
             return false;
@@ -288,10 +309,9 @@ namespace mxslc::runtime
 
     TypePtr Type::tuple_of(TypePtr template_type)
     {
-        assert(template_type->is_resolved());
-
-        TypePtr type = create_type(TypeName::Tuple, std::move(template_type));
-        type->set_resolved();
+        TypePtr type = create_type(TypeName::Tuple, template_type);
+        if (template_type->is_resolved())
+            type->set_resolved();
         return type;
     }
 
@@ -344,7 +364,7 @@ namespace mxslc::runtime
         for (const Field& field : fields_)
         {
             if (field.has_name() != has_names)
-                throw type_error("Either all type fields must be named or none of them.\nType: " + to_string());
+                throw type_error("Either all type fields must be named or none of them.\nType: " + full_str());
         }
     }
 
@@ -352,13 +372,22 @@ namespace mxslc::runtime
     {
         if (has_name())
         {
+            if (is_tuple())
+                return template_type_->to_string() + "[]";
+
             string result = name_;
             if (has_template_type())
                 result += "<" + template_type_->to_string() + ">";
             return result;
         }
 
-        return "{" + join(fields_, ", ") + "}";
+        if (not has_fields())
+            return "{}";
+
+        if (type_utils::has_monotyped_fields(shared_from_this()) and not field(0).has_name())
+            return field_type(0)->to_string() + "[" + std::to_string(field_count()) + "]";
+        else
+            return "{" + join(fields_, ", ") + "}";
     }
 
     string Type::full_str() const
@@ -366,21 +395,8 @@ namespace mxslc::runtime
         string result;
         if (has_name())
             result += name_;
-
-        if (not has_fields())
-            return result;
-
-        result += '{';
-        for (const Field& field : fields_)
-        {
-            result += field.to_string();
-            result += ", ";
-        }
-
-        result.pop_back();
-        result.pop_back();
-
-        result += '}';
+        if (has_fields())
+            result += "{" + join(fields_, ", ") + "}";
         return result;
     }
 }

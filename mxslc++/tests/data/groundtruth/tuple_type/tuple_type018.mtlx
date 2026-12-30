@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <add name="var__a__0__1" type="integer">
+    <input name="in1" type="integer" value="7" />
+    <input name="in2" type="integer" value="1" />
+  </add>
+  <add name="var__a__1__1" type="integer">
+    <input name="in1" type="integer" value="4" />
+    <input name="in2" type="integer" value="1" />
+  </add>
+  <add name="var__a__2__1" type="integer">
+    <input name="in1" type="integer" value="1" />
+    <input name="in2" type="integer" value="1" />
+  </add>
+  <dot name="var__0" type="integer">
+    <input name="in" type="integer" nodename="var__a__0__1" />
+  </dot>
+  <dot name="var__1" type="integer">
+    <input name="in" type="integer" nodename="var__a__1__1" />
+  </dot>
+  <dot name="var__2" type="integer">
+    <input name="in" type="integer" nodename="var__a__2__1" />
+  </dot>
+</materialx>

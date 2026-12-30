@@ -27,10 +27,13 @@ namespace mxslc::runtime_utils
         {
             if (value->is_compile_time())
                 return create_variable(value->compile_time_value().cast<fs::path>());
-            throw runtime_error("Only string values known at compile-time can be converted to filenames");
+            throw runtime_error("Only string values known at compile-time can be converted to filenames.");
         }
 
         if (value->child_count() == type->field_count())
+            return create_variable(type, value);
+
+        if (type->is_tuple())
             return create_variable(type, value);
 
         VarPtr cast_value;

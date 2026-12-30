@@ -1,0 +1,63 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <add name="b__2" type="integer">
+    <input name="in1" type="integer" value="3" />
+    <input name="in2" type="integer" value="4" />
+  </add>
+  <randomcolor name="c__0" type="color3" />
+  <randomcolor name="var__1" type="color3">
+    <input name="in" type="integer" value="1" />
+  </randomcolor>
+  <multiply name="c__1" type="color3">
+    <input name="in1" type="color3" nodename="var__1" />
+    <input name="in2" type="float" value="0.5" />
+  </multiply>
+  <divide name="d__0" type="float">
+    <input name="in1" type="float" value="7" />
+    <input name="in2" type="float" value="2" />
+  </divide>
+  <randomfloat name="var__2" type="float" />
+  <subtract name="d__2" type="float">
+    <input name="in1" type="float" nodename="var__2" />
+    <input name="in2" type="float" value="1" />
+  </subtract>
+  <dot name="var__0" type="boolean">
+    <input name="in" type="boolean" value="true" />
+  </dot>
+  <dot name="var__3" type="boolean">
+    <input name="in" type="boolean" value="false" />
+  </dot>
+  <dot name="var__4" type="boolean">
+    <input name="in" type="boolean" value="true" />
+  </dot>
+  <dot name="var__5" type="boolean">
+    <input name="in" type="boolean" value="false" />
+  </dot>
+  <dot name="var__6" type="boolean">
+    <input name="in" type="boolean" value="true" />
+  </dot>
+  <dot name="var__7" type="boolean">
+    <input name="in" type="boolean" value="false" />
+  </dot>
+  <dot name="var__8" type="boolean">
+    <input name="in" type="boolean" value="true" />
+  </dot>
+  <dot name="var__9" type="boolean">
+    <input name="in" type="boolean" value="false" />
+  </dot>
+  <dot name="var__10" type="boolean">
+    <input name="in" type="boolean" value="true" />
+  </dot>
+  <dot name="var__11" type="boolean">
+    <input name="in" type="boolean" value="false" />
+  </dot>
+  <dot name="var__12" type="color3">
+    <input name="in" type="color3" value="1, 0, 0" />
+  </dot>
+  <dot name="var__13" type="float">
+    <input name="in" type="float" nodename="d__0" />
+  </dot>
+  <dot name="var__14" type="float">
+    <input name="in" type="float" value="888" />
+  </dot>
+</materialx>

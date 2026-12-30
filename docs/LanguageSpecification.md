@@ -160,7 +160,7 @@ mxslc.compile_file_to_file(src_path, opts)
 
 # Data Types
 
-Supported data types match the ones found in the MaterialX specification, with the exception of arrays.
+Supported data types match the ones found in the MaterialX specification, with the exception of arrays (e.g., `floatarray`).
 
 ## Primitive Data Types
 
@@ -174,10 +174,10 @@ Supported data types match the ones found in the MaterialX specification, with t
 | `vector4`            | `vector4{0.0, 1.0, 2.0, 3.0}` |
 | `color3`             | `color3{1.0, 0.0, 0.0}`       |
 | `color4`             | `color4{1.0, 0.0, 0.0, 1.0}`  |
-| `matrix33`           | `matrix33{}`               |
-| `matrix44`           | `matrix44{}`               |
+| `matrix33`           | `matrix33{}`                  |
+| `matrix44`           | `matrix44{}`                  |
 | `string`             | `"tangent"`                   |
-| `filename`           | `"../textures/albedo.png"f`    |
+| `filename`           | `"../textures/albedo.png"f`   |
 | `surfaceshader`      | `standard_surface(...)`       |
 | `displacementshader` | `displacement(...)`           |
 | `volumeshader`       | `volume(...)`                 |
@@ -211,7 +211,7 @@ expression.
 auto pi = 3.14;                        // float
 auto red = color3{1.0, 0.0, 0.0};      // color3
 auto data = {3.14, "world"};           // {float, string}
-auto list = 0 to 3;                    // {int, int, int, int}
+auto list = 0 to 3;                    // int[]
 auto uv = texcoord<vec2>();            // vec2
 auto uv = texcoord();                  // Error: Ambiguous between vec2 or vec3
 
@@ -219,6 +219,49 @@ vec3 foo(auto space = "world")         // OK: vec3 foo(string)
 {
     // ...
 }
+```
+
+## Arrays
+
+Arrays are sequences of data of a single type. Importantly, they do not represent the array types from the MaterialX specification,
+and are instead specific to ShadingLanguageX.
+
+```
+float[] values = {3.14, 4.2, 10};
+string[] spaces = {"object", "world"};
+
+print values[0]; // > 3.14
+print spaces[1]; // > "world"
+```
+
+You can also specify a size as part of the type.
+
+```
+bool[2] a = {true, false}; // OK
+int[2] b = {1, 2, 3} // Error: Too many values
+```
+
+Arrays without a specified size can be used as part of a function definition, but only for `inline` and `comptime` functions; 
+because NodeDef and NodeGraph functions are serialized as part of the MaterialX document, they need to a have a specified size during
+compilation.
+
+```
+[[inline]]
+float[] reverse(float[] values)
+{
+    mutable float[] result = values;
+
+    mutable int i = -1;
+    for (float v from values)
+    {
+        result[i--] = v;
+    }
+
+    return result;
+}
+
+float[] values = {1, 2, 3};
+float[] reversed_values = reverse(values);
 ```
 
 ## User-Defined Types
@@ -259,7 +302,7 @@ class Sphere
 
 ShadingLanguageX supports a limited number of implicit conversions. Integer literals can be implicitly converted to bools or floats and string literals can be implicitly converted to filenames.
 
-Vectors can also be implicitly converted to and from unnamed structs with the correct number of float fields. For example:
+Vectors can also be implicitly converted to and from float arrays and tuple types. For example:
 ```
 {float, float} a = {1.0, 2.0};
 vec2 b = a;

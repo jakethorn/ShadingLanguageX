@@ -1,0 +1,9 @@
+-- Runtime error ---------------------------------- tuple_type007.mxsl:1
+
+An expression of type {integer, integer, string} cannot be assigned to a variable of type integer[].
+Underlying errors:
+Argument 3: An expression of type string cannot be assigned to a variable of type integer.
+
+-> 1 | int[] b = {1, 2, "hello"};
+
+

@@ -101,6 +101,15 @@ namespace mxslc::runtime
 
         if (is_uniform() and not is_nodedef())
             Logger::warning("Uniform modifier only applies to nodedef functions. Ignoring for function '" + name_ + "'.");
+
+        if (is_nodegraph() or is_nodedef())
+        {
+            for (const Parameter& param : params_)
+            {
+                if (param.type()->is_tuple())
+                    throw compile_error(param.type()->to_string() + " cannot be used as a parameter type here. You can either:\n    specify the length of the array as part of the type (e.g., `float[3]` instead of `float[]`), or\n    mark the function as either [[inline]] or [[comptime]].");
+            }
+        }
     }
 
     Function::~Function() = default;

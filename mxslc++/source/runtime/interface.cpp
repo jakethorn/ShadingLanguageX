@@ -34,6 +34,9 @@ namespace mxslc::runtime
         if (contains_auto(type))
             type = replace_auto(type, type_of(children));
 
+        if (contains_tuple(type))
+            type = replace_tuple(type, type_of(children));
+
         VarPtr var = std::make_shared<Variable>(std::move(mods), std::move(type));
         VariableAPI::copy_children(var, children);
         return var;
@@ -54,6 +57,9 @@ namespace mxslc::runtime
         if (contains_auto(type))
             type = replace_auto(type, value->type());
 
+        if (contains_tuple(type))
+            type = replace_tuple(type, value->type());
+
         VarPtr var = std::make_shared<Variable>(std::move(mods), std::move(type));
         VariableAPI::copy_value(var, std::move(value));
         return var;
@@ -63,6 +69,9 @@ namespace mxslc::runtime
     {
         if (contains_auto(type))
             type = replace_auto(type, value->type());
+
+        if (contains_tuple(type))
+            type = replace_tuple(type, value->type());
 
         VarPtr var = std::make_shared<Variable>(std::move(mods), std::move(type));
         var->copy(value);

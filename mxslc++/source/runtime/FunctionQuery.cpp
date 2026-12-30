@@ -175,7 +175,7 @@ namespace mxslc::runtime
     {
         bool is_compatible(const TypePtr& param_type, const Argument& arg)
         {
-            if (param_type->is_compatible_with(arg.type()))
+            if (arg.type()->is_compatible_with(param_type))
                 return true;
             if (arg.is_literal() and arg.type()->is<int>() and param_type->is<float>())
                 return true;

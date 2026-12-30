@@ -1,10 +1,10 @@
 -- Runtime error -------------------------------------- tuples006.mxsl:1
 
-Cannot assign the unnamed constructor to a variable of type tuple<integer>
+An expression of type float[3] cannot be assigned to a variable of type integer[].
 Underlying errors:
-Argument 0: An expression of type float cannot be assigned to a variable of type integer.
 Argument 1: An expression of type float cannot be assigned to a variable of type integer.
 Argument 2: An expression of type float cannot be assigned to a variable of type integer.
+Argument 3: An expression of type float cannot be assigned to a variable of type integer.
 
 -> 1 | for (int i from {1.0, 7.0, 4.0})
    2 | {

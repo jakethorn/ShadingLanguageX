@@ -195,6 +195,9 @@ namespace mxslc::serialize_utils
         if (type->is_auto())
             throw type_error("Cannot create default value for variable of type auto.");
 
+        if (type->is_tuple())
+            throw type_error("Cannot create default value for variable of type " + type->template_type()->to_string() + "[].");
+
         if (type->has_fields())
         {
             vector<VarPtr> fields_values;

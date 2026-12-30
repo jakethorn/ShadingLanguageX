@@ -670,11 +670,32 @@ namespace mxslc
 
     TypePtr Parser::type()
     {
-        if (const optional<Token> type = consume(TokenType::Identifier))
-            return create_type(type->lexeme());
+        TypePtr type_;
+        if (const optional<Token> name = consume(TokenType::Identifier))
+        {
+            type_ = create_type(name->lexeme());
+        }
+        else
+        {
+            vector<Field> fields = list<Field>('{', '}', [this](const size_t){ return field(); });
+            type_ = create_type(std::move(fields));
+        }
 
-        vector<Field> fields = list<Field>('{', '}', [this](const size_t){ return field(); });
-        return create_type(std::move(fields));
+        if (consume('['))
+        {
+            if (consume(']'))
+            {
+                type_ = Type::tuple_of(type_);
+            }
+            else
+            {
+                int n = match(TokenType::Int).literal<int>();
+                type_= create_type(type_, n);
+                match(']');
+            }
+        }
+
+        return type_;
     }
 
     Field Parser::field()
@@ -1206,18 +1227,20 @@ namespace mxslc
     {
         // consume modifiers before calling this function
 
-        if (peek(0) == TokenType::Identifier and peek(1) == TokenType::Identifier)
-        {
-            return true;
-        }
+        size_t i;
 
-        if (peek(0) == '{')
+        if (peek(0) == TokenType::Identifier)
+        {
+            i = 1;
+        }
+        else if (peek(0) == '{')
         {
             static const vector<TokenType> valid_tokens = {
-                TokenType::Const, TokenType::Mutable, TokenType::Uniform, TokenType::Identifier, ',', '<', '>'
+                TokenType::Const, TokenType::Mutable, TokenType::Uniform,
+                TokenType::Identifier, '<', '>', '[', TokenType::Int, ']', ','
             };
 
-            size_t i = 1;
+            i = 1;
             size_t count = 1;
             while (count > 0)
             {
@@ -1230,11 +1253,23 @@ namespace mxslc
                     return false;
                 i++;
             }
-
-            return peek(i) == TokenType::Identifier;
+        }
+        else
+        {
+            return false;
         }
 
-        return false;
+        if (peek(i) == '[')
+        {
+            if (peek(i + 1) == ']')
+                i += 2;
+            else if (peek(i + 1) == TokenType::Int and peek(i + 2) == ']')
+                i += 3;
+            else
+                return false;
+        }
+
+        return peek(i) == TokenType::Identifier;
     }
 
     bool Parser::is_function_call() const

@@ -1,0 +1,17 @@
+[[inline]]
+float[] add_one(mutable float[] a)
+{
+    mutable int i = 0;
+    for (auto _ from a)
+    {
+        a[i] += 1.0;
+        comptime i++;
+    }
+
+    return a;
+}
+
+float[] b = add_one({7.0, 4.0, 1.0});
+dot(b[0]);
+dot(b[1]);
+dot(b[2]);
