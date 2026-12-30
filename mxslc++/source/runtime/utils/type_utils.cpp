@@ -125,7 +125,7 @@ namespace mxslc::type_utils
                 Field original_field = original_type->field(i);
                 fields.emplace_back(
                     original_field.modifiers(),
-                    replace_auto(original_field.type(), replacement_type->field_type(i)),
+                    replace_tuple(original_field.type(), replacement_type->field_type(i)),
                     original_field.name()
                 );
             }

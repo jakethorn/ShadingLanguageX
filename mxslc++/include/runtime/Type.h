@@ -33,6 +33,7 @@ namespace mxslc::runtime
         Type(string name, vector<Field> fields);
         Type(string name, vector<Field> fields, vector<weak_ptr<Function>> methods);
         Type(string name, TypePtr template_type);
+        Type(string name, vector<Field> fields, TypePtr template_type);
         Type(const TypePtr& field_type, size_t field_count);
 
         bool has_name() const { return not name_.empty(); }
@@ -66,11 +67,11 @@ namespace mxslc::runtime
         bool is() const { return name_ == TypeName::of<T>(); }
         bool is_void() const { return name_ == TypeName::Void; }
         bool is_auto() const { return name_ == TypeName::Auto; }
-        bool is_primitive() const { return has_name() and not has_fields(); }
+        bool is_tuple() const { return name_ == TypeName::Tuple; }
+        bool is_primitive() const { return has_name() and not is_tuple() and not has_fields(); }
         bool is_single() const { return TypeName::is_single(name_); }
         bool is_vector() const { return TypeName::is_vector(name_); }
         bool is_matrix() const { return TypeName::is_matrix(name_); }
-        bool is_tuple() const { return name_ == TypeName::Tuple; }
 
         bool is_resolved() const { return is_resolved_; }
 

@@ -63,6 +63,12 @@ namespace mxslc::runtime
 
     }
 
+    Type::Type(string name, vector<Field> fields, TypePtr template_type)
+        : name_{std::move(name)}, fields_{std::move(fields)}, template_type_{std::move(template_type)}
+    {
+        validate();
+    }
+
     Type::Type(const TypePtr& field_type, const size_t field_count)
     {
         fields_.reserve(field_count);
@@ -72,8 +78,8 @@ namespace mxslc::runtime
 
     TypePtr Type::monomorphize(const TypePtr& template_type) const
     {
-        auto&& [name, fields] = runtime_utils::monomorphize_all(template_type, name_, fields_);
-        return create_type(std::move(name), std::move(fields));
+        auto&& [name, fields, template_type2] = runtime_utils::monomorphize_all(template_type, name_, fields_, template_type_);
+        return create_type(std::move(name), std::move(fields), std::move(template_type2));
     }
 
     void Type::add_field(Field field)

@@ -2,9 +2,10 @@
 
 ### Languages Features
 
-* Added `geomprop(x)` syntax to set `defaultgeomprop` attributes on input elements (link)
-* Added node expressions which allows the compiler to emit arbitrary MaterialX nodes (link)
+* Added array types (link)
+* Added `geomprop(...)` syntax to set `defaultgeomprop` attributes on input elements (link)
 * Added logical operator keywords `and`, `or`, `xor` and `not` (link)
+* Added node expressions which allows the compiler to emit arbitrary MaterialX nodes (link)
 * Added `filename` literals and constructor (link)
 * Added block statements (link)
 
