@@ -25,6 +25,7 @@ export interface OutputPaneCallbacks {
     onDecompileRequested: (mtlx: string) => void;
     onCancelDecompile: () => void;
     onLoadMtlxFile: () => void;
+    onExportMtlx: () => void;
     onViewerError: (message: string) => void;
     onViewerReady: (version: string | null) => void;
     onModeChange: (mode: OutputMode) => void;
@@ -79,7 +80,16 @@ export class OutputPane {
             scrollBeyondLastLine: false,
             wordWrap: 'on',
             renderLineHighlight: 'line',
+            bracketPairColorization: { enabled: false },
+            guides: { bracketPairs: false },
             tabSize: 2,
+        });
+
+        this.xmlEditor.getModel()?.updateOptions({
+            bracketColorizationOptions: {
+                enabled: false,
+                independentColorPoolPerBracketType: false,
+            },
         });
 
         this.viewerEl = rootEl.querySelector('materialx-viewer') as MaterialXViewerElement | null;
@@ -125,7 +135,7 @@ export class OutputPane {
             }, 1200);
         });
         rootEl.querySelector('#btn-download-xml')?.addEventListener('click', () => {
-            this.downloadXml();
+            this.callbacks.onExportMtlx();
         });
         rootEl.querySelector('#btn-switch-to-xml')?.addEventListener('click', () => {
             this.setMode('xml');

@@ -170,11 +170,8 @@ def collect_scopes(node) -> set[str]:
     return scopes
 
 
-def generate_theme_colors(grammar: dict) -> dict:
-    """Return the editor.tokenColorCustomizations for the default themes.
-
-    Rules name full scopes, like keyword.control.slx, so they are more specific
-    than the themes' own rules and win over them."""
+def collect_scope_groups(grammar: dict) -> dict[str, list[str]]:
+    """Group every scope in the grammar by its logical color key from SCOPE_COLORS."""
     by_color: dict[str, list[str]] = {}
     # The grammar's top-level "name" is its display name, not a scope.
     for scope in sorted(collect_scopes([grammar["patterns"], grammar["repository"]])):
@@ -185,6 +182,28 @@ def generate_theme_colors(grammar: dict) -> dict:
     # The "." and port name in an attribute, as in @in.doc, have scopes used elsewhere too, so colour them by their parent.
     attribute_scopes = collect_scopes(grammar["repository"]["attributes"]["captures"])
     by_color["function"] += [f"meta.attribute.slx {s}" for s in sorted(attribute_scopes) if s in by_color["plain"]]
+    return by_color
+
+
+def build_textmate_rules(grammar: dict, mode: str, plain_color: str | None = None) -> list[dict]:
+    """Return TextMate tokenColor rules for the given theme mode ('dark' or 'light')."""
+    by_color = collect_scope_groups(grammar)
+    colors = dict(PLAYGROUND_COLORS[mode])
+    if plain_color is not None:
+        colors["plain"] = plain_color
+    return [
+        {"name": f"SLX {color}", "scope": by_color[color], "settings": {"foreground": colors[color], "fontStyle": ""}}
+        for color in sorted(colors)
+        if color in by_color
+    ]
+
+
+def generate_theme_colors(grammar: dict) -> dict:
+    """Return the editor.tokenColorCustomizations for the default themes.
+
+    Rules name full scopes, like keyword.control.slx, so they are more specific
+    than the themes' own rules and win over them."""
+    by_color = collect_scope_groups(grammar)
 
     def rules(colors: dict[str, str]) -> list[dict]:
         return [
@@ -397,7 +416,8 @@ def join_words(words: set[str]) -> str:
     return "|".join(re.escape(w) for w in sorted(words, key=lambda w: (-len(w), w)))
 
 
-def generate_grammar(language: dict) -> dict:
+def build_grammar(language: dict) -> dict:
+    """Build the TextMate grammar dict from grammar/slx.tmLanguage.template.json without writing to disk."""
     words = {
         "KEYWORDS": set(language["keywords"]["all"]),
         "CONTROL_KEYWORDS": CONTROL_KEYWORDS,
@@ -406,10 +426,6 @@ def generate_grammar(language: dict) -> dict:
         "TYPES": set(language["types"]),
         "BUILTIN_FUNCTIONS": set(language["builtinFunctions"]),
     }
-    print(f"  Keywords:          {len(words['KEYWORDS'])}")
-    print(f"  Types:             {len(words['TYPES'])}")
-    print(f"  Built-in functions: {len(words['BUILTIN_FUNCTIONS'])} (MaterialX {', '.join(language['versions'])})")
-
     grammar = json.loads(GRAMMAR_TEMPLATE.read_text(encoding="utf-8"))
     grammar.pop("$comment", None)
     text = json.dumps(grammar, indent=2)
@@ -419,11 +435,19 @@ def generate_grammar(language: dict) -> dict:
     leftover = re.findall(r"\{\{\w+\}\}", text)
     if leftover:
         sys.exit(f"error: unknown placeholders in {GRAMMAR_TEMPLATE}: {', '.join(sorted(set(leftover)))}")
-
-    GRAMMAR_OUT.parent.mkdir(parents=True, exist_ok=True)
-    GRAMMAR_OUT.write_text(text + "\n", encoding="utf-8")
-    print(f"  -> {GRAMMAR_OUT}")
     return json.loads(text)
+
+
+def generate_grammar(language: dict) -> dict:
+    print(f"  Keywords:          {len(language['keywords']['all'])}")
+    print(f"  Types:             {len(language['types'])}")
+    print(f"  Built-in functions: {len(language['builtinFunctions'])} (MaterialX {', '.join(language['versions'])})")
+
+    grammar = build_grammar(language)
+    GRAMMAR_OUT.parent.mkdir(parents=True, exist_ok=True)
+    GRAMMAR_OUT.write_text(json.dumps(grammar, indent=2) + "\n", encoding="utf-8")
+    print(f"  -> {GRAMMAR_OUT}")
+    return grammar
 
 
 def update_package_json(versions: list[str], theme_colors: dict) -> None:

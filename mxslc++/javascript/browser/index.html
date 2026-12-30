@@ -3,17 +3,11 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ShadingLanguageX — Browser Mini-IDE</title>
+    <title>ShadingLanguageX</title>
     <script>
         (function () {
-            try {
-                const raw = localStorage.getItem('slx_browser_ide_v1');
-                const saved = raw ? JSON.parse(raw) : null;
-                const theme =
-                    (saved && (saved.theme === 'dark' || saved.theme === 'light') && saved.theme) ||
-                    (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-                document.documentElement.dataset.theme = theme;
-            } catch (_) {}
+            const theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+            document.documentElement.dataset.theme = theme;
         })();
     </script>
     <!-- MaterialX Playground embedded 3D Web Component -->
@@ -27,33 +21,87 @@
                 <div class="brand">
                     <span class="brand-mark">SLX</span>
                     <span>ShadingLanguageX</span>
-                    <span class="brand-sub">Mini-IDE</span>
                 </div>
-                <select id="example-select" class="input-select" title="Load an example shader">
-                    <option value="">Examples...</option>
-                </select>
-                <button id="btn-open-slx" class="btn btn-ghost" title="Open local .mxsl file">Open</button>
-                <button id="btn-download-slx" class="btn btn-ghost" title="Download shader.mxsl">Save .mxsl</button>
-            </div>
 
-            <div class="topbar-center">
-                <label class="checkbox-inline" title="Compile automatically as you type">
-                    <input type="checkbox" id="toggle-auto-compile" checked />
-                    <span>Auto-compile</span>
-                </label>
-                <button id="btn-compile" class="btn btn-primary" title="Compile now (Ctrl+Enter)">▶ Compile</button>
-                <span id="compiler-status-pill" class="pill status-pill status-loading">Loading...</span>
+                <nav class="menubar" aria-label="Application menu">
+                    <!-- File Menu -->
+                    <div class="menu-container" data-menu="file">
+                        <button class="menu-trigger" aria-haspopup="true" aria-expanded="false">File</button>
+                        <div class="menu-dropdown hidden" role="menu">
+                            <button id="menu-open-slx" class="menu-item" role="menuitem">
+                                <span>Open...</span>
+                                <span class="menu-shortcut">Ctrl+O</span>
+                            </button>
+                            <button id="menu-export-slx" class="menu-item" role="menuitem">
+                                <span>Save .mxsl...</span>
+                                <span class="menu-shortcut">Ctrl+S</span>
+                            </button>
+                            <button id="menu-export-mtlx" class="menu-item" role="menuitem">
+                                <span>Save .mtlx...</span>
+                                <span class="menu-shortcut">Ctrl+Shift+S</span>
+                            </button>
+                            <div class="menu-divider" role="separator"></div>
+                            <button id="menu-upload-textures" class="menu-item" role="menuitem">
+                                <span>Upload Textures...</span>
+                                <span id="textures-badge" class="badge-count hidden">0</span>
+                            </button>
+                            <button id="menu-settings" class="menu-item" role="menuitem">
+                                <span>Settings...</span>
+                                <span class="menu-shortcut">Ctrl+,</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Compile Menu -->
+                    <div class="menu-container" data-menu="compile">
+                        <button class="menu-trigger" aria-haspopup="true" aria-expanded="false">Compile</button>
+                        <div class="menu-dropdown hidden" role="menu">
+                            <button id="menu-compile-now" class="menu-item" role="menuitem">
+                                <span>Compile</span>
+                                <span class="menu-shortcut">Ctrl+Enter</span>
+                            </button>
+                            <button id="menu-auto-compile" class="menu-item" role="menuitemcheckbox" aria-checked="true">
+                                <span class="menu-check-wrap">
+                                    <span id="menu-auto-compile-check" class="menu-check">✓</span>
+                                    <span>Auto-compile</span>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Help Menu -->
+                    <div class="menu-container" data-menu="help">
+                        <button class="menu-trigger" aria-haspopup="true" aria-expanded="false">Help</button>
+                        <div class="menu-dropdown hidden" role="menu">
+                            <button id="menu-docs-slx" class="menu-item" role="menuitem">
+                                <span>SLX Documentation</span>
+                            </button>
+                            <button id="menu-docs-mtlx" class="menu-item" role="menuitem">
+                                <span>MaterialX Node Reference</span>
+                            </button>
+                            <div class="menu-divider" role="separator"></div>
+                            <a
+                                id="menu-mtlx-playground"
+                                class="menu-credit"
+                                href="https://github.com/joaovbs96/MaterialXPlayground"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                role="menuitem"
+                            >
+                                <span class="menu-credit-title">MaterialX Playground ↗</span>
+                                <span class="menu-credit-desc">3D preview rendering is powered by MaterialX Playground.</span>
+                            </a>
+                        </div>
+                    </div>
+                </nav>
             </div>
 
             <div class="topbar-right">
-                <button id="btn-textures" class="btn" title="Upload local textures for image(...) nodes">
-                    Textures <span id="textures-badge" class="badge-count hidden">0</span>
-                </button>
-                <button id="btn-settings" class="btn" title="Compile Options, Globals & Macros (Ctrl+,)">
-                    ⚙ Settings <span id="settings-badge" class="badge-count hidden">0</span>
-                </button>
-                <button id="btn-docs" class="btn" title="SLX & MaterialX Documentation">Docs</button>
-                <button id="btn-theme" class="btn btn-ghost" title="Toggle dark/light theme">☀ Light</button>
+                <!-- Examples Menu (anchored right) -->
+                <div class="menu-container" data-menu="examples">
+                    <button class="menu-trigger" aria-haspopup="true" aria-expanded="false">Examples</button>
+                    <div id="examples-menu-dropdown" class="menu-dropdown menu-dropdown-right hidden" role="menu"></div>
+                </div>
             </div>
         </header>
 
@@ -108,6 +156,15 @@
                                 version="1.39.6"
                                 theme="dark"
                             ></materialx-viewer>
+                            <a
+                                class="preview-attribution"
+                                href="https://github.com/joaovbs96/MaterialXPlayground"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="3D rendering powered by MaterialX Playground"
+                            >
+                                Powered by MaterialX Playground
+                            </a>
                         </div>
 
                         <!-- MaterialX XML Pane -->

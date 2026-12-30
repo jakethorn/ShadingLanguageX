@@ -77,99 +77,14 @@ SLX_DOCS = [
     },
 ]
 
-CURATED_EXAMPLES = [
-    {
-        "id": "gold",
-        "name": "Metallic Gold",
-        "category": "Basics",
-        "description": "Simple reflective metallic standard_surface material.",
-        "path": "docs/BasicExamples/gold.mxsl",
-    },
-    {
-        "id": "hello-slx",
-        "name": "Hello SLX",
-        "category": "Basics",
-        "description": "Minimal red standard_surface material.",
-        "path": "docs/BasicExamples/hello_slx.mxsl",
-    },
-    {
-        "id": "squares",
-        "name": "Random Squares",
-        "category": "Procedural",
-        "description": "Procedural colored grid using texcoord and randomcolor.",
-        "path": "examples/squares.mxsl",
-    },
-    {
-        "id": "toon",
-        "name": "Toon Rim Shading",
-        "category": "Stylized",
-        "description": "View-dependent two-tone cel shading with surface_unlit.",
-        "path": "docs/BasicExamples/toon.mxsl",
-    },
-    {
-        "id": "mountain",
-        "name": "Brownian Mountain",
-        "category": "Displacement",
-        "description": "Layered fBm noise driving a displacement shader.",
-        "path": "docs/BasicExamples/mountain.mxsl",
-    },
-    {
-        "id": "waves",
-        "name": "Animated Waves",
-        "category": "Animated",
-        "description": "Time-animated wave height field with preprocessor macros.",
-        "path": "examples/waves.mxsl",
-    },
-    {
-        "id": "shaderart",
-        "name": "Shader Art (Kishimisu)",
-        "category": "Animated",
-        "description": "Animated cosine-palette pattern ported from Shadertoy.",
-        "path": "examples/shaderart.mxsl",
-    },
-    {
-        "id": "circles-globals",
-        "name": "Circles (Globals Demo)",
-        "category": "Globals & Macros",
-        "description": "Uses global parameters — open Settings -> Globals to tweak live.",
-        "code": (
-            "// Try opening Settings -> Globals or Macros to customize this shader!\n"
-            "global int count = 12;\n"
-            "global float radius = 0.12;\n"
-            "global color3 background = color3{0.08, 0.10, 0.14};\n"
-            "global float roughness = 0.25;\n\n"
-            "mutable color3 c = background;\n"
-            "for (int i from 1 to count)\n"
-            "{\n"
-            "    vec2 p = vec2{randomfloat(i, seed = 0), randomfloat(i, seed = 1)};\n"
-            "    c = if (distance(p, texcoord()) < radius) { randomcolor(i) };\n"
-            "}\n\n"
-            "surfaceshader s = standard_surface(base_color = c, specular_roughness = roughness);\n"
-            "material m = surfacematerial(s);\n"
-        ),
-    },
-    {
-        "id": "textured-surface",
-        "name": "Textured Surface (Textures Demo)",
-        "category": "Textures",
-        "description": "Samples a local image texture — upload an image via the Textures button.",
-        "code": (
-            "// Upload an image named 'albedo.png' via the Textures panel\n"
-            "// (or change the filename global in Settings -> Globals).\n"
-            "global filename albedo_map = \"albedo.png\";\n"
-            "global color3 tint = color3{1.0, 1.0, 1.0};\n"
-            "global float roughness = 0.35;\n"
-            "global float tiling = 1.0;\n\n"
-            "vec2 uv = texcoord() * tiling;\n"
-            "color3 tex = image<color3>(file = albedo_map, default = color3{0.35, 0.45, 0.65}, texcoord = uv);\n"
-            "surfaceshader s = standard_surface(\n"
-            "    base_color = tex * tint,\n"
-            "    specular_roughness = roughness\n"
-            ");\n"
-            "material m = surfacematerial(s);\n"
-        ),
-    },
-]
+HOUDINI_EXAMPLES_DIR = REPO_ROOT / "tools" / "houdini" / "slx" / "examples"
+
+
+def format_example_name(stem: str) -> str:
+    """Turn '03_hex_tiles' into 'Hex Tiles'."""
+    import re
+    cleaned = re.sub(r"^\d+[_\-\s]*", "", stem)
+    return " ".join(word.capitalize() for word in cleaned.replace("-", "_").split("_") if word) or stem
 
 
 def load_gen_extension():
@@ -287,21 +202,16 @@ def build_docs() -> list[dict]:
 
 def build_examples() -> list[dict]:
     examples = []
-    for entry in CURATED_EXAMPLES:
-        if "code" in entry:
-            code = entry["code"]
-        else:
-            source = REPO_ROOT / entry["path"]
-            if not source.exists():
-                print(f"  Warning: missing example {source}")
-                continue
-            code = source.read_text(encoding="utf-8")
+    if not HOUDINI_EXAMPLES_DIR.is_dir():
+        print(f"  Warning: missing Houdini examples directory {HOUDINI_EXAMPLES_DIR}")
+        return examples
+    for path in sorted(HOUDINI_EXAMPLES_DIR.glob("*.mxsl")):
         examples.append({
-            "id": entry["id"],
-            "name": entry["name"],
-            "category": entry["category"],
-            "description": entry["description"],
-            "code": code,
+            "id": path.stem,
+            "name": format_example_name(path.stem),
+            "category": "Examples",
+            "description": path.name,
+            "code": path.read_text(encoding="utf-8"),
         })
     return examples
 
@@ -322,6 +232,20 @@ def main() -> None:
     )
     shutil.copy2(STDLIB_MXSL, PUBLIC_DATA_DIR / "stdlib.mxsl")
 
+    # Build the exact VS Code TextMate grammar and theme rules from gen_extension.py
+    grammar = gen_ext.build_grammar(language)
+    syntax_payload = {
+        "grammar": grammar,
+        "tokenColors": {
+            "dark": gen_ext.build_textmate_rules(grammar, "dark", "#d4d8e0"),
+            "light": gen_ext.build_textmate_rules(grammar, "light", "#24292f"),
+        },
+        "colors": gen_ext.PLAYGROUND_COLORS,
+    }
+    (PUBLIC_DATA_DIR / "syntax.json").write_text(
+        json.dumps(syntax_payload, separators=(",", ":")) + "\n", encoding="utf-8"
+    )
+
     docs = build_docs()
     (PUBLIC_DATA_DIR / "docs.json").write_text(
         json.dumps(docs, separators=(",", ":")) + "\n", encoding="utf-8"
@@ -333,6 +257,7 @@ def main() -> None:
     )
 
     print(f"  language-data.json: {len(language['nodes'])} nodes, {len(language['specLinks'])} spec links")
+    print(f"  syntax.json:        TextMate grammar + dark/light rules")
     print(f"  docs.json:          {len(docs)} documents")
     print(f"  examples.json:      {len(examples)} examples")
     print(f"  Output directory:   {PUBLIC_DATA_DIR}")

@@ -1,6 +1,6 @@
 import * as monaco from 'monaco-editor';
 import { registerSlxIntellisense, updateMacroDecorations } from './editor/intellisense';
-import { monacoThemeFor, registerSlxMonaco, SLX_LANGUAGE_ID } from './editor/monacoSetup';
+import { monacoThemeFor, registerSlxMonaco, SLX_LANGUAGE_ID, type SyntaxDataFile } from './editor/monacoSetup';
 import { BrowserSlxLanguage } from './editor/slxLanguage';
 import { OutputPane } from './preview/outputPane';
 import { TextureManager } from './preview/textureManager';
@@ -39,6 +39,66 @@ material goldmat = surfacematerial(goldsurf);
 
 const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|bmp|tif|tiff|exr|hdr|tga|ktx2)$/i;
 
+interface SaveFilePickerOptions {
+    suggestedName?: string;
+    types?: Array<{ description?: string; accept: Record<string, string[]> }>;
+}
+
+interface FileSystemWritableFileStream {
+    write(data: string | Blob): Promise<void>;
+    close(): Promise<void>;
+}
+
+interface FileSystemFileHandle {
+    name: string;
+    createWritable(): Promise<FileSystemWritableFileStream>;
+}
+
+async function saveTextWithDialog(
+    content: string,
+    suggestedName: string,
+    description: string,
+    mimeType: string,
+    extensions: string[],
+): Promise<string | null> {
+    const picker = (
+        window as unknown as {
+            showSaveFilePicker?: (options?: SaveFilePickerOptions) => Promise<FileSystemFileHandle>;
+        }
+    ).showSaveFilePicker;
+
+    if (typeof picker === 'function') {
+        try {
+            const handle = await picker({
+                suggestedName,
+                types: [{ description, accept: { [mimeType]: extensions } }],
+            });
+            const writable = await handle.createWritable();
+            await writable.write(content);
+            await writable.close();
+            return handle.name;
+        } catch (err) {
+            if (err instanceof DOMException && err.name === 'AbortError') {
+                return null;
+            }
+            throw err;
+        }
+    }
+
+    // Fallback for browsers without showSaveFilePicker (e.g. Firefox / Safari).
+    const chosen = window.prompt('Save file as:', suggestedName);
+    if (chosen === null) return null;
+    const fileName = chosen.trim() || suggestedName;
+    const blob = new Blob([content], { type: `${mimeType};charset=utf-8` });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    URL.revokeObjectURL(url);
+    return fileName;
+}
+
 async function fetchJson<T>(url: string, fallback: T): Promise<T> {
     try {
         const res = await fetch(url);
@@ -51,23 +111,12 @@ async function fetchJson<T>(url: string, fallback: T): Promise<T> {
 
 async function bootstrap(): Promise<void> {
     const persisted = loadPersistedState();
-    let theme: ThemeMode = persisted.theme ?? detectDefaultTheme();
+    let theme: ThemeMode = detectDefaultTheme();
     let autoCompile: boolean = persisted.autoCompile ?? true;
     let outputMode: OutputMode = persisted.outputMode ?? 'preview';
     let settings: CompileSettings = mergeCompileSettings(persisted.settings);
     let macros: MacroDefinition[] = persisted.macros ?? [];
     let globals: GlobalOverride[] = persisted.globals ?? [];
-
-    const applyTheme = (next: ThemeMode) => {
-        theme = next;
-        document.documentElement.dataset.theme = next;
-        const themeBtn = document.getElementById('btn-theme');
-        if (themeBtn) {
-            themeBtn.textContent = next === 'dark' ? '☀ Light' : '☾ Dark';
-            themeBtn.title = `Switch to ${next === 'dark' ? 'light' : 'dark'} theme`;
-        }
-        persist();
-    };
 
     let slxEditor: monaco.editor.IStandaloneCodeEditor | null = null;
     const persist = () => {
@@ -76,20 +125,12 @@ async function bootstrap(): Promise<void> {
             settings,
             macros,
             globals,
-            theme,
             outputMode,
             autoCompile,
         });
     };
 
     document.documentElement.dataset.theme = theme;
-
-    // Status pill helper
-    const statusPill = document.getElementById('compiler-status-pill')!;
-    const setStatus = (text: string, variant: 'loading' | 'ok' | 'error' | 'busy') => {
-        statusPill.textContent = text;
-        statusPill.className = `pill status-pill status-${variant}`;
-    };
 
     const problemsPanel = new ProblemsPanel(document.getElementById('bottom-panel')!, (line) => {
         if (!slxEditor) return;
@@ -103,13 +144,17 @@ async function bootstrap(): Promise<void> {
 
     problemsPanel.log('info', 'Loading SLX language data and documentation...');
 
-    const [language, examples, docs] = await Promise.all([
+    const [language, syntax, examples, docs] = await Promise.all([
         BrowserSlxLanguage.load(dataBaseUrl),
+        fetchJson<SyntaxDataFile | null>(new URL('syntax.json', dataBaseUrl).href, null),
         fetchJson<ExampleEntry[]>(new URL('examples.json', dataBaseUrl).href, []),
         fetchJson<DocEntry[]>(new URL('docs.json', dataBaseUrl).href, []),
     ]);
 
-    registerSlxMonaco(language);
+    if (!syntax) {
+        throw new Error('Failed to load syntax.json (TextMate grammar and theme rules).');
+    }
+    await registerSlxMonaco(syntax);
 
     const activeExternalMacros = () => macros.filter((m) => m.enabled && m.name.trim()).map((m) => m.name.trim());
 
@@ -119,26 +164,19 @@ async function bootstrap(): Promise<void> {
         getExternalMacros: activeExternalMacros,
     });
 
-    // Populate examples dropdown
-    const exampleSelect = document.getElementById('example-select') as HTMLSelectElement;
-    exampleSelect.innerHTML = '<option value="">Examples...</option>';
-    const byCategory = new Map<string, ExampleEntry[]>();
+    // Populate Examples menu (Houdini plugin examples)
+    const examplesMenuDropdown = document.getElementById('examples-menu-dropdown')!;
+    examplesMenuDropdown.innerHTML = '';
     for (const ex of examples) {
-        const list = byCategory.get(ex.category) ?? [];
-        list.push(ex);
-        byCategory.set(ex.category, list);
-    }
-    for (const [cat, list] of byCategory) {
-        const group = document.createElement('optgroup');
-        group.label = cat;
-        for (const ex of list) {
-            const opt = document.createElement('option');
-            opt.value = ex.id;
-            opt.textContent = ex.name;
-            opt.title = ex.description;
-            group.appendChild(opt);
-        }
-        exampleSelect.appendChild(group);
+        const item = document.createElement('button');
+        item.className = 'menu-item';
+        item.setAttribute('role', 'menuitem');
+        item.dataset.exampleId = ex.id;
+        item.title = ex.description;
+        const label = document.createElement('span');
+        label.textContent = ex.name;
+        item.appendChild(label);
+        examplesMenuDropdown.appendChild(item);
     }
 
     const initialCode = persisted.code ?? examples[0]?.code ?? DEFAULT_FALLBACK_CODE;
@@ -157,10 +195,18 @@ async function bootstrap(): Promise<void> {
         insertSpaces: true,
         renderLineHighlight: 'line',
         bracketPairColorization: { enabled: false },
+        guides: { bracketPairs: false },
         suggestOnTriggerCharacters: true,
         quickSuggestions: { other: true, comments: false, strings: false },
         parameterHints: { enabled: true },
         padding: { top: 8 },
+    });
+
+    slxEditor.getModel()?.updateOptions({
+        bracketColorizationOptions: {
+            enabled: false,
+            independentColorPoolPerBracketType: false,
+        },
     });
 
     let macroDecorationIds: string[] = [];
@@ -210,18 +256,15 @@ async function bootstrap(): Promise<void> {
                     return;
                 }
                 outputPane.setDecompiling(true);
-                setStatus('Decompiling...', 'busy');
                 problemsPanel.log('info', 'Decompiling MaterialX XML → SLX...');
                 try {
                     const { slx, elapsedMs } = await engine.decompile(trimmed);
                     slxEditor!.setValue(slx);
                     problemsPanel.log('success', `Decompiled MaterialX → SLX (${elapsedMs.toFixed(0)} ms).`);
-                    setStatus('Ready', 'ok');
                     scheduleCompile(150);
                 } catch (err) {
                     const msg = err instanceof Error ? err.message : String(err);
                     problemsPanel.log('error', `Decompile failed: ${msg}`);
-                    setStatus('Decompile failed', 'error');
                 } finally {
                     outputPane.setDecompiling(false);
                 }
@@ -230,9 +273,9 @@ async function bootstrap(): Promise<void> {
                 engine.cancelActiveWork();
                 outputPane.setDecompiling(false);
                 problemsPanel.log('warning', 'Decompilation cancelled; compiler worker will reinitialize on next compile.');
-                setStatus('Cancelled', 'loading');
             },
             onLoadMtlxFile: () => triggerFileOpen('mtlx'),
+            onExportMtlx: () => void exportMtlx(),
             onViewerError: (message) => {
                 problemsPanel.addViewerProblem(message);
                 problemsPanel.log('warning', `3D Viewer: ${message}`);
@@ -251,7 +294,7 @@ async function bootstrap(): Promise<void> {
     // Settings dialog (Compile Options + Globals + Macros)
     const settingsDialog = new SettingsDialog(
         document.getElementById('settings-modal')!,
-        document.getElementById('settings-badge'),
+        null,
         settings,
         globals,
         macros,
@@ -329,11 +372,9 @@ async function bootstrap(): Promise<void> {
             setEditorMarkers([]);
             problemsPanel.setCompilerProblems([]);
             outputPane.setXml('');
-            setStatus('Empty', 'ok');
             return;
         }
 
-        setStatus('Compiling...', 'busy');
         try {
             const res = await engine.compile(source, settings, macros, settingsDialog.getActiveGlobals());
             if (seq !== compileSeq) return;
@@ -346,7 +387,6 @@ async function bootstrap(): Promise<void> {
             await outputPane.updateCompiledOutput(res.mtlx, textureManager.toBlobMap());
             if (seq !== compileSeq) return;
 
-            setStatus(`Compiled (${res.elapsedMs.toFixed(0)} ms)`, 'ok');
             problemsPanel.log(
                 'success',
                 `Compiled SLX → MaterialX ${settings.version} (${res.mtlx.length} chars, ${res.elapsedMs.toFixed(0)} ms).`,
@@ -369,7 +409,6 @@ async function bootstrap(): Promise<void> {
                 setEditorMarkers(problems);
                 problemsPanel.setCompilerProblems(problems);
                 outputPane.setStale(true);
-                setStatus(`${problems.length} error${problems.length === 1 ? '' : 's'}`, 'error');
                 problemsPanel.log('error', err.message);
             } else {
                 const msg = err instanceof Error ? err.message : String(err);
@@ -382,7 +421,6 @@ async function bootstrap(): Promise<void> {
                 setEditorMarkers([problem]);
                 problemsPanel.setCompilerProblems([problem]);
                 outputPane.setStale(true);
-                setStatus('Error', 'error');
                 problemsPanel.log('error', msg);
             }
         }
@@ -400,6 +438,49 @@ async function bootstrap(): Promise<void> {
         }, delayMs);
     };
 
+    // Export helpers (native Save As dialog when supported)
+    const exportSlx = async () => {
+        const content = slxEditor?.getValue() ?? '';
+        try {
+            const saved = await saveTextWithDialog(
+                content,
+                'shader.mxsl',
+                'ShadingLanguageX Source',
+                'text/plain',
+                ['.mxsl', '.slx'],
+            );
+            if (saved) problemsPanel.log('success', `Saved SLX to ${saved}.`);
+        } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            problemsPanel.log('error', `Save .mxsl failed: ${msg}`);
+        }
+    };
+
+    const exportMtlx = async () => {
+        let xml = outputPane.getXml();
+        if (!xml.trim()) {
+            await runCompile();
+            xml = outputPane.getXml();
+        }
+        if (!xml.trim()) {
+            problemsPanel.log('warning', 'No compiled MaterialX XML to save.');
+            return;
+        }
+        try {
+            const saved = await saveTextWithDialog(
+                xml,
+                'shader.mtlx',
+                'MaterialX Document',
+                'application/xml',
+                ['.mtlx', '.xml'],
+            );
+            if (saved) problemsPanel.log('success', `Saved MaterialX to ${saved}.`);
+        } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            problemsPanel.log('error', `Save .mtlx failed: ${msg}`);
+        }
+    };
+
     // Editor change listener
     slxEditor.onDidChangeModelContent(() => {
         refreshMacroDecorations();
@@ -411,55 +492,173 @@ async function bootstrap(): Promise<void> {
     slxEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
         void runCompile();
     });
+    slxEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyO, () => {
+        triggerFileOpen('slx');
+    });
     slxEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
-        void runCompile();
+        void exportSlx();
+    });
+    slxEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyS, () => {
+        void exportMtlx();
+    });
+
+    // Follow OS color scheme changes automatically
+    window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
+        theme = e.matches ? 'light' : 'dark';
+        document.documentElement.dataset.theme = theme;
+        outputPane.setTheme(theme);
+    });
+
+    // Top-bar dropdown menus (File, Compile, Help, Examples)
+    const menuContainers = Array.from(document.querySelectorAll<HTMLElement>('.menu-container'));
+    let openMenu: HTMLElement | null = null;
+
+    const closeAllMenus = () => {
+        for (const mc of menuContainers) {
+            mc.classList.remove('open');
+            mc.querySelector('.menu-trigger')?.setAttribute('aria-expanded', 'false');
+            mc.querySelector('.menu-dropdown')?.classList.add('hidden');
+        }
+        openMenu = null;
+    };
+
+    const openMenuContainer = (mc: HTMLElement) => {
+        closeAllMenus();
+        mc.classList.add('open');
+        mc.querySelector('.menu-trigger')?.setAttribute('aria-expanded', 'true');
+        mc.querySelector('.menu-dropdown')?.classList.remove('hidden');
+        openMenu = mc;
+    };
+
+    for (const mc of menuContainers) {
+        const trigger = mc.querySelector<HTMLButtonElement>('.menu-trigger');
+        trigger?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (openMenu === mc) {
+                closeAllMenus();
+            } else {
+                openMenuContainer(mc);
+            }
+        });
+        trigger?.addEventListener('mouseenter', () => {
+            if (openMenu && openMenu !== mc) {
+                openMenuContainer(mc);
+            }
+        });
+    }
+
+    document.addEventListener('click', (e) => {
+        if (openMenu && !(e.target as HTMLElement | null)?.closest('.menu-container')) {
+            closeAllMenus();
+        }
     });
 
     // Global shortcuts
     window.addEventListener('keydown', (e) => {
+        const mod = e.ctrlKey || e.metaKey;
+        const key = e.key.toLowerCase();
         if (e.key === 'Escape') {
+            closeAllMenus();
             settingsDialog.close();
             textureManager.close();
             docsDrawer.close();
-        } else if ((e.ctrlKey || e.metaKey) && e.key === ',') {
+        } else if (mod && key === 'o') {
             e.preventDefault();
+            closeAllMenus();
+            triggerFileOpen('slx');
+        } else if (mod && e.shiftKey && key === 's') {
+            e.preventDefault();
+            closeAllMenus();
+            void exportMtlx();
+        } else if (mod && !e.shiftKey && key === 's') {
+            e.preventDefault();
+            closeAllMenus();
+            void exportSlx();
+        } else if (mod && e.key === ',') {
+            e.preventDefault();
+            closeAllMenus();
             settingsDialog.open();
+        } else if (mod && e.key === 'Enter') {
+            if (!document.activeElement?.closest('#slx-editor-host')) {
+                e.preventDefault();
+                void runCompile();
+            }
         }
     });
 
-    // Toolbar controls
-    const autoCompileCheck = document.getElementById('toggle-auto-compile') as HTMLInputElement;
-    autoCompileCheck.checked = autoCompile;
-    autoCompileCheck.addEventListener('change', () => {
-        autoCompile = autoCompileCheck.checked;
+    // File menu actions
+    document.getElementById('menu-open-slx')?.addEventListener('click', () => {
+        closeAllMenus();
+        triggerFileOpen('slx');
+    });
+    document.getElementById('menu-export-slx')?.addEventListener('click', () => {
+        closeAllMenus();
+        void exportSlx();
+    });
+    document.getElementById('menu-export-mtlx')?.addEventListener('click', () => {
+        closeAllMenus();
+        void exportMtlx();
+    });
+    document.getElementById('menu-upload-textures')?.addEventListener('click', () => {
+        closeAllMenus();
+        textureManager.open();
+    });
+    document.getElementById('menu-settings')?.addEventListener('click', () => {
+        closeAllMenus();
+        settingsDialog.open();
+    });
+
+    // Compile menu actions
+    const autoCompileMenuBtn = document.getElementById('menu-auto-compile');
+    const autoCompileCheckEl = document.getElementById('menu-auto-compile-check');
+    const syncAutoCompileMenu = () => {
+        autoCompileMenuBtn?.setAttribute('aria-checked', String(autoCompile));
+        if (autoCompileCheckEl) {
+            autoCompileCheckEl.textContent = autoCompile ? '✓' : '';
+        }
+    };
+    syncAutoCompileMenu();
+
+    document.getElementById('menu-compile-now')?.addEventListener('click', () => {
+        closeAllMenus();
+        void runCompile();
+    });
+    autoCompileMenuBtn?.addEventListener('click', () => {
+        autoCompile = !autoCompile;
+        syncAutoCompileMenu();
         persist();
+        closeAllMenus();
         if (autoCompile) void runCompile();
     });
 
-    document.getElementById('btn-compile')?.addEventListener('click', () => void runCompile());
-    document.getElementById('btn-settings')?.addEventListener('click', () => settingsDialog.open());
-    document.getElementById('btn-textures')?.addEventListener('click', () => textureManager.open());
-    document.getElementById('btn-docs')?.addEventListener('click', () => docsDrawer.open());
-    document.getElementById('btn-theme')?.addEventListener('click', () => {
-        const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
-        applyTheme(next);
-        outputPane.setTheme(next);
+    // Help menu actions
+    document.getElementById('menu-docs-slx')?.addEventListener('click', () => {
+        closeAllMenus();
+        docsDrawer.open('slx');
     });
-    applyTheme(theme);
+    document.getElementById('menu-docs-mtlx')?.addEventListener('click', () => {
+        closeAllMenus();
+        docsDrawer.open('mtlx');
+    });
+    document.getElementById('menu-mtlx-playground')?.addEventListener('click', () => {
+        closeAllMenus();
+    });
 
-    exampleSelect.addEventListener('change', () => {
-        const id = exampleSelect.value;
-        if (!id) return;
-        const ex = examples.find((item) => item.id === id);
+    // Examples menu actions
+    examplesMenuDropdown.addEventListener('click', (e) => {
+        const item = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-example-id]');
+        if (!item) return;
+        const id = item.dataset.exampleId;
+        closeAllMenus();
+        const ex = examples.find((entry) => entry.id === id);
         if (ex) {
             slxEditor!.setValue(ex.code);
             problemsPanel.log('info', `Loaded example: ${ex.name}`);
             void runCompile();
         }
-        exampleSelect.value = '';
     });
 
-    // File open & download (.mxsl / .mtlx)
+    // File open (.mxsl / .mtlx)
     const fileInput = document.getElementById('code-file-input') as HTMLInputElement;
     let fileTarget: 'slx' | 'mtlx' = 'slx';
     const triggerFileOpen = (target: 'slx' | 'mtlx') => {
@@ -468,17 +667,6 @@ async function bootstrap(): Promise<void> {
         fileInput.value = '';
         fileInput.click();
     };
-
-    document.getElementById('btn-open-slx')?.addEventListener('click', () => triggerFileOpen('slx'));
-    document.getElementById('btn-download-slx')?.addEventListener('click', () => {
-        const blob = new Blob([slxEditor!.getValue()], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'shader.mxsl';
-        a.click();
-        URL.revokeObjectURL(url);
-    });
 
     fileInput.addEventListener('change', () => {
         const file = fileInput.files?.[0];
@@ -555,7 +743,6 @@ async function bootstrap(): Promise<void> {
     );
 
     // Boot WASM compiler worker
-    setStatus('Loading WASM...', 'loading');
     problemsPanel.log('info', 'Initializing SLX WebAssembly compiler...');
     try {
         const info = await engine.init(libUrl);
@@ -566,7 +753,6 @@ async function bootstrap(): Promise<void> {
         await runCompile();
     } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        setStatus('WASM unavailable', 'error');
         problemsPanel.log('error', `Failed to load WebAssembly compiler: ${msg}`);
         problemsPanel.setCompilerProblems([
             {

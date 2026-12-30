@@ -1,4 +1,5 @@
 import type { LanguageDataFile, NodeSignature } from '@slx-lang/languageData';
+import { blankComments } from '@slx-lang/lexer';
 import { scanSymbols, type ScannedSource, type SlxSymbol } from '@slx-lang/symbols';
 
 export type { LanguageDataFile, NodeInput, NodeOutput, NodeSignature } from '@slx-lang/languageData';
@@ -11,10 +12,6 @@ function compareVersions(a: string, b: string): number {
         if (diff !== 0) return diff;
     }
     return 0;
-}
-
-export function blankComments(text: string): string {
-    return text.replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, (match) => match.replace(/[^\n]/g, ' '));
 }
 
 export function findVersionDirective(text: string): string | undefined {

@@ -12,8 +12,10 @@
     "preview": "vite preview --port 8080"
   },
   "dependencies": {
+    "@shikijs/monaco": "^4.8.3",
     "marked": "^15.0.7",
-    "monaco-editor": "^0.52.2"
+    "monaco-editor": "^0.52.2",
+    "shiki": "^4.8.3"
   },
   "devDependencies": {
     "@types/node": "^22.13.0",

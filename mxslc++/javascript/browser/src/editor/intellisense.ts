@@ -1,6 +1,7 @@
 import * as monaco from 'monaco-editor';
 import { findCallContext, type CallContext } from '@slx-lang/callContext';
-import { isInCommentOrString, type LexedText } from '@slx-lang/lexer';
+import { isInCommentOrString } from '@slx-lang/lexer';
+import { findDefinedMacros, findMacroUses, PREDEFINED_MACROS } from '@slx-lang/macros';
 import {
     describeInput,
     formatDeclarationHover,
@@ -11,18 +12,13 @@ import {
     type SignatureHint,
 } from '@slx-lang/signatures';
 import { findVisibleVariables, scanSymbols, type ScannedSource, type SlxSymbol } from '@slx-lang/symbols';
-import { blankComments, findVersionDirective, type BrowserSlxLanguage, type NodeInput } from './slxLanguage';
+import { findVersionDirective, type BrowserSlxLanguage, type NodeInput } from './slxLanguage';
 import { SLX_LANGUAGE_ID } from './monacoSetup';
 
 const DIRECTIVES = [
     'include', 'library', 'version', 'define', 'undef',
     'ifdef', 'ifndef', 'if', 'elif', 'elifdef', 'elifndef', 'else', 'endif',
 ];
-
-const PREDEFINED_MACROS = ['__MAIN__', '__INCLUDE__', '__FILE__', '__LINE__'];
-const NAME_DIRECTIVES = new Set(['define', 'undef', 'ifdef', 'ifndef', 'elifdef', 'elifndef']);
-const CODE_DIRECTIVES = new Set(['define', 'if', 'elif']);
-const DEFINE_RE = /^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)/gm;
 
 const ATTRIBUTES: Record<string, string> = {
     doc: 'Documentation.',
@@ -77,7 +73,7 @@ function getScan(model: monaco.editor.ITextModel): CachedScan {
     if (existing && existing.versionId === versionId) return existing;
     const text = model.getValue();
     const scanned = scanSymbols(text);
-    const definedMacros = [...blankComments(text).matchAll(DEFINE_RE)].map((m) => m[1]);
+    const definedMacros = findDefinedMacros(text);
     const entry: CachedScan = { versionId, scanned, definedMacros };
     scanCache.set(model, entry);
     return entry;
@@ -109,37 +105,6 @@ function appendPlaygroundLink(markdown: string, language: BrowserSlxLanguage, no
     return `${markdown} · [MaterialX Playground Docs](${pgUrl})`;
 }
 
-function findMacroRanges(
-    lexed: LexedText,
-    macros: ReadonlySet<string>,
-): Array<{ start: number; end: number }> {
-    const ranges: Array<{ start: number; end: number }> = [];
-    lexed.tokens.forEach((token, index) => {
-        if (token.kind === 'identifier') {
-            if (macros.has(token.text) && lexed.tokens[index - 1]?.text !== '.') {
-                ranges.push({ start: token.start, end: token.end });
-            }
-            return;
-        }
-        if (token.kind !== 'directive') return;
-        const directive = /^#[ \t]*([A-Za-z]+)/.exec(token.text);
-        if (!directive) return;
-        const name = directive[1];
-        if (!NAME_DIRECTIVES.has(name) && !CODE_DIRECTIVES.has(name)) return;
-        const body = token.text.slice(directive[0].length).replace(/\/\/.*$|\/\*.*$/, '');
-        let first = true;
-        for (const word of body.matchAll(/"[^"]*"|[A-Za-z_]\w*/g)) {
-            if (word[0].startsWith('"')) continue;
-            const start = token.start + directive[0].length + word.index!;
-            if ((first && NAME_DIRECTIVES.has(name)) || (CODE_DIRECTIVES.has(name) && macros.has(word[0]))) {
-                ranges.push({ start, end: start + word[0].length });
-            }
-            first = false;
-        }
-    });
-    return ranges;
-}
-
 export function updateMacroDecorations(
     editor: monaco.editor.IStandaloneCodeEditor,
     previousIds: string[],
@@ -149,7 +114,7 @@ export function updateMacroDecorations(
     if (!model) return previousIds;
     const { scanned, definedMacros } = getScan(model);
     const macroSet = new Set<string>([...PREDEFINED_MACROS, ...definedMacros, ...externalMacros]);
-    const uses = findMacroRanges(scanned.lexed, macroSet);
+    const uses = findMacroUses(scanned.lexed, macroSet);
     const decorations: monaco.editor.IModelDeltaDecoration[] = uses.map(({ start, end }) => {
         const s = model.getPositionAt(start);
         const e = model.getPositionAt(end);

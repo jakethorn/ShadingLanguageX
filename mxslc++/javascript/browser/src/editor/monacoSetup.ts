@@ -1,6 +1,12 @@
 import * as monaco from 'monaco-editor';
 import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
-import type { BrowserSlxLanguage } from './slxLanguage';
+import { shikiToMonaco } from '@shikijs/monaco';
+import { createHighlighterCore } from 'shiki/core';
+import { createOnigurumaEngine } from 'shiki/engine/oniguruma';
+import type { LanguageRegistration, ThemeRegistration } from 'shiki/core';
+import langXml from 'shiki/langs/xml.mjs';
+import themeDarkPlus from 'shiki/themes/dark-plus.mjs';
+import themeLightPlus from 'shiki/themes/light-plus.mjs';
 import type { ThemeMode } from '../types';
 
 // Configure Monaco's bundled core web worker (no CDN, works with Vite base: './').
@@ -14,39 +20,27 @@ export const SLX_LANGUAGE_ID = 'slx';
 export const SLX_DARK_THEME = 'slx-dark';
 export const SLX_LIGHT_THEME = 'slx-light';
 
-// Colors matching MaterialX Playground and tools/vscode_extension/gen_extension.py (PLAYGROUND_COLORS).
-export const PLAYGROUND_COLORS = {
-    dark: {
-        comment: '6a9955',
-        string: 'ce9178',
-        number: 'b5cea8',
-        keyword: '569cd6',
-        type: '4ec9b0',
-        directive: 'c586c0',
-        attribute: 'dcdcaa',
-        argument: 'e49a9a',
-        builtin: 'cabe91',
-        macro: 'c3a6e0',
-        plain: 'cccccc',
-    },
-    light: {
-        comment: '008000',
-        string: 'a31515',
-        number: '08794f',
-        keyword: '0000ff',
-        type: '217a93',
-        directive: 'af00db',
-        attribute: '795e26',
-        argument: 'ba3b5b',
-        builtin: '7e6f44',
-        macro: '7b3f9e',
-        plain: '24292f',
-    },
-} as const;
+export interface TextMateRule {
+    name?: string;
+    scope: string | string[];
+    settings: { foreground?: string; fontStyle?: string };
+}
+
+export interface SyntaxDataFile {
+    grammar: Record<string, unknown>;
+    tokenColors: {
+        dark: TextMateRule[];
+        light: TextMateRule[];
+    };
+    colors: {
+        dark: Record<string, string>;
+        light: Record<string, string>;
+    };
+}
 
 let registered = false;
 
-export function registerSlxMonaco(language: BrowserSlxLanguage): void {
+export async function registerSlxMonaco(syntax: SyntaxDataFile): Promise<void> {
     if (registered) return;
     registered = true;
 
@@ -86,102 +80,15 @@ export function registerSlxMonaco(language: BrowserSlxLanguage): void {
         },
     });
 
-    const keywords = [...language.keywords];
-    const types = [...language.types];
-    const builtins = [...language.builtinFunctions];
-
-    monaco.languages.setMonarchTokensProvider(SLX_LANGUAGE_ID, {
-        keywords,
-        types,
-        builtins,
-        predefinedMacros: ['__MAIN__', '__INCLUDE__', '__FILE__', '__LINE__'],
-        tokenizer: {
-            root: [
-                // Preprocessor directives
-                [/^\s*#\s*[a-zA-Z_]\w*/, 'directive'],
-
-                // Comments
-                [/\/\/.*$/, 'comment'],
-                [/\/\*/, 'comment', '@comment'],
-
-                // Strings
-                [/"([^"\\]|\\.)*$/, 'string.invalid'],
-                [/"/, 'string', '@string'],
-
-                // MaterialX attributes (@doc, @in.uiname, @@colorspace)
-                [/@@?[a-zA-Z_][\w-]*(?:\.[\w-]+)?/, 'attribute'],
-
-                // Named arguments (`base_color =` but not `==`)
-                [/([a-zA-Z_]\w*)(\s*)(=(?!=))/, ['argument', 'white', 'operator']],
-
-                // Built-in function call (`name(` or `name<...>(`)
-                [
-                    /[a-zA-Z_]\w*(?=\s*(?:<[^;{}()]*>)?\s*\()/,
-                    {
-                        cases: {
-                            '@keywords': 'keyword',
-                            '@types': 'type',
-                            '@builtins': 'builtin',
-                            '@default': 'identifier',
-                        },
-                    },
-                ],
-
-                // Identifiers, keywords, types, predefined macros
-                [
-                    /[a-zA-Z_]\w*/,
-                    {
-                        cases: {
-                            '@predefinedMacros': 'macro',
-                            '@keywords': 'keyword',
-                            '@types': 'type',
-                            '@default': 'identifier',
-                        },
-                    },
-                ],
-
-                // Numbers
-                [/(?:\d+\.\d*|\.\d+)(?:[eE][+-]?\d+)?[fF]?/, 'number.float'],
-                [/\d+(?:[eE][+-]?\d+)?[fF]?/, 'number'],
-
-                // Delimiters & operators
-                [/[{}()\[\]]/, '@brackets'],
-                [/[+\-*/%=<>!&|^~?:;,.]/, 'operator'],
-                [/\s+/, 'white'],
-            ],
-            comment: [
-                [/[^/*]+/, 'comment'],
-                [/\*\//, 'comment', '@pop'],
-                [/[/*]/, 'comment'],
-            ],
-            string: [
-                [/[^\\"]+/, 'string'],
-                [/\\./, 'string.escape'],
-                [/"/, 'string', '@pop'],
-            ],
-        },
-    });
-
-    monaco.editor.defineTheme(SLX_DARK_THEME, {
-        base: 'vs-dark',
-        inherit: true,
-        rules: [
-            { token: 'comment', foreground: PLAYGROUND_COLORS.dark.comment },
-            { token: 'string', foreground: PLAYGROUND_COLORS.dark.string },
-            { token: 'string.escape', foreground: PLAYGROUND_COLORS.dark.string },
-            { token: 'number', foreground: PLAYGROUND_COLORS.dark.number },
-            { token: 'number.float', foreground: PLAYGROUND_COLORS.dark.number },
-            { token: 'keyword', foreground: PLAYGROUND_COLORS.dark.keyword },
-            { token: 'type', foreground: PLAYGROUND_COLORS.dark.type },
-            { token: 'directive', foreground: PLAYGROUND_COLORS.dark.directive },
-            { token: 'attribute', foreground: PLAYGROUND_COLORS.dark.attribute },
-            { token: 'argument', foreground: PLAYGROUND_COLORS.dark.argument },
-            { token: 'builtin', foreground: PLAYGROUND_COLORS.dark.builtin },
-            { token: 'macro', foreground: PLAYGROUND_COLORS.dark.macro },
-            { token: 'identifier', foreground: PLAYGROUND_COLORS.dark.plain },
-            { token: 'operator', foreground: PLAYGROUND_COLORS.dark.plain },
-        ],
+    // Layer the exact VS Code extension SLX TextMate rules (generated from
+    // tools/vscode_extension/gen_extension.py) on top of VS Code's Dark+ / Light+
+    // themes so both SLX and MaterialX XML match VS Code byte-for-byte.
+    const slxDarkTheme: ThemeRegistration = {
+        ...themeDarkPlus,
+        name: SLX_DARK_THEME,
+        type: 'dark',
         colors: {
+            ...(themeDarkPlus.colors || {}),
             'editor.background': '#13161d',
             'editor.foreground': '#d4d8e0',
             'editorLineNumber.foreground': '#525b6d',
@@ -195,37 +102,50 @@ export function registerSlxMonaco(language: BrowserSlxLanguage): void {
             'editorSuggestWidget.selectedBackground': '#26344d',
             'editorHoverWidget.background': '#1a1e28',
             'editorHoverWidget.border': '#2e3646',
+            'editorBracketHighlight.foreground1': '#d4d8e0',
+            'editorBracketHighlight.foreground2': '#d4d8e0',
+            'editorBracketHighlight.foreground3': '#d4d8e0',
+            'editorBracketHighlight.foreground4': '#d4d8e0',
+            'editorBracketHighlight.foreground5': '#d4d8e0',
+            'editorBracketHighlight.foreground6': '#d4d8e0',
         },
-    });
+        tokenColors: [...(themeDarkPlus.tokenColors || []), ...syntax.tokenColors.dark],
+    };
 
-    monaco.editor.defineTheme(SLX_LIGHT_THEME, {
-        base: 'vs',
-        inherit: true,
-        rules: [
-            { token: 'comment', foreground: PLAYGROUND_COLORS.light.comment },
-            { token: 'string', foreground: PLAYGROUND_COLORS.light.string },
-            { token: 'string.escape', foreground: PLAYGROUND_COLORS.light.string },
-            { token: 'number', foreground: PLAYGROUND_COLORS.light.number },
-            { token: 'number.float', foreground: PLAYGROUND_COLORS.light.number },
-            { token: 'keyword', foreground: PLAYGROUND_COLORS.light.keyword },
-            { token: 'type', foreground: PLAYGROUND_COLORS.light.type },
-            { token: 'directive', foreground: PLAYGROUND_COLORS.light.directive },
-            { token: 'attribute', foreground: PLAYGROUND_COLORS.light.attribute },
-            { token: 'argument', foreground: PLAYGROUND_COLORS.light.argument },
-            { token: 'builtin', foreground: PLAYGROUND_COLORS.light.builtin },
-            { token: 'macro', foreground: PLAYGROUND_COLORS.light.macro },
-            { token: 'identifier', foreground: PLAYGROUND_COLORS.light.plain },
-            { token: 'operator', foreground: PLAYGROUND_COLORS.light.plain },
-        ],
+    const slxLightTheme: ThemeRegistration = {
+        ...themeLightPlus,
+        name: SLX_LIGHT_THEME,
+        type: 'light',
         colors: {
+            ...(themeLightPlus.colors || {}),
             'editor.background': '#ffffff',
-            'editor.foreground': '#1f2328',
+            'editor.foreground': '#24292f',
             'editorLineNumber.foreground': '#8c959f',
             'editorLineNumber.activeForeground': '#24292f',
             'editor.lineHighlightBackground': '#f6f8fa',
             'editorGutter.background': '#ffffff',
+            'editorBracketHighlight.foreground1': '#24292f',
+            'editorBracketHighlight.foreground2': '#24292f',
+            'editorBracketHighlight.foreground3': '#24292f',
+            'editorBracketHighlight.foreground4': '#24292f',
+            'editorBracketHighlight.foreground5': '#24292f',
+            'editorBracketHighlight.foreground6': '#24292f',
         },
+        tokenColors: [...(themeLightPlus.tokenColors || []), ...syntax.tokenColors.light],
+    };
+
+    const slxGrammar: LanguageRegistration = {
+        ...(syntax.grammar as unknown as LanguageRegistration),
+        name: SLX_LANGUAGE_ID,
+    };
+
+    const highlighter = await createHighlighterCore({
+        themes: [slxDarkTheme, slxLightTheme],
+        langs: [slxGrammar, langXml],
+        engine: createOnigurumaEngine(() => import('shiki/wasm')),
     });
+
+    shikiToMonaco(highlighter, monaco);
 }
 
 export function monacoThemeFor(mode: ThemeMode): string {
