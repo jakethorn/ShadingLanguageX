@@ -7,6 +7,7 @@ export interface DocsDrawerCallbacks {
     getVersion: () => string;
     onTryCode: (code: string) => void;
     onInsertSnippet: (snippet: string) => void;
+    onShowTab: (tab: 'slx' | 'mtlx') => void;
 }
 
 function escapeHtml(text: string): string {
@@ -33,7 +34,6 @@ function buildNodeCallSnippet(name: string, sig: NodeSignature): string {
 }
 
 export class DocsDrawer {
-    private activeTab: 'slx' | 'mtlx' = 'slx';
     private docs: DocEntry[] = [];
     private activeDocId = '';
     private selectedNode = '';
@@ -49,7 +49,7 @@ export class DocsDrawer {
     private mtlxDetailEl: HTMLElement;
 
     constructor(
-        private readonly drawerEl: HTMLElement,
+        rootEl: HTMLElement,
         private readonly language: BrowserSlxLanguage,
         docs: DocEntry[],
         private readonly callbacks: DocsDrawerCallbacks,
@@ -57,24 +57,13 @@ export class DocsDrawer {
         this.docs = docs;
         this.activeDocId = docs[0]?.id ?? '';
 
-        this.slxListEl = drawerEl.querySelector('#docs-slx-nav')!;
-        this.slxContentEl = drawerEl.querySelector('#docs-slx-content')!;
-        this.slxSearchInput = drawerEl.querySelector('#docs-slx-search')!;
-        this.mtlxSearchInput = drawerEl.querySelector('#docs-mtlx-search')!;
-        this.mtlxGroupSelect = drawerEl.querySelector('#docs-mtlx-group')!;
-        this.mtlxListEl = drawerEl.querySelector('#docs-mtlx-list')!;
-        this.mtlxDetailEl = drawerEl.querySelector('#docs-mtlx-detail')!;
-
-        drawerEl.querySelector('#docs-close-btn')?.addEventListener('click', () => this.close());
-        drawerEl.addEventListener('click', (e) => {
-            if (e.target === drawerEl) this.close();
-        });
-
-        drawerEl.querySelectorAll<HTMLButtonElement>('[data-docs-tab]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                this.setTab(btn.dataset.docsTab as 'slx' | 'mtlx');
-            });
-        });
+        this.slxListEl = rootEl.querySelector('#docs-slx-nav')!;
+        this.slxContentEl = rootEl.querySelector('#docs-slx-content')!;
+        this.slxSearchInput = rootEl.querySelector('#docs-slx-search')!;
+        this.mtlxSearchInput = rootEl.querySelector('#docs-mtlx-search')!;
+        this.mtlxGroupSelect = rootEl.querySelector('#docs-mtlx-group')!;
+        this.mtlxListEl = rootEl.querySelector('#docs-mtlx-list')!;
+        this.mtlxDetailEl = rootEl.querySelector('#docs-mtlx-detail')!;
 
         this.slxSearchInput.addEventListener('input', () => this.renderSlxDoc());
         this.mtlxSearchInput.addEventListener('input', () => {
@@ -91,27 +80,12 @@ export class DocsDrawer {
         this.refreshMaterialXVersion();
     }
 
-    open(tab?: 'slx' | 'mtlx', nodeName?: string): void {
-        if (tab) this.setTab(tab);
+    open(tab: 'slx' | 'mtlx' = 'slx', nodeName?: string): void {
         if (nodeName) {
             this.selectedNode = nodeName;
             this.renderMtlxDetail();
         }
-        this.drawerEl.classList.remove('hidden');
-    }
-
-    close(): void {
-        this.drawerEl.classList.add('hidden');
-    }
-
-    setTab(tab: 'slx' | 'mtlx'): void {
-        this.activeTab = tab;
-        this.drawerEl.querySelectorAll<HTMLButtonElement>('[data-docs-tab]').forEach((btn) => {
-            btn.classList.toggle('active', btn.dataset.docsTab === tab);
-        });
-        this.drawerEl.querySelectorAll<HTMLElement>('[data-docs-pane]').forEach((pane) => {
-            pane.classList.toggle('hidden', pane.dataset.docsPane !== tab);
-        });
+        this.callbacks.onShowTab(tab);
     }
 
     refreshMaterialXVersion(): void {
@@ -218,7 +192,6 @@ export class DocsDrawer {
                 tryBtn.textContent = 'Try in Editor';
                 tryBtn.addEventListener('click', () => {
                     this.callbacks.onTryCode(text.trim() + '\n');
-                    this.close();
                 });
 
                 bar.append(copyBtn, tryBtn);
@@ -331,7 +304,6 @@ export class DocsDrawer {
         insertBtn.addEventListener('click', () => {
             if (sigs[0]) {
                 this.callbacks.onInsertSnippet(buildNodeCallSnippet(name, sigs[0]));
-                this.close();
             }
         });
         linksBar.appendChild(insertBtn);

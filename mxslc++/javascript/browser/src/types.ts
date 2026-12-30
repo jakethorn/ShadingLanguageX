@@ -83,6 +83,7 @@ export interface ExampleEntry {
     category: string;
     description: string;
     code: string;
+    image?: string;
 }
 
 export interface DocEntry {

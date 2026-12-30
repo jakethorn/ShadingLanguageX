@@ -99,6 +99,37 @@ async function saveTextWithDialog(
     return fileName;
 }
 
+function buildPlaceholderSvg(example: ExampleEntry): string {
+    const palettes: Record<string, [string, string, string]> = {
+        '01_bricks': ['#6e2418', '#9c3624', '#a89f94'],
+        '02_marble': ['#e6e4de', '#b8b9be', '#3a3f4a'],
+        '03_hex_tiles': ['#1e2228', '#2a3038', '#1ab3ff'],
+        '04_tartan': ['#0c3a1a', '#0c173d', '#991818'],
+        '05_car_paint': ['#b30d05', '#4f0820', '#1f0226'],
+        '06_interior_mapping': ['#161b24', '#263042', '#f0b84d'],
+    };
+    const [c1, c2, c3] = palettes[example.id] ?? ['#1f2937', '#334155', '#4c8dff'];
+    const uid = example.id.replace(/[^a-zA-Z0-9_-]/g, '');
+    return `
+        <svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+                <linearGradient id="bg-${uid}" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="${c1}" />
+                    <stop offset="100%" stop-color="${c2}" />
+                </linearGradient>
+                <radialGradient id="orb-${uid}" cx="38%" cy="32%" r="60%">
+                    <stop offset="0%" stop-color="${c3}" stop-opacity="0.95" />
+                    <stop offset="55%" stop-color="${c2}" stop-opacity="0.9" />
+                    <stop offset="100%" stop-color="${c1}" stop-opacity="1" />
+                </radialGradient>
+            </defs>
+            <rect width="320" height="200" fill="url(#bg-${uid})" opacity="0.45" />
+            <circle cx="160" cy="100" r="62" fill="url(#orb-${uid})" />
+            <ellipse cx="140" cy="76" rx="18" ry="10" fill="#ffffff" opacity="0.22" transform="rotate(-22 140 76)" />
+        </svg>
+    `;
+}
+
 async function fetchJson<T>(url: string, fallback: T): Promise<T> {
     try {
         const res = await fetch(url);
@@ -119,6 +150,7 @@ async function bootstrap(): Promise<void> {
     let globals: GlobalOverride[] = persisted.globals ?? [];
 
     let slxEditor: monaco.editor.IStandaloneCodeEditor | null = null;
+    let outputPaneRef: OutputPane | null = null;
     const persist = () => {
         savePersistedState({
             code: slxEditor?.getValue(),
@@ -132,12 +164,19 @@ async function bootstrap(): Promise<void> {
 
     document.documentElement.dataset.theme = theme;
 
-    const problemsPanel = new ProblemsPanel(document.getElementById('bottom-panel')!, (line) => {
-        if (!slxEditor) return;
-        slxEditor.revealLineInCenter(line);
-        slxEditor.setPosition({ lineNumber: line, column: 1 });
-        slxEditor.focus();
-    });
+    const problemsPanel = new ProblemsPanel(
+        document.getElementById('bottom-panel')!,
+        (line) => {
+            if (!slxEditor) return;
+            slxEditor.revealLineInCenter(line);
+            slxEditor.setPosition({ lineNumber: line, column: 1 });
+            slxEditor.focus();
+        },
+        () => {
+            slxEditor?.layout();
+            outputPaneRef?.layout();
+        },
+    );
 
     const dataBaseUrl = new URL('./data/', window.location.href).href;
     const libUrl = new URL('./lib/JsMxslc.js', window.location.href).href;
@@ -164,19 +203,49 @@ async function bootstrap(): Promise<void> {
         getExternalMacros: activeExternalMacros,
     });
 
-    // Populate Examples menu (Houdini plugin examples)
-    const examplesMenuDropdown = document.getElementById('examples-menu-dropdown')!;
-    examplesMenuDropdown.innerHTML = '';
+    // Populate Examples gallery modal (Houdini plugin examples)
+    const examplesModal = document.getElementById('examples-modal')!;
+    const examplesGrid = document.getElementById('examples-grid')!;
+    const openExamplesModal = () => examplesModal.classList.remove('hidden');
+    const closeExamplesModal = () => examplesModal.classList.add('hidden');
+
+    examplesGrid.innerHTML = '';
     for (const ex of examples) {
-        const item = document.createElement('button');
-        item.className = 'menu-item';
-        item.setAttribute('role', 'menuitem');
-        item.dataset.exampleId = ex.id;
-        item.title = ex.description;
-        const label = document.createElement('span');
-        label.textContent = ex.name;
-        item.appendChild(label);
-        examplesMenuDropdown.appendChild(item);
+        const card = document.createElement('button');
+        card.className = 'example-card';
+        card.type = 'button';
+        card.dataset.exampleId = ex.id;
+
+        const thumbWrap = document.createElement('div');
+        thumbWrap.className = 'example-thumb-wrap';
+        if (ex.image) {
+            const img = document.createElement('img');
+            img.src = new URL(`./${ex.image}`, window.location.href).href;
+            img.alt = ex.name;
+            img.loading = 'lazy';
+            thumbWrap.appendChild(img);
+        } else {
+            thumbWrap.innerHTML = buildPlaceholderSvg(ex);
+            const tag = document.createElement('span');
+            tag.className = 'example-placeholder-tag';
+            tag.textContent = 'Placeholder';
+            thumbWrap.appendChild(tag);
+        }
+
+        const footer = document.createElement('div');
+        footer.className = 'example-card-footer';
+
+        const title = document.createElement('span');
+        title.className = 'example-card-title';
+        title.textContent = ex.name;
+
+        const file = document.createElement('span');
+        file.className = 'example-card-file mono';
+        file.textContent = ex.description;
+
+        footer.append(title, file);
+        card.append(thumbWrap, footer);
+        examplesGrid.appendChild(card);
     }
 
     const initialCode = persisted.code ?? examples[0]?.code ?? DEFAULT_FALLBACK_CODE;
@@ -262,6 +331,7 @@ async function bootstrap(): Promise<void> {
             },
         },
     );
+    outputPaneRef = outputPane;
 
     const decompileMenuBtn = document.getElementById('menu-decompile-now') as HTMLButtonElement | null;
     const runDecompile = async (mtlxSource?: string) => {
@@ -321,14 +391,15 @@ async function bootstrap(): Promise<void> {
     settingsDialog.setAvailableVersions(language.versions);
     outputPane.setMaterialXVersion(settings.version);
 
-    // Docs drawer (SLX Markdown + MaterialX Node Reference)
-    const docsDrawer = new DocsDrawer(document.getElementById('docs-drawer')!, language, docs, {
+    // Docs tabs (docked inside bottom panel: SLX Markdown + MaterialX Node Reference)
+    const docsDrawer = new DocsDrawer(document.getElementById('bottom-panel')!, language, docs, {
         getVersion: () => settings.version,
         onTryCode: (code) => {
             slxEditor!.setValue(code);
             scheduleCompile(60);
         },
         onInsertSnippet: insertAtCursor,
+        onShowTab: (tab) => problemsPanel.openDocsTab(tab),
     });
 
     // Compilation pipeline
@@ -553,9 +624,9 @@ async function bootstrap(): Promise<void> {
         const key = e.key.toLowerCase();
         if (e.key === 'Escape') {
             closeAllMenus();
+            closeExamplesModal();
             settingsDialog.close();
             textureManager.close();
-            docsDrawer.close();
         } else if (mod && key === 'o') {
             e.preventDefault();
             closeAllMenus();
@@ -642,12 +713,20 @@ async function bootstrap(): Promise<void> {
         closeAllMenus();
     });
 
-    // Examples menu actions
-    examplesMenuDropdown.addEventListener('click', (e) => {
-        const item = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-example-id]');
-        if (!item) return;
-        const id = item.dataset.exampleId;
+    // Examples gallery dialog actions
+    document.getElementById('btn-examples')?.addEventListener('click', () => {
         closeAllMenus();
+        openExamplesModal();
+    });
+    document.getElementById('examples-close-btn')?.addEventListener('click', closeExamplesModal);
+    examplesModal.addEventListener('click', (e) => {
+        if (e.target === examplesModal) closeExamplesModal();
+    });
+    examplesGrid.addEventListener('click', (e) => {
+        const card = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-example-id]');
+        if (!card) return;
+        const id = card.dataset.exampleId;
+        closeExamplesModal();
         const ex = examples.find((entry) => entry.id === id);
         if (ex) {
             slxEditor!.setValue(ex.code);
@@ -730,7 +809,7 @@ async function bootstrap(): Promise<void> {
         document.getElementById('bottom-panel')!,
         document.getElementById('app-main')!,
         76,
-        0.5,
+        0.78,
         () => {
             slxEditor?.layout();
             outputPane.layout();

@@ -29,6 +29,7 @@ STDLIB_MXSL = REPO_ROOT / "mxslc++" / "libraries" / "stdlib.mxsl"
 DEFAULT_JS_BIN = REPO_ROOT / "mxslc++" / "javascript" / "build" / "mxslc" / "javascript" / "bin"
 PUBLIC_DATA_DIR = BROWSER_DIR / "public" / "data"
 PUBLIC_LIB_DIR = BROWSER_DIR / "public" / "lib"
+PUBLIC_EXAMPLES_DIR = BROWSER_DIR / "public" / "examples"
 
 COMPILER_NAMES_SCRIPT = """
 import path from 'node:path';
@@ -200,19 +201,33 @@ def build_docs() -> list[dict]:
     return docs
 
 
+def find_example_image(stem: str) -> str | None:
+    if not PUBLIC_EXAMPLES_DIR.is_dir():
+        return None
+    for ext in (".png", ".jpg", ".jpeg", ".webp"):
+        candidate = PUBLIC_EXAMPLES_DIR / f"{stem}{ext}"
+        if candidate.exists():
+            return f"examples/{candidate.name}"
+    return None
+
+
 def build_examples() -> list[dict]:
     examples = []
     if not HOUDINI_EXAMPLES_DIR.is_dir():
         print(f"  Warning: missing Houdini examples directory {HOUDINI_EXAMPLES_DIR}")
         return examples
     for path in sorted(HOUDINI_EXAMPLES_DIR.glob("*.mxsl")):
-        examples.append({
+        entry = {
             "id": path.stem,
             "name": format_example_name(path.stem),
             "category": "Examples",
             "description": path.name,
             "code": path.read_text(encoding="utf-8"),
-        })
+        }
+        image = find_example_image(path.stem)
+        if image:
+            entry["image"] = image
+        examples.append(entry)
     return examples
 
 

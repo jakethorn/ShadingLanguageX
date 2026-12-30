@@ -97,15 +97,9 @@
                             </a>
                         </div>
                     </div>
-                </nav>
-            </div>
 
-            <div class="topbar-right">
-                <!-- Examples Menu (anchored right) -->
-                <div class="menu-container" data-menu="examples">
-                    <button class="menu-trigger" aria-haspopup="true" aria-expanded="false">Examples</button>
-                    <div id="examples-menu-dropdown" class="menu-dropdown menu-dropdown-right hidden" role="menu"></div>
-                </div>
+                    <button id="btn-examples" class="btn-examples" title="Browse example shaders">Examples</button>
+                </nav>
             </div>
         </header>
 
@@ -190,14 +184,37 @@
                         Problems <span id="problems-count">0</span>
                     </button>
                     <button id="tab-log" class="tab-btn">Console</button>
+                    <button id="tab-slx-docs" class="tab-btn">SLX Docs</button>
+                    <button id="tab-mtlx-docs" class="tab-btn">MaterialX Reference</button>
                     <div class="pane-actions">
-                        <button id="clear-log-btn" class="btn btn-ghost btn-xs" title="Clear console log">Clear</button>
+                        <button id="clear-log-btn" class="btn btn-ghost btn-xs hidden" title="Clear console log">Clear</button>
                         <button id="bottom-collapse-btn" class="btn btn-ghost btn-xs" title="Collapse panel">▼</button>
                     </div>
                 </div>
                 <div class="bottom-body">
-                    <div id="problems-list"></div>
-                    <div id="log-list" class="hidden"></div>
+                    <div id="problems-list" class="bottom-scroll-pane"></div>
+                    <div id="log-list" class="bottom-scroll-pane hidden"></div>
+
+                    <!-- Docked SLX Docs -->
+                    <div id="bottom-slx-docs" class="docs-pane hidden">
+                        <aside class="docs-sidebar">
+                            <input id="docs-slx-search" class="input-text" placeholder="Find in current doc..." />
+                            <div id="docs-slx-nav" class="docs-scroll-list"></div>
+                        </aside>
+                        <div id="docs-slx-content" class="docs-content"></div>
+                    </div>
+
+                    <!-- Docked MaterialX Node Reference -->
+                    <div id="bottom-mtlx-docs" class="docs-pane hidden">
+                        <aside class="docs-sidebar">
+                            <input id="docs-mtlx-search" class="input-text" placeholder="Search nodes..." />
+                            <select id="docs-mtlx-group" class="input-select">
+                                <option value="all">All groups</option>
+                            </select>
+                            <div id="docs-mtlx-list" class="docs-scroll-list"></div>
+                        </aside>
+                        <div id="docs-mtlx-detail" class="docs-content"></div>
+                    </div>
                 </div>
             </section>
         </div>
@@ -329,37 +346,15 @@
         </div>
     </div>
 
-    <!-- SLX & MaterialX Documentation Drawer -->
-    <div id="docs-drawer" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-label="Documentation">
-        <div class="drawer-card">
+    <!-- Examples Gallery Dialog -->
+    <div id="examples-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Examples">
+        <div class="modal-card modal-card-lg">
             <div class="modal-header">
-                <h2>Documentation</h2>
-                <button id="docs-close-btn" class="btn btn-ghost btn-xs">✕ Close</button>
+                <h2>Examples</h2>
+                <button id="examples-close-btn" class="btn btn-ghost btn-xs">✕ Close</button>
             </div>
-            <div class="modal-tabs">
-                <button class="tab-btn active" data-docs-tab="slx">ShadingLanguageX Docs</button>
-                <button class="tab-btn" data-docs-tab="mtlx">MaterialX Node Reference</button>
-            </div>
-
-            <!-- SLX Docs -->
-            <div class="docs-pane" data-docs-pane="slx">
-                <aside class="docs-sidebar">
-                    <input id="docs-slx-search" class="input-text" placeholder="Find in current doc..." />
-                    <div id="docs-slx-nav" class="docs-scroll-list"></div>
-                </aside>
-                <div id="docs-slx-content" class="docs-content"></div>
-            </div>
-
-            <!-- MaterialX Node Reference -->
-            <div class="docs-pane hidden" data-docs-pane="mtlx">
-                <aside class="docs-sidebar">
-                    <input id="docs-mtlx-search" class="input-text" placeholder="Search nodes..." />
-                    <select id="docs-mtlx-group" class="input-select">
-                        <option value="all">All groups</option>
-                    </select>
-                    <div id="docs-mtlx-list" class="docs-scroll-list"></div>
-                </aside>
-                <div id="docs-mtlx-detail" class="docs-content"></div>
+            <div class="modal-body">
+                <div id="examples-grid" class="examples-grid"></div>
             </div>
         </div>
     </div>
