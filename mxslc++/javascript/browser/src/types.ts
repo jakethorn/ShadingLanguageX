@@ -1,6 +1,6 @@
 export type FunctionBehaviourName = 'NodeDef' | 'NodeGraph' | 'Inline' | 'Comptime';
 
-export type OutputMode = 'preview' | 'xml' | 'split';
+export type OutputMode = 'preview' | 'xml';
 
 export type ThemeMode = 'dark' | 'light';
 

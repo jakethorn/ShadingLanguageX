@@ -8,11 +8,19 @@ interface MaterialXViewerElement extends HTMLElement {
     geometry: string;
     controls: string;
     ready: boolean;
-    load(xml: string, opts?: { textures?: Record<string, Blob>; name?: string }): Promise<Array<{ name: string; type: string }>>;
+    load(
+        xml: string,
+        opts?: { textures?: Record<string, Blob>; name?: string },
+    ): Promise<Array<{ name: string; type: string }>>;
     resetCamera(): void;
 }
 
 const VIEWER_SUPPORTED_VERSIONS = new Set(['1.39.6', '1.39.5', '1.39.4']);
+
+const VIEWER_THEME_COLORS: Record<ThemeMode, { accent: string; surface: string; text: string; radius: string }> = {
+    dark: { accent: '#4c8dff', surface: '#1e2430', text: '#e2e8f0', radius: '6px' },
+    light: { accent: '#2563eb', surface: '#f8fafc', text: '#1e293b', radius: '6px' },
+};
 
 export function viewerVersionFor(slxVersion: string): { version: string; fallback: boolean } {
     if (VIEWER_SUPPORTED_VERSIONS.has(slxVersion)) {
@@ -22,14 +30,9 @@ export function viewerVersionFor(slxVersion: string): { version: string; fallbac
 }
 
 export interface OutputPaneCallbacks {
-    onDecompileRequested: (mtlx: string) => void;
-    onCancelDecompile: () => void;
-    onLoadMtlxFile: () => void;
-    onExportMtlx: () => void;
     onViewerError: (message: string) => void;
     onViewerReady: (version: string | null) => void;
     onModeChange: (mode: OutputMode) => void;
-    onLog: (level: 'info' | 'success' | 'warning' | 'error', message: string) => void;
 }
 
 export class OutputPane {
@@ -44,9 +47,6 @@ export class OutputPane {
     private staleBanner: HTMLElement;
     private noRenderableBanner: HTMLElement;
     private versionBanner: HTMLElement;
-    private renderableBadge: HTMLElement;
-    private decompileBtn: HTMLButtonElement;
-    private cancelDecompileBtn: HTMLButtonElement;
     private modeButtons: Record<OutputMode, HTMLButtonElement>;
 
     constructor(
@@ -60,13 +60,9 @@ export class OutputPane {
         this.staleBanner = rootEl.querySelector('#preview-stale-banner')!;
         this.noRenderableBanner = rootEl.querySelector('#preview-no-renderable-banner')!;
         this.versionBanner = rootEl.querySelector('#preview-version-banner')!;
-        this.renderableBadge = rootEl.querySelector('#renderable-count-badge')!;
-        this.decompileBtn = rootEl.querySelector('#btn-decompile')!;
-        this.cancelDecompileBtn = rootEl.querySelector('#btn-cancel-decompile')!;
         this.modeButtons = {
             preview: rootEl.querySelector('#btn-mode-preview')!,
             xml: rootEl.querySelector('#btn-mode-xml')!,
-            split: rootEl.querySelector('#btn-mode-split')!,
         };
 
         this.xmlEditor = monaco.editor.create(rootEl.querySelector('#xml-editor-host')!, {
@@ -94,7 +90,7 @@ export class OutputPane {
 
         this.viewerEl = rootEl.querySelector('materialx-viewer') as MaterialXViewerElement | null;
         if (this.viewerEl) {
-            this.viewerEl.setAttribute('theme', initialTheme);
+            this.applyViewerTheme(initialTheme);
             this.viewerEl.addEventListener('mtlx-ready', (e: Event) => {
                 const detail = (e as CustomEvent<{ version?: string | null }>).detail;
                 this.callbacks.onViewerReady(detail?.version ?? null);
@@ -110,33 +106,10 @@ export class OutputPane {
             });
         }
 
-        // Mode toggles
-        (['preview', 'xml', 'split'] as OutputMode[]).forEach((m) => {
+        (['preview', 'xml'] as OutputMode[]).forEach((m) => {
             this.modeButtons[m].addEventListener('click', () => this.setMode(m));
         });
 
-        // XML toolbar buttons
-        this.decompileBtn.addEventListener('click', () => {
-            this.callbacks.onDecompileRequested(this.xmlEditor.getValue());
-        });
-        this.cancelDecompileBtn.addEventListener('click', () => {
-            this.callbacks.onCancelDecompile();
-        });
-        rootEl.querySelector('#btn-load-mtlx')?.addEventListener('click', () => {
-            this.callbacks.onLoadMtlxFile();
-        });
-        rootEl.querySelector('#btn-copy-xml')?.addEventListener('click', (e) => {
-            const btn = e.currentTarget as HTMLButtonElement;
-            navigator.clipboard?.writeText(this.xmlEditor.getValue()).catch(() => {});
-            const prev = btn.textContent;
-            btn.textContent = 'Copied';
-            setTimeout(() => {
-                btn.textContent = prev;
-            }, 1200);
-        });
-        rootEl.querySelector('#btn-download-xml')?.addEventListener('click', () => {
-            this.callbacks.onExportMtlx();
-        });
         rootEl.querySelector('#btn-switch-to-xml')?.addEventListener('click', () => {
             this.setMode('xml');
         });
@@ -149,7 +122,7 @@ export class OutputPane {
         this.rootEl.dataset.outputMode = mode;
         this.previewWrap.classList.toggle('hidden', mode === 'xml');
         this.xmlWrap.classList.toggle('hidden', mode === 'preview');
-        (['preview', 'xml', 'split'] as OutputMode[]).forEach((m) => {
+        (['preview', 'xml'] as OutputMode[]).forEach((m) => {
             this.modeButtons[m].classList.toggle('active', m === mode);
         });
         requestAnimationFrame(() => this.xmlEditor.layout());
@@ -162,9 +135,17 @@ export class OutputPane {
 
     setTheme(theme: ThemeMode): void {
         monaco.editor.setTheme(monacoThemeFor(theme));
-        if (this.viewerEl) {
-            this.viewerEl.setAttribute('theme', theme);
-        }
+        this.applyViewerTheme(theme);
+    }
+
+    private applyViewerTheme(theme: ThemeMode): void {
+        if (!this.viewerEl) return;
+        const palette = VIEWER_THEME_COLORS[theme];
+        this.viewerEl.setAttribute('theme', theme);
+        this.viewerEl.setAttribute('accent', palette.accent);
+        this.viewerEl.setAttribute('surface', palette.surface);
+        this.viewerEl.setAttribute('text', palette.text);
+        this.viewerEl.setAttribute('radius', palette.radius);
     }
 
     setMaterialXVersion(slxVersion: string): void {
@@ -182,12 +163,6 @@ export class OutputPane {
 
     setStale(isStale: boolean): void {
         this.staleBanner.classList.toggle('hidden', !isStale || !this.lastLoadedXml);
-    }
-
-    setDecompiling(active: boolean): void {
-        this.decompileBtn.disabled = active;
-        this.decompileBtn.textContent = active ? 'Decompiling...' : 'Decompile → SLX';
-        this.cancelDecompileBtn.classList.toggle('hidden', !active);
     }
 
     getXml(): string {
@@ -220,7 +195,6 @@ export class OutputPane {
         } catch (err) {
             if (token !== this.loadCounter) return;
             const message = err instanceof Error ? err.message : String(err);
-            // If the document has no renderables, the viewer may reject or return empty.
             if (/no renderable/i.test(message)) {
                 this.updateRenderablesUi([]);
             } else {
@@ -234,29 +208,6 @@ export class OutputPane {
     }
 
     private updateRenderablesUi(renderables: Array<{ name: string; type: string }>): void {
-        if (renderables.length === 0) {
-            this.noRenderableBanner.classList.remove('hidden');
-            this.renderableBadge.textContent = '0 renderables';
-            this.renderableBadge.className = 'pill pill-muted';
-        } else {
-            this.noRenderableBanner.classList.add('hidden');
-            this.renderableBadge.textContent =
-                renderables.length === 1
-                    ? renderables[0].name || '1 renderable'
-                    : `${renderables.length} renderables`;
-            this.renderableBadge.className = 'pill pill-ok';
-        }
-    }
-
-    private downloadXml(): void {
-        const xml = this.xmlEditor.getValue();
-        if (!xml.trim()) return;
-        const blob = new Blob([xml], { type: 'application/xml' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'shader.mtlx';
-        a.click();
-        URL.revokeObjectURL(url);
+        this.noRenderableBanner.classList.toggle('hidden', renderables.length > 0);
     }
 }

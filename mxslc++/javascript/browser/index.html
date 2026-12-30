@@ -60,6 +60,10 @@
                                 <span>Compile</span>
                                 <span class="menu-shortcut">Ctrl+Enter</span>
                             </button>
+                            <button id="menu-decompile-now" class="menu-item" role="menuitem">
+                                <span>Decompile</span>
+                            </button>
+                            <div class="menu-divider" role="separator"></div>
                             <button id="menu-auto-compile" class="menu-item" role="menuitemcheckbox" aria-checked="true">
                                 <span class="menu-check-wrap">
                                     <span id="menu-auto-compile-check" class="menu-check">✓</span>
@@ -125,13 +129,11 @@
                 <!-- Right: 3D Preview & MaterialX Output -->
                 <section id="output-pane" class="pane" data-output-mode="preview">
                     <div class="pane-header">
-                        <span class="pane-title">Output</span>
-                        <span id="renderable-count-badge" class="pill pill-muted">—</span>
+                        <span class="pane-title output-pane-title">Output</span>
                         <div class="pane-actions">
                             <div class="btn-group" role="group" aria-label="Output view mode">
                                 <button id="btn-mode-preview" class="btn active">3D Preview</button>
                                 <button id="btn-mode-xml" class="btn">MaterialX XML</button>
-                                <button id="btn-mode-split" class="btn">Split</button>
                             </div>
                         </div>
                     </div>
@@ -152,9 +154,13 @@
                             <materialx-viewer
                                 eager
                                 geometry="shaderball-scene"
-                                controls="geometry,material,rotate,reset,env,screenshot,record,settings,fullscreen"
+                                controls="geometry,material,screenshot,record,fullscreen"
                                 version="1.39.6"
                                 theme="dark"
+                                accent="#4c8dff"
+                                surface="#1e2430"
+                                text="#e2e8f0"
+                                radius="6px"
                             ></materialx-viewer>
                             <a
                                 class="preview-attribution"
@@ -169,16 +175,6 @@
 
                         <!-- MaterialX XML Pane -->
                         <div id="xml-pane" class="hidden">
-                            <div class="xml-subbar">
-                                <span class="pane-title">MaterialX XML</span>
-                                <div class="pane-actions">
-                                    <button id="btn-load-mtlx" class="btn btn-ghost btn-xs">Open .mtlx</button>
-                                    <button id="btn-copy-xml" class="btn btn-ghost btn-xs">Copy</button>
-                                    <button id="btn-download-xml" class="btn btn-ghost btn-xs">Download</button>
-                                    <button id="btn-decompile" class="btn btn-xs">Decompile → SLX</button>
-                                    <button id="btn-cancel-decompile" class="btn btn-xs btn-danger-text hidden">Cancel</button>
-                                </div>
-                            </div>
                             <div id="xml-editor-host" class="editor-host"></div>
                         </div>
                     </div>

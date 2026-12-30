@@ -113,7 +113,7 @@ async function bootstrap(): Promise<void> {
     const persisted = loadPersistedState();
     let theme: ThemeMode = detectDefaultTheme();
     let autoCompile: boolean = persisted.autoCompile ?? true;
-    let outputMode: OutputMode = persisted.outputMode ?? 'preview';
+    let outputMode: OutputMode = persisted.outputMode === 'xml' ? 'xml' : 'preview';
     let settings: CompileSettings = mergeCompileSettings(persisted.settings);
     let macros: MacroDefinition[] = persisted.macros ?? [];
     let globals: GlobalOverride[] = persisted.globals ?? [];
@@ -249,33 +249,6 @@ async function bootstrap(): Promise<void> {
         theme,
         outputMode,
         {
-            onDecompileRequested: async (mtlx) => {
-                const trimmed = mtlx.trim();
-                if (!trimmed) {
-                    problemsPanel.log('warning', 'MaterialX XML editor is empty.');
-                    return;
-                }
-                outputPane.setDecompiling(true);
-                problemsPanel.log('info', 'Decompiling MaterialX XML → SLX...');
-                try {
-                    const { slx, elapsedMs } = await engine.decompile(trimmed);
-                    slxEditor!.setValue(slx);
-                    problemsPanel.log('success', `Decompiled MaterialX → SLX (${elapsedMs.toFixed(0)} ms).`);
-                    scheduleCompile(150);
-                } catch (err) {
-                    const msg = err instanceof Error ? err.message : String(err);
-                    problemsPanel.log('error', `Decompile failed: ${msg}`);
-                } finally {
-                    outputPane.setDecompiling(false);
-                }
-            },
-            onCancelDecompile: () => {
-                engine.cancelActiveWork();
-                outputPane.setDecompiling(false);
-                problemsPanel.log('warning', 'Decompilation cancelled; compiler worker will reinitialize on next compile.');
-            },
-            onLoadMtlxFile: () => triggerFileOpen('mtlx'),
-            onExportMtlx: () => void exportMtlx(),
             onViewerError: (message) => {
                 problemsPanel.addViewerProblem(message);
                 problemsPanel.log('warning', `3D Viewer: ${message}`);
@@ -287,9 +260,30 @@ async function bootstrap(): Promise<void> {
                 outputMode = mode;
                 persist();
             },
-            onLog: (level, msg) => problemsPanel.log(level, msg),
         },
     );
+
+    const decompileMenuBtn = document.getElementById('menu-decompile-now') as HTMLButtonElement | null;
+    const runDecompile = async (mtlxSource?: string) => {
+        const trimmed = (mtlxSource ?? outputPane.getXml()).trim();
+        if (!trimmed) {
+            problemsPanel.log('warning', 'MaterialX XML is empty — nothing to decompile.');
+            return;
+        }
+        if (decompileMenuBtn) decompileMenuBtn.disabled = true;
+        problemsPanel.log('info', 'Decompiling MaterialX XML → SLX...');
+        try {
+            const { slx, elapsedMs } = await engine.decompile(trimmed);
+            slxEditor!.setValue(slx);
+            problemsPanel.log('success', `Decompiled MaterialX → SLX (${elapsedMs.toFixed(0)} ms).`);
+            void runCompile();
+        } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            problemsPanel.log('error', `Decompile failed: ${msg}`);
+        } finally {
+            if (decompileMenuBtn) decompileMenuBtn.disabled = false;
+        }
+    };
 
     // Settings dialog (Compile Options + Globals + Macros)
     const settingsDialog = new SettingsDialog(
@@ -493,7 +487,7 @@ async function bootstrap(): Promise<void> {
         void runCompile();
     });
     slxEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyO, () => {
-        triggerFileOpen('slx');
+        triggerFileOpen();
     });
     slxEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
         void exportSlx();
@@ -565,7 +559,7 @@ async function bootstrap(): Promise<void> {
         } else if (mod && key === 'o') {
             e.preventDefault();
             closeAllMenus();
-            triggerFileOpen('slx');
+            triggerFileOpen();
         } else if (mod && e.shiftKey && key === 's') {
             e.preventDefault();
             closeAllMenus();
@@ -589,7 +583,7 @@ async function bootstrap(): Promise<void> {
     // File menu actions
     document.getElementById('menu-open-slx')?.addEventListener('click', () => {
         closeAllMenus();
-        triggerFileOpen('slx');
+        triggerFileOpen();
     });
     document.getElementById('menu-export-slx')?.addEventListener('click', () => {
         closeAllMenus();
@@ -622,6 +616,10 @@ async function bootstrap(): Promise<void> {
     document.getElementById('menu-compile-now')?.addEventListener('click', () => {
         closeAllMenus();
         void runCompile();
+    });
+    decompileMenuBtn?.addEventListener('click', () => {
+        closeAllMenus();
+        void runDecompile();
     });
     autoCompileMenuBtn?.addEventListener('click', () => {
         autoCompile = !autoCompile;
@@ -658,33 +656,40 @@ async function bootstrap(): Promise<void> {
         }
     });
 
-    // File open (.mxsl / .mtlx)
+    // File open (.mxsl and .mtlx only)
     const fileInput = document.getElementById('code-file-input') as HTMLInputElement;
-    let fileTarget: 'slx' | 'mtlx' = 'slx';
-    const triggerFileOpen = (target: 'slx' | 'mtlx') => {
-        fileTarget = target;
-        fileInput.accept = target === 'slx' ? '.mxsl,.slx,.txt' : '.mtlx,.xml';
+    const triggerFileOpen = () => {
+        fileInput.accept = '.mxsl,.mtlx';
         fileInput.value = '';
         fileInput.click();
+    };
+
+    const loadCodeFile = (file: File) => {
+        const lower = file.name.toLowerCase();
+        if (!lower.endsWith('.mxsl') && !lower.endsWith('.mtlx')) {
+            problemsPanel.log('warning', `Unsupported file "${file.name}". Only .mxsl and .mtlx files can be opened.`);
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            const text = String(reader.result ?? '');
+            if (lower.endsWith('.mtlx')) {
+                outputPane.setXml(text);
+                problemsPanel.log('info', `Opened ${file.name}; decompiling to SLX...`);
+                void runDecompile(text);
+            } else {
+                slxEditor!.setValue(text);
+                problemsPanel.log('success', `Opened ${file.name} in SLX editor.`);
+                void runCompile();
+            }
+        };
+        reader.readAsText(file);
     };
 
     fileInput.addEventListener('change', () => {
         const file = fileInput.files?.[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-            const text = String(reader.result ?? '');
-            if (fileTarget === 'slx') {
-                slxEditor!.setValue(text);
-                problemsPanel.log('success', `Opened ${file.name} in SLX editor.`);
-                void runCompile();
-            } else {
-                outputPane.setXml(text);
-                outputPane.setMode('xml');
-                problemsPanel.log('success', `Loaded ${file.name} into MaterialX XML pane.`);
-            }
-        };
-        reader.readAsText(file);
+        loadCodeFile(file);
     });
 
     // Drag & drop files anywhere on the workspace
@@ -701,18 +706,8 @@ async function bootstrap(): Promise<void> {
         for (const file of Array.from(e.dataTransfer.files)) {
             if (IMAGE_EXT_RE.test(file.name)) {
                 images.push(file);
-            } else if (/\.(mxsl|slx)$/i.test(file.name)) {
-                file.text().then((text) => {
-                    slxEditor!.setValue(text);
-                    problemsPanel.log('success', `Dropped ${file.name} into SLX editor.`);
-                    void runCompile();
-                });
-            } else if (/\.(mtlx|xml)$/i.test(file.name)) {
-                file.text().then((text) => {
-                    outputPane.setXml(text);
-                    outputPane.setMode('xml');
-                    problemsPanel.log('success', `Dropped ${file.name} into MaterialX XML pane.`);
-                });
+            } else if (/\.(mxsl|mtlx)$/i.test(file.name)) {
+                loadCodeFile(file);
             }
         }
         if (images.length > 0) {
