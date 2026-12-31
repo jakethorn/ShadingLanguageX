@@ -701,6 +701,10 @@ async function bootstrap(): Promise<void> {
     });
 
     // Help menu actions
+    document.getElementById('menu-docs-about')?.addEventListener('click', () => {
+        closeAllMenus();
+        problemsPanel.openDocsTab('about');
+    });
     document.getElementById('menu-docs-slx')?.addEventListener('click', () => {
         closeAllMenus();
         docsDrawer.open('slx');

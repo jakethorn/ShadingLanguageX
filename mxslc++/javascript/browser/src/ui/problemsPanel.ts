@@ -1,6 +1,6 @@
 import type { LogEntry, ProblemEntry } from '../types';
 
-export type BottomTab = 'problems' | 'log' | 'slx-docs' | 'mtlx-docs';
+export type BottomTab = 'problems' | 'log' | 'slx-docs' | 'mtlx-docs' | 'about';
 
 export class ProblemsPanel {
     private activeTab: BottomTab = 'problems';
@@ -14,6 +14,7 @@ export class ProblemsPanel {
     private logListEl: HTMLElement;
     private slxDocsPaneEl: HTMLElement;
     private mtlxDocsPaneEl: HTMLElement;
+    private aboutPaneEl: HTMLElement;
     private problemCountEl: HTMLElement;
     private clearLogBtn: HTMLElement | null;
     private tabButtons: Record<BottomTab, HTMLElement>;
@@ -29,6 +30,7 @@ export class ProblemsPanel {
         this.logListEl = panelEl.querySelector('#log-list')!;
         this.slxDocsPaneEl = panelEl.querySelector('#bottom-slx-docs')!;
         this.mtlxDocsPaneEl = panelEl.querySelector('#bottom-mtlx-docs')!;
+        this.aboutPaneEl = panelEl.querySelector('#bottom-about')!;
         this.problemCountEl = panelEl.querySelector('#problems-count')!;
         this.clearLogBtn = panelEl.querySelector('#clear-log-btn');
         this.collapseBtn = panelEl.querySelector('#bottom-collapse-btn')!;
@@ -37,12 +39,16 @@ export class ProblemsPanel {
             log: panelEl.querySelector('#tab-log')!,
             'slx-docs': panelEl.querySelector('#tab-slx-docs')!,
             'mtlx-docs': panelEl.querySelector('#tab-mtlx-docs')!,
+            about: panelEl.querySelector('#tab-about')!,
         };
 
         (Object.keys(this.tabButtons) as BottomTab[]).forEach((tab) => {
             this.tabButtons[tab].addEventListener('click', () => {
                 this.setCollapsed(false);
-                if ((tab === 'slx-docs' || tab === 'mtlx-docs') && this.panelEl.getBoundingClientRect().height < 240) {
+                if (
+                    (tab === 'slx-docs' || tab === 'mtlx-docs' || tab === 'about') &&
+                    this.panelEl.getBoundingClientRect().height < 240
+                ) {
                     this.ensureDocsHeight();
                 }
                 this.setTab(tab);
@@ -69,13 +75,14 @@ export class ProblemsPanel {
         this.logListEl.classList.toggle('hidden', tab !== 'log');
         this.slxDocsPaneEl.classList.toggle('hidden', tab !== 'slx-docs');
         this.mtlxDocsPaneEl.classList.toggle('hidden', tab !== 'mtlx-docs');
+        this.aboutPaneEl.classList.toggle('hidden', tab !== 'about');
         this.clearLogBtn?.classList.toggle('hidden', tab !== 'log');
     }
 
-    openDocsTab(tab: 'slx' | 'mtlx'): void {
+    openDocsTab(tab: 'slx' | 'mtlx' | 'about'): void {
         this.setCollapsed(false);
         this.ensureDocsHeight();
-        this.setTab(tab === 'slx' ? 'slx-docs' : 'mtlx-docs');
+        this.setTab(tab === 'slx' ? 'slx-docs' : tab === 'mtlx' ? 'mtlx-docs' : 'about');
     }
 
     setCollapsed(collapsed: boolean): void {

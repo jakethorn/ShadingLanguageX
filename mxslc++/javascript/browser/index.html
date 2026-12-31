@@ -45,10 +45,6 @@
                                 <span>Upload Textures...</span>
                                 <span id="textures-badge" class="badge-count hidden">0</span>
                             </button>
-                            <button id="menu-settings" class="menu-item" role="menuitem">
-                                <span>Settings...</span>
-                                <span class="menu-shortcut">Ctrl+,</span>
-                            </button>
                         </div>
                     </div>
 
@@ -64,6 +60,10 @@
                                 <span>Decompile</span>
                             </button>
                             <div class="menu-divider" role="separator"></div>
+                            <button id="menu-settings" class="menu-item" role="menuitem">
+                                <span>Compile Options...</span>
+                                <span class="menu-shortcut">Ctrl+,</span>
+                            </button>
                             <button id="menu-auto-compile" class="menu-item" role="menuitemcheckbox" aria-checked="true">
                                 <span class="menu-check-wrap">
                                     <span id="menu-auto-compile-check" class="menu-check">✓</span>
@@ -77,6 +77,9 @@
                     <div class="menu-container" data-menu="help">
                         <button class="menu-trigger" aria-haspopup="true" aria-expanded="false">Help</button>
                         <div class="menu-dropdown hidden" role="menu">
+                            <button id="menu-docs-about" class="menu-item" role="menuitem">
+                                <span>About</span>
+                            </button>
                             <button id="menu-docs-slx" class="menu-item" role="menuitem">
                                 <span>SLX Documentation</span>
                             </button>
@@ -98,6 +101,8 @@
                         </div>
                     </div>
 
+                    <div class="menubar-sep" aria-hidden="true"></div>
+
                     <button id="btn-examples" class="btn-examples" title="Browse example shaders">Examples</button>
                 </nav>
             </div>
@@ -109,11 +114,7 @@
                 <!-- Left: SLX Monaco Editor -->
                 <section id="editor-pane" class="pane">
                     <div class="pane-header">
-                        <span class="pane-title">SLX Source</span>
-                        <span class="pill pill-type mono">.mxsl</span>
-                        <div class="pane-actions">
-                            <span style="font-weight:400; color:var(--fg-subtle);">Ctrl+Space: Suggest · Ctrl+Enter: Compile</span>
-                        </div>
+                        <span class="pane-title pane-title-normal">Input</span>
                     </div>
                     <div id="slx-editor-host" class="editor-host"></div>
                 </section>
@@ -123,7 +124,7 @@
                 <!-- Right: 3D Preview & MaterialX Output -->
                 <section id="output-pane" class="pane" data-output-mode="preview">
                     <div class="pane-header">
-                        <span class="pane-title output-pane-title">Output</span>
+                        <span class="pane-title pane-title-normal">Output</span>
                         <div class="pane-actions">
                             <div class="btn-group" role="group" aria-label="Output view mode">
                                 <button id="btn-mode-preview" class="btn active">3D Preview</button>
@@ -186,6 +187,7 @@
                     <button id="tab-log" class="tab-btn">Console</button>
                     <button id="tab-slx-docs" class="tab-btn">SLX Docs</button>
                     <button id="tab-mtlx-docs" class="tab-btn">MaterialX Reference</button>
+                    <button id="tab-about" class="tab-btn">About</button>
                     <div class="pane-actions">
                         <button id="clear-log-btn" class="btn btn-ghost btn-xs hidden" title="Clear console log">Clear</button>
                         <button id="bottom-collapse-btn" class="btn btn-ghost btn-xs" title="Collapse panel">▼</button>
@@ -215,16 +217,79 @@
                         </aside>
                         <div id="docs-mtlx-detail" class="docs-content"></div>
                     </div>
+
+                    <!-- About Tab -->
+                    <div id="bottom-about" class="bottom-scroll-pane hidden">
+                        <div class="about-layout">
+                            <div class="about-section">
+                                <h3>About ShadingLanguageX</h3>
+                                <p>
+                                    This browser workspace compiles <strong>ShadingLanguageX (SLX)</strong> shaders into
+                                    <strong>MaterialX (.mtlx)</strong> documents completely client-side using the
+                                    <code>mxslc</code> WebAssembly compiler, and previews the compiled material live in 3D via
+                                    <a href="https://github.com/joaovbs96/MaterialXPlayground" target="_blank" rel="noopener noreferrer">MaterialX Playground</a>.
+                                    You can also decompile MaterialX XML back into SLX code.
+                                </p>
+
+                                <h4>Getting Started</h4>
+                                <ul>
+                                    <li>Write SLX code in the <strong>Input</strong> editor — autocomplete, hover documentation, parameter hints, and syntax/runtime diagnostics update as you type.</li>
+                                    <li>View the live 3D render under <strong>Output → 3D Preview</strong>, or inspect/edit the compiled XML under <strong>Output → MaterialX XML</strong>.</li>
+                                    <li>Click <strong>Examples</strong> in the top bar to load ready-made procedural shaders.</li>
+                                    <li>Browse language guides and node signatures in the <strong>SLX Docs</strong> and <strong>MaterialX Reference</strong> tabs below.</li>
+                                </ul>
+
+                                <h4>Files &amp; Textures</h4>
+                                <ul>
+                                    <li><strong>Open</strong> (<code>File → Open...</code> or drag-and-drop): loads <code>.mxsl</code> or <code>.mtlx</code> files. Opening a <code>.mtlx</code> file automatically decompiles it into SLX in the Input editor.</li>
+                                    <li><strong>Save</strong> (<code>File → Save .mxsl...</code> / <code>Save .mtlx...</code>): saves your SLX source or compiled MaterialX document to disk.</li>
+                                    <li><strong>Textures</strong> (<code>File → Upload Textures...</code> or drag-and-drop PNG, JPEG, WebP, EXR, HDR, TIF images): supplies local textures to <code>image(...)</code> nodes in the 3D preview.</li>
+                                </ul>
+
+                                <h4>Compile Options, Globals &amp; Macros</h4>
+                                <ul>
+                                    <li>Open <strong>Compile → Compile Options...</strong> (<code>Ctrl+,</code>) to adjust the target MaterialX version, default function behaviour (<code>NodeDef</code>, <code>NodeGraph</code>, <code>Inline</code>, <code>Comptime</code>), graph reduction/validation, global checks, decompile hints, and entry function.</li>
+                                    <li><strong>Globals</strong>: automatically detects <code>global</code> variables declared in your shader and provides live inputs (color pickers, numbers, vectors, matrices, texture pickers) that recompile immediately, plus custom globals.</li>
+                                    <li><strong>Macros</strong>: define preprocessor flag macros (for <code>#ifdef</code>) or value macros without editing the source.</li>
+                                    <li>Use <strong>Compile → Auto-compile</strong> to toggle live compilation while typing, or run <strong>Compile → Compile</strong> / <strong>Decompile</strong> manually.</li>
+                                </ul>
+                            </div>
+
+                            <div class="about-section">
+                                <h3>Keyboard Shortcuts</h3>
+                                <table class="about-shortcuts-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Shortcut</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>O</kbd></td><td>Open <code>.mxsl</code> or <code>.mtlx</code> file</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>Save <code>.mxsl</code> source file</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd></td><td>Save compiled <code>.mtlx</code> file</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Compile SLX → MaterialX</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>Open Compile Options (Options / Globals / Macros)</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>Space</kbd></td><td>Trigger autocomplete suggestions</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd></td><td>Show parameter hints inside a call</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>/</kbd></td><td>Toggle line comment</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>Ctrl</kbd> + <kbd>H</kbd></td><td>Find / Replace in editor</td></tr>
+                                        <tr><td><kbd>Esc</kbd></td><td>Close open menu or dialog</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </section>
         </div>
     </div>
 
     <!-- Compile Options, Globals & Macros Dialog -->
-    <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Compile Settings">
+    <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Compile Options">
         <div class="modal-card">
             <div class="modal-header">
-                <h2>Compile Settings</h2>
+                <h2>Compile Options</h2>
                 <button id="settings-close-btn" class="btn btn-ghost btn-xs">✕ Close</button>
             </div>
             <div class="modal-tabs">
