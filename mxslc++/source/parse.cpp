@@ -199,12 +199,12 @@ namespace mxslc
             }
         }
 
+        mods.validate(TokenType::Comptime);
+
         if (peek() == '{')
         {
-            return block_statement();
+            return block_statement(std::move(mods), /*scoped*/true);
         }
-
-        mods.validate(TokenType::Comptime);
 
         ExprPtr expr = expression(mods);
 
@@ -507,7 +507,7 @@ namespace mxslc
         return create_statement<ExpressionStatement>(std::move(expr));
     }
 
-    StmtPtr Parser::block_statement()
+    StmtPtr Parser::block_statement(ModifierList mods, const bool scoped)
     {
         Token token = match('{');
         vector<StmtPtr> body;
@@ -516,7 +516,7 @@ namespace mxslc
             if (StmtPtr stmt = statement())
                 body.push_back(std::move(stmt));
         }
-        return create_statement<BlockStatement>(std::move(body), std::move(token));
+        return create_statement<BlockStatement>(std::move(mods), std::move(body), scoped, std::move(token));
     }
 
     StmtPtr Parser::if_statement()
@@ -1229,7 +1229,7 @@ namespace mxslc
 
         size_t i;
 
-        if (peek(0) == TokenType::Identifier)
+        if (peek() == TokenType::Identifier)
         {
             i = 1;
         }

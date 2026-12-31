@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <add name="a" type="float">
+    <input name="in1" type="float" value="1" />
+    <input name="in2" type="float" value="1" />
+  </add>
+  <dot name="var__0" type="float">
+    <input name="in" type="float" nodename="a" />
+  </dot>
+  <dot name="var__1" type="float">
+    <input name="in" type="float" value="4" />
+  </dot>
+  <add name="a2" type="float">
+    <input name="in1" type="float" value="3" />
+    <input name="in2" type="float" value="3" />
+  </add>
+  <dot name="var__2" type="float">
+    <input name="in" type="float" nodename="a2" />
+  </dot>
+</materialx>
