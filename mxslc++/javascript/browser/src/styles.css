@@ -1017,11 +1017,6 @@ body.resizing-row * {
     color: var(--fg);
 }
 
-.example-card-file {
-    font-size: 11px;
-    color: var(--fg-subtle);
-}
-
 .modal-header {
     display: flex;
     align-items: center;

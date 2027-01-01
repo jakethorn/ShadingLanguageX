@@ -239,11 +239,7 @@ async function bootstrap(): Promise<void> {
         title.className = 'example-card-title';
         title.textContent = ex.name;
 
-        const file = document.createElement('span');
-        file.className = 'example-card-file mono';
-        file.textContent = ex.description;
-
-        footer.append(title, file);
+        footer.append(title);
         card.append(thumbWrap, footer);
         examplesGrid.appendChild(card);
     }
@@ -432,7 +428,7 @@ async function bootstrap(): Promise<void> {
         monaco.editor.setModelMarkers(model, 'mxslc', markers);
     };
 
-    const runCompile = async () => {
+    const runCompile = async (forceReload = false) => {
         if (!slxEditor) return;
         const source = slxEditor.getValue();
         const seq = ++compileSeq;
@@ -459,6 +455,7 @@ async function bootstrap(): Promise<void> {
                 res.mtlx,
                 textureManager.toBlobMap(),
                 textureManager.getRevision(),
+                forceReload,
             );
             if (seq !== compileSeq) return;
 
@@ -565,7 +562,7 @@ async function bootstrap(): Promise<void> {
 
     // Keyboard shortcuts in Monaco
     slxEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
-        void runCompile();
+        void runCompile(true);
     });
     slxEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyO, () => {
         triggerFileOpen();
@@ -656,7 +653,7 @@ async function bootstrap(): Promise<void> {
         } else if (mod && e.key === 'Enter') {
             if (!document.activeElement?.closest('#slx-editor-host')) {
                 e.preventDefault();
-                void runCompile();
+                void runCompile(true);
             }
         }
     });
@@ -690,7 +687,7 @@ async function bootstrap(): Promise<void> {
     });
     document.getElementById('btn-quick-compile')?.addEventListener('click', () => {
         closeAllMenus();
-        void runCompile();
+        void runCompile(true);
     });
 
     // Compile menu actions
@@ -706,7 +703,7 @@ async function bootstrap(): Promise<void> {
 
     document.getElementById('menu-compile-now')?.addEventListener('click', () => {
         closeAllMenus();
-        void runCompile();
+        void runCompile(true);
     });
     decompileMenuBtn?.addEventListener('click', () => {
         closeAllMenus();

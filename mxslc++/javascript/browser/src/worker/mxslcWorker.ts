@@ -26,12 +26,9 @@ interface MxslcCompileOptions {
 }
 
 interface RawReflection {
-    globals?: ReflectedGlobal[];
-    types?: ReflectedType[];
-    functions?: ReflectedFunction[];
-    // Legacy fields for pre-TypeInfo/FunctionInfo WASM builds.
-    typeNames?: string[];
-    functionNames?: string[];
+    globals: ReflectedGlobal[];
+    types: ReflectedType[];
+    functions: ReflectedFunction[];
 }
 
 interface MxslcModule {
@@ -70,8 +67,6 @@ const TYPED_PRIMITIVES = new Set([
 ]);
 
 let mx: MxslcModule | null = null;
-let errorReporterDirty = false;
-const legacyBuiltinFunctionsByVersion = new Map<string, Set<string>>();
 let capabilities: EngineCapabilities = {
     macros: false,
     globals: false,
@@ -79,19 +74,6 @@ let capabilities: EngineCapabilities = {
     decompileHints: false,
     entryFunction: false,
 };
-
-function flushErrorReporter(mod: MxslcModule): void {
-    if (!errorReporterDirty) return;
-    const clearOpts = new mod.CompileOptions();
-    try {
-        mod.compileSlxToMtlx('', clearOpts);
-    } catch {
-        // ignore
-    } finally {
-        clearOpts.delete();
-        errorReporterDirty = false;
-    }
-}
 
 function detectCapabilities(mod: MxslcModule): EngineCapabilities {
     const probe = new mod.CompileOptions();
@@ -115,11 +97,6 @@ function buildOptions(
     globals: GlobalOverride[],
     includeGlobals: boolean,
 ): MxslcCompileOptions {
-    const hasValueMacro = macros.some((m) => m.enabled && m.name.trim() && m.body.trim());
-    if (hasValueMacro) {
-        flushErrorReporter(mod);
-    }
-
     const opts = new mod.CompileOptions();
     try {
         opts.version = settings.version;
@@ -170,7 +147,6 @@ function buildOptions(
 
         return opts;
     } catch (err) {
-        errorReporterDirty = true;
         opts.delete();
         throw err;
     }
@@ -206,46 +182,6 @@ function serializeError(err: unknown): {
     return { message, name, category, file, line, errors };
 }
 
-function getLegacyBuiltinFunctions(mod: MxslcModule, version: string): Set<string> {
-    const cached = legacyBuiltinFunctionsByVersion.get(version);
-    if (cached) return cached;
-    const names = new Set<string>();
-    if (typeof mod.reflect === 'function') {
-        const opts = new mod.CompileOptions();
-        try {
-            opts.version = version;
-            const base = mod.reflect(opts);
-            for (const fn of base.functionNames ?? []) {
-                names.add(fn);
-            }
-        } catch {
-            // ignore
-        } finally {
-            opts.delete();
-        }
-    }
-    legacyBuiltinFunctionsByVersion.set(version, names);
-    return names;
-}
-
-function normalizeTypes(raw: RawReflection): ReflectedType[] {
-    if (Array.isArray(raw.types)) {
-        return raw.types;
-    }
-    return (raw.typeNames ?? []).map((name) => ({ name, scope: 'stdlib' }));
-}
-
-function normalizeFunctions(mod: MxslcModule, raw: RawReflection, version?: string): ReflectedFunction[] {
-    if (Array.isArray(raw.functions)) {
-        return raw.functions;
-    }
-    const builtins = version ? getLegacyBuiltinFunctions(mod, version) : null;
-    return (raw.functionNames ?? []).map((name) => ({
-        name,
-        scope: builtins && !builtins.has(name) ? 'global' : 'stdlib',
-    }));
-}
-
 function tryReflect(
     mod: MxslcModule,
     source: string,
@@ -266,13 +202,11 @@ function tryReflect(
             false,
         );
         const info = mod.reflectFromString(source, reflectOpts);
-        errorReporterDirty = false;
         return {
             globals: info.globals ?? [],
-            functions: normalizeFunctions(mod, info, settings.version),
+            functions: info.functions ?? [],
         };
     } catch {
-        errorReporterDirty = true;
         return { globals: [], functions: [] };
     } finally {
         reflectOpts?.delete();
@@ -303,8 +237,8 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
                 ok: true,
                 capabilities,
                 keywords: typeof mx!.getKeywords === 'function' ? mx!.getKeywords() : [],
-                types: normalizeTypes(baseReflect),
-                functions: normalizeFunctions(mx!, baseReflect),
+                types: baseReflect.types ?? [],
+                functions: baseReflect.functions ?? [],
             });
             return;
         }
@@ -328,7 +262,6 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
             const opts = buildOptions(mx, req.settings, req.macros, syncedGlobals, true);
             try {
                 const mtlx = mx.compileSlxToMtlx(req.source, opts);
-                errorReporterDirty = false;
                 const elapsedMs = performance.now() - t0;
                 self.postMessage({
                     id: req.id,
@@ -339,7 +272,6 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
                     elapsedMs,
                 });
             } catch (err) {
-                errorReporterDirty = true;
                 self.postMessage({
                     id: req.id,
                     ok: false,
