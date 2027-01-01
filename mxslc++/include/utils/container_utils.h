@@ -32,6 +32,13 @@ namespace mxslc::container_utils
     }
 
     template<typename T0, typename T1>
+    size_t index_of(const vector<T0>& ts, const T1& t)
+    {
+        auto it = std::find(ts.begin(), ts.end(), t);
+        return static_cast<size_t>(std::distance(ts.begin(), it));
+    }
+
+    template<typename T0, typename T1>
     bool contains(const vector<T0>& ts, const T1& t)
     {
         return std::find(ts.begin(), ts.end(), t) != ts.end();

@@ -19,6 +19,7 @@ namespace mxslc::preprocess
 
         const string& name() const { return name_; }
         const vector<Token>& body() const { return body_; }
+        vector<Token> body(const vector<vector<Token>>& args) const;
 
         bool operator==(const Macro& other) const noexcept { return name_ == other.name_; }
         bool operator==(const string& other) const noexcept { return name_ == other; }
@@ -32,6 +33,7 @@ namespace mxslc::preprocess
         void validate() const;
 
         string name_;
+        vector<string> params_;
         vector<Token> body_;
     };
 }
