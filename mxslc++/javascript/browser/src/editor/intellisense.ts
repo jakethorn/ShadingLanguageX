@@ -100,11 +100,6 @@ function declarationKind(symbol: SlxSymbol): monaco.languages.CompletionItemKind
     }
 }
 
-function appendPlaygroundLink(markdown: string, language: BrowserSlxLanguage, nodeName: string): string {
-    const pgUrl = language.playgroundDocLink(nodeName);
-    return `${markdown} · [MaterialX Playground Docs](${pgUrl})`;
-}
-
 export function updateMacroDecorations(
     editor: monaco.editor.IStandaloneCodeEditor,
     previousIds: string[],
@@ -292,11 +287,7 @@ export function registerSlxIntellisense(ctx: IntellisenseContext): void {
             for (const name of language.nodeNames(version)) {
                 const sigs = language.nodeSignatures(name, version);
                 const group = sigs.find((s) => s.group)?.group;
-                const hoverMd = appendPlaygroundLink(
-                    formatNodeHover(name, sigs, version, language.specLink(name)),
-                    language,
-                    name,
-                );
+                const hoverMd = formatNodeHover(name, sigs, version, language.specLink(name));
                 add({
                     label: name,
                     kind: monaco.languages.CompletionItemKind.Function,
@@ -417,9 +408,7 @@ export function registerSlxIntellisense(ctx: IntellisenseContext): void {
             const parts: string[] = [];
             const sigs = language.nodeSignatures(name, version);
             if (sigs.length > 0) {
-                parts.push(
-                    appendPlaygroundLink(formatNodeHover(name, sigs, version, language.specLink(name)), language, name),
-                );
+                parts.push(formatNodeHover(name, sigs, version, language.specLink(name)));
             }
             const stdlib = language.stdlibOverloads(name);
             if (stdlib.length > 0) {

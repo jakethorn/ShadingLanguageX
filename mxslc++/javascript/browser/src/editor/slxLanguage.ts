@@ -82,10 +82,6 @@ export class BrowserSlxLanguage {
         return this.data.specLinks?.[name];
     }
 
-    playgroundDocLink(name: string): string {
-        return `https://joaovbs96.github.io/MaterialXPlayground/docs.html#/${encodeURIComponent(name)}`;
-    }
-
     stdlibFunctionNames(): string[] {
         return [...this.stdlibFunctions.keys()];
     }

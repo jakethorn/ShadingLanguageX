@@ -12,7 +12,7 @@ A fully client-side browser Mini-IDE for **ShadingLanguageX (SLX)** hosted on Gi
   - **Globals**: Automatically discovers `global` variables via compiler reflection (`reflectFromString`) with type-appropriate controls (color pickers, vector/matrix grids, booleans, texture filename pickers) plus custom globals.
   - **Macros**: Flag and value preprocessor macros.
 - **Local Textures**: Drag-and-drop or upload local images (PNG, JPEG, WebP, EXR, HDR, TIF) and pass them directly to the 3D viewer for `image(...)` nodes.
-- **Integrated Documentation**: In-app SLX Markdown docs (with "Try in Editor" buttons) and a searchable, category-filtered MaterialX Node Reference with links to the official MaterialX specification and MaterialX Playground docs.
+- **Integrated Documentation**: In-app SLX Markdown docs (with "Try in Editor" buttons) and a searchable, grouped MaterialX Node Reference with links to the official MaterialX specification.
 
 ## Layout
 

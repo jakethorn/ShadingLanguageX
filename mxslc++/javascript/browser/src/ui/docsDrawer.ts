@@ -33,18 +33,33 @@ function buildNodeCallSnippet(name: string, sig: NodeSignature): string {
     return `${name}()`;
 }
 
+const GROUP_LABELS: Record<string, string> = {
+    colortransform: 'Color Transform',
+    convolution2d: 'Convolution 2D',
+    npr: 'NPR',
+    pbr: 'PBR',
+    procedural2d: 'Procedural 2D',
+    procedural3d: 'Procedural 3D',
+    texture2d: 'Texture 2D',
+    texture3d: 'Texture 3D',
+};
+
+function formatGroupLabel(group: string): string {
+    if (GROUP_LABELS[group]) return GROUP_LABELS[group];
+    return group ? group.charAt(0).toUpperCase() + group.slice(1) : 'Other';
+}
+
 export class DocsDrawer {
     private docs: DocEntry[] = [];
     private activeDocId = '';
     private selectedNode = '';
     private nodeSearch = '';
-    private nodeGroup = 'all';
+    private expandedGroups = new Set<string>();
 
     private slxListEl: HTMLElement;
     private slxContentEl: HTMLElement;
     private slxSearchInput: HTMLInputElement;
     private mtlxSearchInput: HTMLInputElement;
-    private mtlxGroupSelect: HTMLSelectElement;
     private mtlxListEl: HTMLElement;
     private mtlxDetailEl: HTMLElement;
 
@@ -61,17 +76,12 @@ export class DocsDrawer {
         this.slxContentEl = rootEl.querySelector('#docs-slx-content')!;
         this.slxSearchInput = rootEl.querySelector('#docs-slx-search')!;
         this.mtlxSearchInput = rootEl.querySelector('#docs-mtlx-search')!;
-        this.mtlxGroupSelect = rootEl.querySelector('#docs-mtlx-group')!;
         this.mtlxListEl = rootEl.querySelector('#docs-mtlx-list')!;
         this.mtlxDetailEl = rootEl.querySelector('#docs-mtlx-detail')!;
 
         this.slxSearchInput.addEventListener('input', () => this.renderSlxDoc());
         this.mtlxSearchInput.addEventListener('input', () => {
             this.nodeSearch = this.mtlxSearchInput.value.trim().toLowerCase();
-            this.renderMtlxList();
-        });
-        this.mtlxGroupSelect.addEventListener('change', () => {
-            this.nodeGroup = this.mtlxGroupSelect.value;
             this.renderMtlxList();
         });
 
@@ -83,26 +93,16 @@ export class DocsDrawer {
     open(tab: 'slx' | 'mtlx' = 'slx', nodeName?: string): void {
         if (nodeName) {
             this.selectedNode = nodeName;
+            const version = this.callbacks.getVersion();
+            const group = this.language.nodeSignatures(nodeName, version).find((s) => s.group)?.group || 'other';
+            this.expandedGroups.add(group);
+            this.renderMtlxList();
             this.renderMtlxDetail();
         }
         this.callbacks.onShowTab(tab);
     }
 
     refreshMaterialXVersion(): void {
-        const version = this.callbacks.getVersion();
-        const groups = this.language.nodeGroups(version);
-        this.mtlxGroupSelect.innerHTML = '<option value="all">All groups</option>';
-        for (const g of groups) {
-            const opt = document.createElement('option');
-            opt.value = g;
-            opt.textContent = g;
-            this.mtlxGroupSelect.appendChild(opt);
-        }
-        if (groups.includes(this.nodeGroup)) {
-            this.mtlxGroupSelect.value = this.nodeGroup;
-        } else {
-            this.nodeGroup = 'all';
-        }
         this.renderMtlxList();
         if (this.selectedNode) this.renderMtlxDetail();
     }
@@ -219,16 +219,16 @@ export class DocsDrawer {
     private renderMtlxList(): void {
         const version = this.callbacks.getVersion();
         const names = this.language.nodeNames(version).filter((name) => {
-            if (this.nodeSearch && !name.toLowerCase().includes(this.nodeSearch)) {
-                const sigs = this.language.nodeSignatures(name, version);
-                const matchesGroup = sigs.some((s) => (s.group || '').toLowerCase().includes(this.nodeSearch));
-                if (!matchesGroup) return false;
-            }
-            if (this.nodeGroup !== 'all') {
-                const sigs = this.language.nodeSignatures(name, version);
-                if (!sigs.some((s) => s.group === this.nodeGroup)) return false;
-            }
-            return true;
+            if (!this.nodeSearch) return true;
+            if (name.toLowerCase().includes(this.nodeSearch)) return true;
+            const sigs = this.language.nodeSignatures(name, version);
+            return sigs.some((s) => {
+                const group = s.group || '';
+                return (
+                    group.toLowerCase().includes(this.nodeSearch) ||
+                    formatGroupLabel(group).toLowerCase().includes(this.nodeSearch)
+                );
+            });
         });
 
         this.mtlxListEl.innerHTML = '';
@@ -245,27 +245,77 @@ export class DocsDrawer {
             this.renderMtlxDetail();
         }
 
+        const grouped = new Map<string, string[]>();
         for (const name of names) {
             const sigs = this.language.nodeSignatures(name, version);
-            const group = sigs.find((s) => s.group)?.group || '';
-            const btn = document.createElement('button');
-            btn.className = 'docs-node-item' + (name === this.selectedNode ? ' active' : '');
+            const group = sigs.find((s) => s.group)?.group || 'other';
+            const list = grouped.get(group);
+            if (list) {
+                list.push(name);
+            } else {
+                grouped.set(group, [name]);
+            }
+        }
 
-            const title = document.createElement('span');
-            title.className = 'mono';
-            title.textContent = name;
+        const sortedGroups = [...grouped.keys()].sort((a, b) =>
+            formatGroupLabel(a).localeCompare(formatGroupLabel(b)),
+        );
+        const searching = this.nodeSearch.length > 0;
 
-            const tag = document.createElement('span');
-            tag.className = 'docs-node-group';
-            tag.textContent = group;
+        for (const group of sortedGroups) {
+            const groupNodes = grouped.get(group)!;
+            const isExpanded = searching || this.expandedGroups.has(group);
 
-            btn.append(title, tag);
-            btn.addEventListener('click', () => {
-                this.selectedNode = name;
+            const section = document.createElement('div');
+            section.className = 'docs-group' + (isExpanded ? ' expanded' : '');
+
+            const headerBtn = document.createElement('button');
+            headerBtn.type = 'button';
+            headerBtn.className = 'docs-group-header';
+            headerBtn.setAttribute('aria-expanded', String(isExpanded));
+
+            const chevron = document.createElement('span');
+            chevron.className = `codicon ${isExpanded ? 'codicon-chevron-down' : 'codicon-chevron-right'} docs-group-chevron`;
+            chevron.setAttribute('aria-hidden', 'true');
+
+            const label = document.createElement('span');
+            label.className = 'docs-group-title';
+            label.textContent = formatGroupLabel(group);
+
+            const count = document.createElement('span');
+            count.className = 'docs-group-count';
+            count.textContent = String(groupNodes.length);
+
+            headerBtn.append(chevron, label, count);
+            headerBtn.addEventListener('click', () => {
+                if (this.expandedGroups.has(group)) {
+                    this.expandedGroups.delete(group);
+                } else {
+                    this.expandedGroups.add(group);
+                }
                 this.renderMtlxList();
-                this.renderMtlxDetail();
             });
-            this.mtlxListEl.appendChild(btn);
+            section.appendChild(headerBtn);
+
+            if (isExpanded) {
+                const itemsWrap = document.createElement('div');
+                itemsWrap.className = 'docs-group-items';
+                for (const name of groupNodes) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'docs-node-item' + (name === this.selectedNode ? ' active' : '');
+                    btn.textContent = name;
+                    btn.addEventListener('click', () => {
+                        this.selectedNode = name;
+                        this.renderMtlxList();
+                        this.renderMtlxDetail();
+                    });
+                    itemsWrap.appendChild(btn);
+                }
+                section.appendChild(itemsWrap);
+            }
+
+            this.mtlxListEl.appendChild(section);
         }
     }
 
@@ -280,7 +330,6 @@ export class DocsDrawer {
         const sigs = this.language.nodeSignatures(name, version);
         const group = sigs.find((s) => s.group)?.group || 'standard';
         const specUrl = this.language.specLink(name);
-        const pgUrl = this.language.playgroundDocLink(name);
 
         const wrap = document.createElement('div');
         wrap.className = 'mtlx-node-detail';
@@ -314,17 +363,9 @@ export class DocsDrawer {
             specA.href = specUrl;
             specA.target = '_blank';
             specA.rel = 'noopener noreferrer';
-            specA.textContent = 'MaterialX Spec ↗';
+            specA.textContent = 'MaterialX specification ↗';
             linksBar.appendChild(specA);
         }
-
-        const pgA = document.createElement('a');
-        pgA.className = 'btn btn-ghost btn-xs';
-        pgA.href = pgUrl;
-        pgA.target = '_blank';
-        pgA.rel = 'noopener noreferrer';
-        pgA.textContent = 'Playground Docs ↗';
-        linksBar.appendChild(pgA);
 
         header.appendChild(linksBar);
         wrap.appendChild(header);
