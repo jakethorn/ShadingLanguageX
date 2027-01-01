@@ -16,21 +16,6 @@ export interface SettingsDialogCallbacks {
     getCapabilities: () => EngineCapabilities;
 }
 
-const SUPPORTED_GLOBAL_TYPES = [
-    'float',
-    'integer',
-    'boolean',
-    'color3',
-    'color4',
-    'vector2',
-    'vector3',
-    'vector4',
-    'matrix33',
-    'matrix44',
-    'string',
-    'filename',
-];
-
 function defaultValueForType(type: string): unknown {
     switch (type) {
         case 'boolean':
@@ -120,9 +105,6 @@ export class SettingsDialog {
     private funcBehaviourSelect: HTMLSelectElement;
     private reduceCheck: HTMLInputElement;
     private validateCheck: HTMLInputElement;
-    private missingGlobalsCheck: HTMLInputElement;
-    private unusedGlobalsCheck: HTMLInputElement;
-    private decompileHintsCheck: HTMLInputElement;
     private entryFuncInput: HTMLInputElement;
     private entryFuncList: HTMLDataListElement;
     private globalsContainer: HTMLElement;
@@ -143,16 +125,18 @@ export class SettingsDialog {
         this.settings = { ...initialSettings };
         this.macros = initialMacros.map((m) => ({ ...m }));
         for (const g of initialGlobals) {
-            this.globalOverrides.set(g.name, { ...g, value: cloneValue(g.value) });
+            this.globalOverrides.set(g.name, {
+                name: g.name,
+                type: g.type,
+                value: cloneValue(g.value),
+                modified: g.modified ?? true,
+            });
         }
 
         this.versionSelect = modalEl.querySelector('#opt-version')!;
         this.funcBehaviourSelect = modalEl.querySelector('#opt-func-behaviour')!;
         this.reduceCheck = modalEl.querySelector('#opt-reduce-graph')!;
         this.validateCheck = modalEl.querySelector('#opt-validate-graph')!;
-        this.missingGlobalsCheck = modalEl.querySelector('#opt-error-missing-globals')!;
-        this.unusedGlobalsCheck = modalEl.querySelector('#opt-error-unused-globals')!;
-        this.decompileHintsCheck = modalEl.querySelector('#opt-decompile-hints')!;
         this.entryFuncInput = modalEl.querySelector('#opt-entry-function')!;
         this.entryFuncList = modalEl.querySelector('#opt-entry-function-list')!;
         this.globalsContainer = modalEl.querySelector('#globals-list')!;
@@ -181,9 +165,9 @@ export class SettingsDialog {
                 defaultFunctionBehaviour: this.funcBehaviourSelect.value as FunctionBehaviourName,
                 reduceGraph: this.reduceCheck.checked,
                 validateGraph: this.validateCheck.checked,
-                errorOnMissingGlobals: this.missingGlobalsCheck.checked,
-                errorOnUnusedGlobals: this.unusedGlobalsCheck.checked,
-                decompileHints: this.decompileHintsCheck.checked,
+                errorOnMissingGlobals: false,
+                errorOnUnusedGlobals: false,
+                decompileHints: false,
                 entryFunction: this.entryFuncInput.value.trim(),
             };
             this.updateBadge();
@@ -194,9 +178,6 @@ export class SettingsDialog {
         this.funcBehaviourSelect.addEventListener('change', bindOptions);
         this.reduceCheck.addEventListener('change', bindOptions);
         this.validateCheck.addEventListener('change', bindOptions);
-        this.missingGlobalsCheck.addEventListener('change', bindOptions);
-        this.unusedGlobalsCheck.addEventListener('change', bindOptions);
-        this.decompileHintsCheck.addEventListener('change', bindOptions);
         this.entryFuncInput.addEventListener('change', bindOptions);
 
         modalEl.querySelector('#opt-reset-btn')?.addEventListener('click', () => {
@@ -204,25 +185,6 @@ export class SettingsDialog {
             this.syncOptionsInputs();
             this.updateBadge();
             this.callbacks.onSettingsChange({ ...this.settings });
-        });
-
-        // Add custom global button
-        modalEl.querySelector('#btn-add-custom-global')?.addEventListener('click', () => {
-            const nameInput = modalEl.querySelector<HTMLInputElement>('#custom-global-name')!;
-            const typeSelect = modalEl.querySelector<HTMLSelectElement>('#custom-global-type')!;
-            const name = nameInput.value.trim();
-            if (!name) return;
-            const type = typeSelect.value;
-            this.globalOverrides.set(name, {
-                name,
-                type,
-                value: defaultValueForType(type),
-                enabled: true,
-                custom: true,
-            });
-            nameInput.value = '';
-            this.renderGlobals();
-            this.emitGlobals();
         });
 
         // Add macro button
@@ -238,7 +200,6 @@ export class SettingsDialog {
             inputs[inputs.length - 1]?.focus();
         });
 
-        this.populateCustomGlobalTypes();
         this.syncOptionsInputs();
         this.renderGlobals();
         this.renderMacros();
@@ -290,7 +251,7 @@ export class SettingsDialog {
     }
 
     getActiveGlobals(): GlobalOverride[] {
-        return [...this.globalOverrides.values()].filter((g) => g.enabled);
+        return [...this.globalOverrides.values()].filter((g) => g.modified === true);
     }
 
     getAllGlobals(): GlobalOverride[] {
@@ -313,40 +274,31 @@ export class SettingsDialog {
             this.entryFuncList.appendChild(opt);
         }
 
-        // Sync reflected globals into map without clobbering user overrides
-        const reflectedNames = new Set(globals.map((g) => g.name));
+        // Keep globals strictly synced to the globals declared in the current shader
+        const nextMap = new Map<string, GlobalOverride>();
         for (const rg of globals) {
+            const defaultVal =
+                rg.defaultValue !== null && rg.defaultValue !== undefined
+                    ? cloneValue(rg.defaultValue)
+                    : defaultValueForType(rg.type);
             const existing = this.globalOverrides.get(rg.name);
-            if (!existing) {
-                const initVal =
-                    rg.defaultValue !== null && rg.defaultValue !== undefined
-                        ? cloneValue(rg.defaultValue)
-                        : defaultValueForType(rg.type);
-                this.globalOverrides.set(rg.name, {
+            if (existing && existing.type === rg.type && existing.modified) {
+                nextMap.set(rg.name, {
                     name: rg.name,
                     type: rg.type,
-                    value: initVal,
-                    enabled: false,
-                    custom: false,
+                    value: existing.value,
+                    modified: true,
                 });
             } else {
-                existing.custom = false;
-                if (existing.type !== rg.type) {
-                    existing.type = rg.type;
-                    existing.value =
-                        rg.defaultValue !== null && rg.defaultValue !== undefined
-                            ? cloneValue(rg.defaultValue)
-                            : defaultValueForType(rg.type);
-                }
+                nextMap.set(rg.name, {
+                    name: rg.name,
+                    type: rg.type,
+                    value: defaultVal,
+                    modified: false,
+                });
             }
         }
-
-        // Remove stale non-custom disabled entries no longer in the shader
-        for (const [name, g] of this.globalOverrides.entries()) {
-            if (!g.custom && !reflectedNames.has(name) && !g.enabled) {
-                this.globalOverrides.delete(name);
-            }
-        }
+        this.globalOverrides = nextMap;
 
         this.updateBadge();
         if (!this.modalEl.classList.contains('hidden') && this.activeTab === 'globals') {
@@ -360,33 +312,17 @@ export class SettingsDialog {
         }
     }
 
-    private populateCustomGlobalTypes(): void {
-        const select = this.modalEl.querySelector<HTMLSelectElement>('#custom-global-type');
-        if (!select) return;
-        select.innerHTML = '';
-        for (const t of SUPPORTED_GLOBAL_TYPES) {
-            const opt = document.createElement('option');
-            opt.value = t;
-            opt.textContent = t;
-            select.appendChild(opt);
-        }
-    }
-
     private syncOptionsInputs(): void {
         this.versionSelect.value = this.settings.version;
         this.funcBehaviourSelect.value = this.settings.defaultFunctionBehaviour;
         this.reduceCheck.checked = this.settings.reduceGraph;
         this.validateCheck.checked = this.settings.validateGraph;
-        this.missingGlobalsCheck.checked = this.settings.errorOnMissingGlobals;
-        this.unusedGlobalsCheck.checked = this.settings.errorOnUnusedGlobals;
-        this.decompileHintsCheck.checked = this.settings.decompileHints;
         this.entryFuncInput.value = this.settings.entryFunction;
     }
 
     private syncCapabilities(): void {
         const caps = this.callbacks.getCapabilities();
         this.validateCheck.disabled = !caps.validateGraph;
-        this.decompileHintsCheck.disabled = !caps.decompileHints;
         this.entryFuncInput.disabled = !caps.entryFunction;
         this.globalsCapNotice.classList.toggle('hidden', caps.globals);
         this.macrosCapNotice.classList.toggle('hidden', caps.macros);
@@ -399,11 +335,8 @@ export class SettingsDialog {
         if (this.settings.defaultFunctionBehaviour !== DEFAULT_COMPILE_SETTINGS.defaultFunctionBehaviour) count++;
         if (this.settings.reduceGraph !== DEFAULT_COMPILE_SETTINGS.reduceGraph) count++;
         if (this.settings.validateGraph !== DEFAULT_COMPILE_SETTINGS.validateGraph) count++;
-        if (this.settings.decompileHints !== DEFAULT_COMPILE_SETTINGS.decompileHints) count++;
-        if (this.settings.errorOnMissingGlobals !== DEFAULT_COMPILE_SETTINGS.errorOnMissingGlobals) count++;
-        if (this.settings.errorOnUnusedGlobals !== DEFAULT_COMPILE_SETTINGS.errorOnUnusedGlobals) count++;
         if (this.settings.entryFunction.trim()) count++;
-        count += [...this.globalOverrides.values()].filter((g) => g.enabled).length;
+        count += [...this.globalOverrides.values()].filter((g) => g.modified === true).length;
         count += this.macros.filter((m) => m.enabled && m.name.trim()).length;
 
         this.badgeEl.textContent = String(count);
@@ -412,7 +345,7 @@ export class SettingsDialog {
 
     private emitGlobals(): void {
         this.updateBadge();
-        this.callbacks.onGlobalsChange(this.getAllGlobals());
+        this.callbacks.onGlobalsChange(this.getActiveGlobals());
     }
 
     private emitMacros(): void {
@@ -429,7 +362,7 @@ export class SettingsDialog {
             const empty = document.createElement('div');
             empty.className = 'empty-hint';
             empty.textContent =
-                'No global variables detected in the current shader. Declare `global float scale = 1.0;` in SLX, or add a custom global below.';
+                'No global variables declared in the current shader. Declare `global float scale = 1.0;` in SLX to edit it here.';
             this.globalsContainer.appendChild(empty);
             return;
         }
@@ -437,20 +370,10 @@ export class SettingsDialog {
         for (const item of items) {
             const reflected = reflectedMap.get(item.name);
             const row = document.createElement('div');
-            row.className = 'global-row' + (item.enabled ? ' enabled' : '');
+            row.className = 'global-row';
 
             const header = document.createElement('div');
             header.className = 'global-row-header';
-
-            const toggle = document.createElement('input');
-            toggle.type = 'checkbox';
-            toggle.checked = item.enabled;
-            toggle.title = 'Override this global during compilation';
-            toggle.addEventListener('change', () => {
-                item.enabled = toggle.checked;
-                row.classList.toggle('enabled', item.enabled);
-                this.emitGlobals();
-            });
 
             const nameSpan = document.createElement('span');
             nameSpan.className = 'global-name mono';
@@ -460,47 +383,26 @@ export class SettingsDialog {
             typeBadge.className = 'pill pill-type mono';
             typeBadge.textContent = item.type;
 
-            header.append(toggle, nameSpan, typeBadge);
-
-            if (!reflected && !item.custom) {
-                const staleTag = document.createElement('span');
-                staleTag.className = 'pill pill-warn';
-                staleTag.textContent = 'unused';
-                header.appendChild(staleTag);
-            } else if (reflected && reflected.defaultValue === null && !item.enabled) {
-                const reqTag = document.createElement('span');
-                reqTag.className = 'pill pill-warn';
-                reqTag.textContent = 'no comptime default';
-                header.appendChild(reqTag);
-            }
+            header.append(nameSpan, typeBadge);
 
             const rightActions = document.createElement('div');
             rightActions.className = 'global-row-actions';
 
-            if (reflected && reflected.defaultValue !== null && reflected.defaultValue !== undefined) {
-                const resetBtn = document.createElement('button');
-                resetBtn.className = 'btn btn-ghost btn-xs';
-                resetBtn.textContent = 'Reset';
-                resetBtn.title = 'Reset to shader default value';
-                resetBtn.addEventListener('click', () => {
-                    item.value = cloneValue(reflected.defaultValue);
-                    this.renderGlobals();
-                    if (item.enabled) this.emitGlobals();
-                });
-                rightActions.appendChild(resetBtn);
-            }
-
-            if (item.custom || !reflected) {
-                const delBtn = document.createElement('button');
-                delBtn.className = 'btn btn-ghost btn-xs btn-danger-text';
-                delBtn.textContent = 'Remove';
-                delBtn.addEventListener('click', () => {
-                    this.globalOverrides.delete(item.name);
-                    this.renderGlobals();
-                    this.emitGlobals();
-                });
-                rightActions.appendChild(delBtn);
-            }
+            const resetBtn = document.createElement('button');
+            resetBtn.className = 'btn btn-ghost btn-xs';
+            resetBtn.textContent = 'Reset';
+            resetBtn.title = 'Reset to shader default value';
+            resetBtn.classList.toggle('hidden', !item.modified);
+            resetBtn.addEventListener('click', () => {
+                item.value =
+                    reflected && reflected.defaultValue !== null && reflected.defaultValue !== undefined
+                        ? cloneValue(reflected.defaultValue)
+                        : defaultValueForType(item.type);
+                item.modified = false;
+                this.renderGlobals();
+                this.emitGlobals();
+            });
+            rightActions.appendChild(resetBtn);
 
             header.appendChild(rightActions);
 
@@ -508,10 +410,9 @@ export class SettingsDialog {
             editorWrap.className = 'global-value-editor';
             editorWrap.appendChild(
                 this.buildGlobalValueControl(item, () => {
-                    if (!item.enabled) {
-                        item.enabled = true;
-                        toggle.checked = true;
-                        row.classList.add('enabled');
+                    if (!item.modified) {
+                        item.modified = true;
+                        resetBtn.classList.remove('hidden');
                     }
                     this.emitGlobals();
                 }),

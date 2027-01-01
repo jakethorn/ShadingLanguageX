@@ -95,18 +95,18 @@ function buildOptions(
     const opts = new mod.CompileOptions();
     opts.version = settings.version;
     opts.reduceGraph = settings.reduceGraph;
-    opts.errorOnMissingGlobals = settings.errorOnMissingGlobals;
-    opts.errorOnUnusedGlobals = settings.errorOnUnusedGlobals;
+    opts.errorOnMissingGlobals = false;
+    opts.errorOnUnusedGlobals = false;
     if (mod.FunctionBehaviour) {
         opts.defaultFunctionBehaviour =
-            mod.FunctionBehaviour[settings.defaultFunctionBehaviour] ?? mod.FunctionBehaviour.NodeDef;
+            mod.FunctionBehaviour[settings.defaultFunctionBehaviour] ?? mod.FunctionBehaviour.Inline;
     }
 
     if (capabilities.validateGraph) {
         opts.validateGraph = settings.validateGraph;
     }
     if (capabilities.decompileHints) {
-        opts.decompileHints = settings.decompileHints;
+        opts.decompileHints = false;
     }
     if (capabilities.entryFunction && settings.entryFunction.trim()) {
         opts.entryFunction = settings.entryFunction.trim();
@@ -128,7 +128,7 @@ function buildOptions(
 
     if (includeGlobals && capabilities.globals && opts.addGlobal) {
         for (const g of globals) {
-            if (!g.enabled) continue;
+            if (g.modified === false) continue;
             const name = g.name.trim();
             if (!name) continue;
             if (TYPED_PRIMITIVES.has(g.type)) {
@@ -238,11 +238,17 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
 
         if (req.op === 'compile') {
             const t0 = performance.now();
-            // Always try reflection first (with missing/unused global checks off)
-            // so the Globals tab updates even when a required global is missing.
+            // Reflect first so the Globals list stays strictly in sync with the code.
             const reflected = tryReflect(mx, req.source, req.settings, req.macros, req.globals);
 
-            const opts = buildOptions(mx, req.settings, req.macros, req.globals, true);
+            // Only pass global overrides that exist in the reflected shader with matching type.
+            const reflectedByName = new Map(reflected.globals.map((g) => [g.name, g]));
+            const syncedGlobals = req.globals.filter((g) => {
+                const rg = reflectedByName.get(g.name);
+                return rg !== undefined && rg.type === g.type && g.modified !== false;
+            });
+
+            const opts = buildOptions(mx, req.settings, req.macros, syncedGlobals, true);
             try {
                 const mtlx = mx.compileSlxToMtlx(req.source, opts);
                 const elapsedMs = performance.now() - t0;

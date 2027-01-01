@@ -15,6 +15,7 @@ function formatBytes(bytes: number): string {
 export class TextureManager {
     private textures: TextureAsset[] = [];
     private nextId = 1;
+    private revision = 0;
     private modalEl: HTMLElement;
     private listEl: HTMLElement;
     private fileInput: HTMLInputElement;
@@ -81,6 +82,10 @@ export class TextureManager {
         return this.textures.map((t) => t.path);
     }
 
+    getRevision(): number {
+        return this.revision;
+    }
+
     toBlobMap(): Record<string, Blob> {
         const map: Record<string, Blob> = {};
         for (const t of this.textures) {
@@ -111,6 +116,7 @@ export class TextureManager {
             added++;
         }
         if (added > 0) {
+            this.revision++;
             this.callbacks.onLog('success', `Loaded ${added} local texture${added > 1 ? 's' : ''}.`);
             this.render();
             this.callbacks.onChange(this.getAll());
@@ -122,6 +128,7 @@ export class TextureManager {
         if (idx === -1) return;
         URL.revokeObjectURL(this.textures[idx].url);
         this.textures.splice(idx, 1);
+        this.revision++;
         this.render();
         this.callbacks.onChange(this.getAll());
     }
@@ -129,6 +136,7 @@ export class TextureManager {
     private clearAll(): void {
         for (const t of this.textures) URL.revokeObjectURL(t.url);
         this.textures = [];
+        this.revision++;
         this.render();
         this.callbacks.onChange([]);
     }
@@ -171,6 +179,7 @@ export class TextureManager {
             pathInput.title = 'Relative path referenced in SLX image(...) calls';
             pathInput.addEventListener('change', () => {
                 tex.path = pathInput.value.trim() || tex.path;
+                this.revision++;
                 this.callbacks.onChange(this.getAll());
             });
 

@@ -229,8 +229,64 @@ body.resizing-row * {
 .menubar-sep {
     width: 1px;
     height: 18px;
-    margin: 0 14px 0 4px;
+    margin: 0 10px;
     background: var(--border-strong);
+}
+
+.menubar-sep-after-menu {
+    margin: 0 8px 0 4px;
+}
+
+.menubar-sep-before-examples {
+    margin: 0 14px 0 8px;
+}
+
+.topbar-icon-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--fg-muted);
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+}
+
+.icon-btn:hover {
+    background: var(--bg-hover);
+    color: var(--fg);
+}
+
+.icon-btn-compile {
+    color: var(--ok);
+}
+
+.icon-btn-compile:hover {
+    color: var(--ok);
+    background: var(--ok-soft);
+}
+
+.icon-btn .codicon {
+    font-size: 16px;
+    line-height: 1;
+}
+
+.codicon-settings-gear::before {
+    content: '\eb51';
+}
+
+.codicon-play::before {
+    content: '\eb2c';
 }
 
 .btn-examples {
@@ -1052,10 +1108,6 @@ body.resizing-row * {
     background: var(--bg-raised);
 }
 
-.global-row.enabled {
-    border-color: var(--accent);
-}
-
 .global-row-header {
     display: flex;
     align-items: center;
@@ -1075,7 +1127,7 @@ body.resizing-row * {
 }
 
 .global-value-editor {
-    padding-left: 22px;
+    padding-left: 0;
 }
 
 .color-control,
@@ -1116,15 +1168,6 @@ body.resizing-row * {
 
 .matrix-4 {
     grid-template-columns: repeat(4, auto);
-}
-
-.add-custom-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    margin-top: 14px;
-    padding-top: 12px;
-    border-top: 1px solid var(--border);
 }
 
 .macro-row {

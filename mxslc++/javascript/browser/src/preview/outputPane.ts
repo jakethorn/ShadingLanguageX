@@ -40,12 +40,12 @@ export class OutputPane {
     private viewerEl: MaterialXViewerElement | null = null;
     private mode: OutputMode = 'preview';
     private lastLoadedXml = '';
+    private lastLoadedTextureRevision = -1;
     private loadCounter = 0;
 
     private previewWrap: HTMLElement;
     private xmlWrap: HTMLElement;
     private staleBanner: HTMLElement;
-    private noRenderableBanner: HTMLElement;
     private versionBanner: HTMLElement;
     private modeButtons: Record<OutputMode, HTMLButtonElement>;
 
@@ -58,7 +58,6 @@ export class OutputPane {
         this.previewWrap = rootEl.querySelector('#preview-pane')!;
         this.xmlWrap = rootEl.querySelector('#xml-pane')!;
         this.staleBanner = rootEl.querySelector('#preview-stale-banner')!;
-        this.noRenderableBanner = rootEl.querySelector('#preview-no-renderable-banner')!;
         this.versionBanner = rootEl.querySelector('#preview-version-banner')!;
         this.modeButtons = {
             preview: rootEl.querySelector('#btn-mode-preview')!,
@@ -78,10 +77,15 @@ export class OutputPane {
             renderLineHighlight: 'line',
             bracketPairColorization: { enabled: false },
             guides: { bracketPairs: false },
-            tabSize: 2,
+            tabSize: 4,
+            insertSpaces: true,
+            detectIndentation: false,
         });
 
         this.xmlEditor.getModel()?.updateOptions({
+            tabSize: 4,
+            indentSize: 4,
+            insertSpaces: true,
             bracketColorizationOptions: {
                 enabled: false,
                 independentColorPoolPerBracketType: false,
@@ -95,10 +99,6 @@ export class OutputPane {
                 const detail = (e as CustomEvent<{ version?: string | null }>).detail;
                 this.callbacks.onViewerReady(detail?.version ?? null);
             });
-            this.viewerEl.addEventListener('mtlx-renderables', (e: Event) => {
-                const list = (e as CustomEvent<Array<{ name: string; type: string }>>).detail || [];
-                this.updateRenderablesUi(list);
-            });
             this.viewerEl.addEventListener('mtlx-error', (e: Event) => {
                 const detail = (e as CustomEvent<{ message?: string }>).detail;
                 const message = detail?.message || 'Unknown 3D viewer error.';
@@ -108,10 +108,6 @@ export class OutputPane {
 
         (['preview', 'xml'] as OutputMode[]).forEach((m) => {
             this.modeButtons[m].addEventListener('click', () => this.setMode(m));
-        });
-
-        rootEl.querySelector('#btn-switch-to-xml')?.addEventListener('click', () => {
-            this.setMode('xml');
         });
 
         this.setMode(initialMode, false);
@@ -152,6 +148,9 @@ export class OutputPane {
         const { version, fallback } = viewerVersionFor(slxVersion);
         if (this.viewerEl && this.viewerEl.getAttribute('version') !== version) {
             this.viewerEl.setAttribute('version', version);
+            // Changing version reloads the viewer iframe, so force the next compile to push XML again.
+            this.lastLoadedXml = '';
+            this.lastLoadedTextureRevision = -1;
         }
         if (fallback) {
             this.versionBanner.textContent = `3D viewer renders with MaterialX ${version} (compiled target is ${slxVersion}).`;
@@ -175,39 +174,50 @@ export class OutputPane {
         }
     }
 
-    async updateCompiledOutput(mtlx: string, textures: Record<string, Blob>): Promise<void> {
+    async updateCompiledOutput(
+        mtlx: string,
+        textures: Record<string, Blob>,
+        textureRevision: number,
+        forceReload = false,
+    ): Promise<boolean> {
         this.setXml(mtlx);
         this.setStale(false);
-        this.lastLoadedXml = mtlx;
+
+        if (
+            !forceReload &&
+            mtlx === this.lastLoadedXml &&
+            textureRevision === this.lastLoadedTextureRevision
+        ) {
+            return false;
+        }
 
         if (!this.viewerEl || typeof this.viewerEl.load !== 'function') {
-            return;
+            this.lastLoadedXml = mtlx;
+            this.lastLoadedTextureRevision = textureRevision;
+            return false;
         }
 
         const token = ++this.loadCounter;
         try {
-            const renderables = await this.viewerEl.load(mtlx, {
+            await this.viewerEl.load(mtlx, {
                 textures,
                 name: 'SLX Shader',
             });
-            if (token !== this.loadCounter) return;
-            this.updateRenderablesUi(renderables || []);
+            if (token !== this.loadCounter) return false;
+            this.lastLoadedXml = mtlx;
+            this.lastLoadedTextureRevision = textureRevision;
+            return true;
         } catch (err) {
-            if (token !== this.loadCounter) return;
+            if (token !== this.loadCounter) return false;
             const message = err instanceof Error ? err.message : String(err);
-            if (/no renderable/i.test(message)) {
-                this.updateRenderablesUi([]);
-            } else {
+            if (!/no renderable/i.test(message)) {
                 this.callbacks.onViewerError(message);
             }
+            return false;
         }
     }
 
     layout(): void {
         this.xmlEditor.layout();
-    }
-
-    private updateRenderablesUi(renderables: Array<{ name: string; type: string }>): void {
-        this.noRenderableBanner.classList.toggle('hidden', renderables.length > 0);
     }
 }

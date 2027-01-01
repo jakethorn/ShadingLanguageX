@@ -20,9 +20,9 @@ export const DEFAULT_COMPILE_SETTINGS: CompileSettings = {
     reduceGraph: true,
     validateGraph: true,
     decompileHints: false,
-    errorOnMissingGlobals: true,
-    errorOnUnusedGlobals: true,
-    defaultFunctionBehaviour: 'NodeDef',
+    errorOnMissingGlobals: false,
+    errorOnUnusedGlobals: false,
+    defaultFunctionBehaviour: 'Inline',
     entryFunction: '',
 };
 
@@ -43,8 +43,7 @@ export interface GlobalOverride {
     name: string;
     type: string;
     value: unknown;
-    enabled: boolean;
-    custom?: boolean;
+    modified?: boolean;
 }
 
 export interface StructuredError {

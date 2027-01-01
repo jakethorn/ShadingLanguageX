@@ -262,6 +262,7 @@ async function bootstrap(): Promise<void> {
         wordWrap: 'off',
         tabSize: 4,
         insertSpaces: true,
+        detectIndentation: false,
         renderLineHighlight: 'line',
         bracketPairColorization: { enabled: false },
         guides: { bracketPairs: false },
@@ -272,6 +273,9 @@ async function bootstrap(): Promise<void> {
     });
 
     slxEditor.getModel()?.updateOptions({
+        tabSize: 4,
+        indentSize: 4,
+        insertSpaces: true,
         bracketColorizationOptions: {
             enabled: false,
             independentColorPoolPerBracketType: false,
@@ -448,8 +452,14 @@ async function bootstrap(): Promise<void> {
             problemsPanel.setCompilerProblems([]);
             problemsPanel.clearViewerProblems();
             settingsDialog.updateReflected(res.globals, res.functionNames);
+            globals = settingsDialog.getActiveGlobals();
+            persist();
 
-            await outputPane.updateCompiledOutput(res.mtlx, textureManager.toBlobMap());
+            await outputPane.updateCompiledOutput(
+                res.mtlx,
+                textureManager.toBlobMap(),
+                textureManager.getRevision(),
+            );
             if (seq !== compileSeq) return;
 
             problemsPanel.log(
@@ -671,6 +681,16 @@ async function bootstrap(): Promise<void> {
     document.getElementById('menu-settings')?.addEventListener('click', () => {
         closeAllMenus();
         settingsDialog.open();
+    });
+
+    // Quick-action icon buttons (between Help and Examples)
+    document.getElementById('btn-quick-settings')?.addEventListener('click', () => {
+        closeAllMenus();
+        settingsDialog.open();
+    });
+    document.getElementById('btn-quick-compile')?.addEventListener('click', () => {
+        closeAllMenus();
+        void runCompile();
     });
 
     // Compile menu actions

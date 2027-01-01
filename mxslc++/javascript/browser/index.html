@@ -101,7 +101,18 @@
                         </div>
                     </div>
 
-                    <div class="menubar-sep" aria-hidden="true"></div>
+                    <div class="menubar-sep menubar-sep-after-menu" aria-hidden="true"></div>
+
+                    <div class="topbar-icon-actions">
+                        <button id="btn-quick-settings" class="icon-btn" title="Compile Options (Ctrl+,)" aria-label="Compile Options">
+                            <span class="codicon codicon-settings-gear" aria-hidden="true"></span>
+                        </button>
+                        <button id="btn-quick-compile" class="icon-btn icon-btn-compile" title="Compile (Ctrl+Enter)" aria-label="Compile">
+                            <span class="codicon codicon-play" aria-hidden="true"></span>
+                        </button>
+                    </div>
+
+                    <div class="menubar-sep menubar-sep-before-examples" aria-hidden="true"></div>
 
                     <button id="btn-examples" class="btn-examples" title="Browse example shaders">Examples</button>
                 </nav>
@@ -139,10 +150,6 @@
                             <div class="preview-overlay-stack">
                                 <div id="preview-stale-banner" class="preview-banner warn hidden">
                                     Showing last valid render — fix compiler errors to update.
-                                </div>
-                                <div id="preview-no-renderable-banner" class="preview-banner hidden">
-                                    <span>Compiled MaterialX has no renderable surface or material.</span>
-                                    <button id="btn-switch-to-xml" class="btn btn-xs btn-primary">View XML</button>
                                 </div>
                                 <div id="preview-version-banner" class="preview-banner hidden"></div>
                             </div>
@@ -248,8 +255,8 @@
 
                                 <h4>Compile Options, Globals &amp; Macros</h4>
                                 <ul>
-                                    <li>Open <strong>Compile → Compile Options...</strong> (<code>Ctrl+,</code>) to adjust the target MaterialX version, default function behaviour (<code>NodeDef</code>, <code>NodeGraph</code>, <code>Inline</code>, <code>Comptime</code>), graph reduction/validation, global checks, decompile hints, and entry function.</li>
-                                    <li><strong>Globals</strong>: automatically detects <code>global</code> variables declared in your shader and provides live inputs (color pickers, numbers, vectors, matrices, texture pickers) that recompile immediately, plus custom globals.</li>
+                                    <li>Open <strong>Compile → Compile Options...</strong> (<code>Ctrl+,</code>) to adjust the target MaterialX version, default function behaviour (<code>Inline</code>, <code>NodeDef</code>, <code>NodeGraph</code>, <code>Comptime</code>), graph reduction/validation, and entry function.</li>
+                                    <li><strong>Globals</strong>: automatically stays in sync with <code>global</code> variables declared in your shader and provides live inputs (color pickers, numbers, vectors, matrices, texture pickers) that recompile immediately.</li>
                                     <li><strong>Macros</strong>: define preprocessor flag macros (for <code>#ifdef</code>) or value macros without editing the source.</li>
                                     <li>Use <strong>Compile → Auto-compile</strong> to toggle live compilation while typing, or run <strong>Compile → Compile</strong> / <strong>Decompile</strong> manually.</li>
                                 </ul>
@@ -313,9 +320,9 @@
                         <div class="field-group">
                             <label for="opt-func-behaviour">Default Function Behaviour</label>
                             <select id="opt-func-behaviour" class="input-select">
+                                <option value="Inline" selected>Inline</option>
                                 <option value="NodeDef">NodeDef</option>
                                 <option value="NodeGraph">NodeGraph</option>
-                                <option value="Inline">Inline</option>
                                 <option value="Comptime">Comptime</option>
                             </select>
                         </div>
@@ -340,18 +347,6 @@
                             <input type="checkbox" id="opt-validate-graph" checked />
                             <span>Validate graph</span>
                         </label>
-                        <label class="checkbox-inline">
-                            <input type="checkbox" id="opt-error-missing-globals" checked />
-                            <span>Error on missing globals</span>
-                        </label>
-                        <label class="checkbox-inline">
-                            <input type="checkbox" id="opt-error-unused-globals" checked />
-                            <span>Error on unused globals</span>
-                        </label>
-                        <label class="checkbox-inline">
-                            <input type="checkbox" id="opt-decompile-hints" />
-                            <span>Decompile hints</span>
-                        </label>
                     </div>
 
                     <div class="modal-footer-row">
@@ -365,11 +360,6 @@
                         The loaded WebAssembly compiler build does not expose <code>addGlobal</code> yet. Rebuild WASM via CI to activate global overrides.
                     </div>
                     <div id="globals-list"></div>
-                    <div class="add-custom-row">
-                        <input id="custom-global-name" class="input-text mono" placeholder="Custom global name" style="flex:1;" />
-                        <select id="custom-global-type" class="input-select"></select>
-                        <button id="btn-add-custom-global" class="btn btn-primary">+ Add Global</button>
-                    </div>
                 </div>
 
                 <!-- Macros Tab -->
