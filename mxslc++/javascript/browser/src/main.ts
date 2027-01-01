@@ -451,7 +451,7 @@ async function bootstrap(): Promise<void> {
             setEditorMarkers([]);
             problemsPanel.setCompilerProblems([]);
             problemsPanel.clearViewerProblems();
-            settingsDialog.updateReflected(res.globals, res.functionNames);
+            settingsDialog.updateReflected(res.globals, res.functions);
             globals = settingsDialog.getActiveGlobals();
             persist();
 
@@ -470,8 +470,8 @@ async function bootstrap(): Promise<void> {
             if (seq !== compileSeq) return;
 
             if (err instanceof SlxCompileError) {
-                if (err.globals.length > 0 || err.functionNames.length > 0) {
-                    settingsDialog.updateReflected(err.globals, err.functionNames);
+                if (err.globals.length > 0 || err.functions.length > 0) {
+                    settingsDialog.updateReflected(err.globals, err.functions);
                 }
                 const problems: ProblemEntry[] = err.errors.map((e) => ({
                     source: 'compiler',
@@ -846,7 +846,7 @@ async function bootstrap(): Promise<void> {
         const info = await engine.init(libUrl);
         problemsPanel.log(
             'success',
-            `SLX WASM compiler ready (${info.keywords.length} keywords, ${info.typeNames.length} types, ${info.functionNames.length} functions).`,
+            `SLX WASM compiler ready (${info.keywords.length} keywords, ${info.types.length} types, ${info.functions.length} functions).`,
         );
         await runCompile();
     } catch (err) {

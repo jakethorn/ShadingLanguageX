@@ -4,7 +4,9 @@ import type {
     EngineCapabilities,
     GlobalOverride,
     MacroDefinition,
+    ReflectedFunction,
     ReflectedGlobal,
+    ReflectedType,
     StructuredError,
 } from '../types';
 
@@ -14,7 +16,7 @@ export class SlxCompileError extends Error {
     readonly line?: number;
     readonly file?: string;
     readonly globals: ReflectedGlobal[];
-    readonly functionNames: string[];
+    readonly functions: ReflectedFunction[];
 
     constructor(payload: {
         message: string;
@@ -24,7 +26,7 @@ export class SlxCompileError extends Error {
         line?: number;
         errors: StructuredError[];
         globals?: ReflectedGlobal[];
-        functionNames?: string[];
+        functions?: ReflectedFunction[];
     }) {
         super(payload.message);
         this.name = payload.name || 'CompileError';
@@ -33,15 +35,15 @@ export class SlxCompileError extends Error {
         this.line = payload.line;
         this.errors = payload.errors;
         this.globals = payload.globals ?? [];
-        this.functionNames = payload.functionNames ?? [];
+        this.functions = payload.functions ?? [];
     }
 }
 
 export interface EngineInitInfo {
     capabilities: EngineCapabilities;
     keywords: string[];
-    typeNames: string[];
-    functionNames: string[];
+    types: ReflectedType[];
+    functions: ReflectedFunction[];
 }
 
 interface PendingCall {
@@ -90,7 +92,7 @@ export class MxslcEngineClient {
                     new SlxCompileError({
                         ...(msg.error || { message: 'Unknown compiler error', errors: [] }),
                         globals: msg.globals,
-                        functionNames: msg.functionNames,
+                        functions: msg.functions,
                     }),
                 );
             }
@@ -128,7 +130,7 @@ export class MxslcEngineClient {
         return {
             mtlx: res.mtlx,
             globals: res.globals ?? [],
-            functionNames: res.functionNames ?? [],
+            functions: res.functions ?? [],
             elapsedMs: res.elapsedMs ?? 0,
         };
     }

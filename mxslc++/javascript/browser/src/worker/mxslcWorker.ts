@@ -3,7 +3,9 @@ import type {
     EngineCapabilities,
     GlobalOverride,
     MacroDefinition,
+    ReflectedFunction,
     ReflectedGlobal,
+    ReflectedType,
     StructuredError,
 } from '../types';
 
@@ -23,17 +25,23 @@ interface MxslcCompileOptions {
     delete(): void;
 }
 
+interface RawReflection {
+    globals?: ReflectedGlobal[];
+    types?: ReflectedType[];
+    functions?: ReflectedFunction[];
+    // Legacy fields for pre-TypeInfo/FunctionInfo WASM builds.
+    typeNames?: string[];
+    functionNames?: string[];
+}
+
 interface MxslcModule {
     CompileOptions: new () => MxslcCompileOptions;
     FunctionBehaviour?: Record<string, unknown>;
     compileSlxToMtlx(source: string, opts: MxslcCompileOptions): string;
     decompileMtlxToSlx(source: string): string;
     getKeywords?: () => string[];
-    reflect?: (opts?: MxslcCompileOptions) => { globals: ReflectedGlobal[]; typeNames: string[]; functionNames: string[] };
-    reflectFromString?: (
-        source: string,
-        opts?: MxslcCompileOptions,
-    ) => { globals: ReflectedGlobal[]; typeNames: string[]; functionNames: string[] };
+    reflect?: (opts?: MxslcCompileOptions) => RawReflection;
+    reflectFromString?: (source: string, opts?: MxslcCompileOptions) => RawReflection;
 }
 
 type WorkerRequest =
@@ -63,6 +71,7 @@ const TYPED_PRIMITIVES = new Set([
 
 let mx: MxslcModule | null = null;
 let errorReporterDirty = false;
+const legacyBuiltinFunctionsByVersion = new Map<string, Set<string>>();
 let capabilities: EngineCapabilities = {
     macros: false,
     globals: false,
@@ -197,21 +206,61 @@ function serializeError(err: unknown): {
     return { message, name, category, file, line, errors };
 }
 
+function getLegacyBuiltinFunctions(mod: MxslcModule, version: string): Set<string> {
+    const cached = legacyBuiltinFunctionsByVersion.get(version);
+    if (cached) return cached;
+    const names = new Set<string>();
+    if (typeof mod.reflect === 'function') {
+        const opts = new mod.CompileOptions();
+        try {
+            opts.version = version;
+            const base = mod.reflect(opts);
+            for (const fn of base.functionNames ?? []) {
+                names.add(fn);
+            }
+        } catch {
+            // ignore
+        } finally {
+            opts.delete();
+        }
+    }
+    legacyBuiltinFunctionsByVersion.set(version, names);
+    return names;
+}
+
+function normalizeTypes(raw: RawReflection): ReflectedType[] {
+    if (Array.isArray(raw.types)) {
+        return raw.types;
+    }
+    return (raw.typeNames ?? []).map((name) => ({ name, scope: 'stdlib' }));
+}
+
+function normalizeFunctions(mod: MxslcModule, raw: RawReflection, version?: string): ReflectedFunction[] {
+    if (Array.isArray(raw.functions)) {
+        return raw.functions;
+    }
+    const builtins = version ? getLegacyBuiltinFunctions(mod, version) : null;
+    return (raw.functionNames ?? []).map((name) => ({
+        name,
+        scope: builtins && !builtins.has(name) ? 'global' : 'stdlib',
+    }));
+}
+
 function tryReflect(
     mod: MxslcModule,
     source: string,
     settings: CompileSettings,
     macros: MacroDefinition[],
     globals: GlobalOverride[],
-): { globals: ReflectedGlobal[]; functionNames: string[] } {
+): { globals: ReflectedGlobal[]; functions: ReflectedFunction[] } {
     if (typeof mod.reflectFromString !== 'function') {
-        return { globals: [], functionNames: [] };
+        return { globals: [], functions: [] };
     }
     let reflectOpts: MxslcCompileOptions | null = null;
     try {
         reflectOpts = buildOptions(
             mod,
-            { ...settings, errorOnMissingGlobals: false, errorOnUnusedGlobals: false },
+            { ...settings, entryFunction: '', errorOnMissingGlobals: false, errorOnUnusedGlobals: false },
             macros,
             globals,
             false,
@@ -220,11 +269,11 @@ function tryReflect(
         errorReporterDirty = false;
         return {
             globals: info.globals ?? [],
-            functionNames: info.functionNames ?? [],
+            functions: normalizeFunctions(mod, info, settings.version),
         };
     } catch {
         errorReporterDirty = true;
-        return { globals: [], functionNames: [] };
+        return { globals: [], functions: [] };
     } finally {
         reflectOpts?.delete();
     }
@@ -247,15 +296,15 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
                 printErr: () => {},
             });
             capabilities = detectCapabilities(mx!);
-            const baseReflect =
-                typeof mx!.reflect === 'function' ? mx!.reflect() : { globals: [], typeNames: [], functionNames: [] };
+            const baseReflect: RawReflection =
+                typeof mx!.reflect === 'function' ? mx!.reflect() : { globals: [], types: [], functions: [] };
             self.postMessage({
                 id: req.id,
                 ok: true,
                 capabilities,
                 keywords: typeof mx!.getKeywords === 'function' ? mx!.getKeywords() : [],
-                typeNames: baseReflect.typeNames ?? [],
-                functionNames: baseReflect.functionNames ?? [],
+                types: normalizeTypes(baseReflect),
+                functions: normalizeFunctions(mx!, baseReflect),
             });
             return;
         }
@@ -266,7 +315,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
 
         if (req.op === 'compile') {
             const t0 = performance.now();
-            // Reflect first so the Globals list stays strictly in sync with the code.
+            // Reflect first so the Globals list and Entry Function list stay synced with the code.
             const reflected = tryReflect(mx, req.source, req.settings, req.macros, req.globals);
 
             // Only pass global overrides that exist in the reflected shader with matching type.
@@ -286,7 +335,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
                     ok: true,
                     mtlx,
                     globals: reflected.globals,
-                    functionNames: reflected.functionNames,
+                    functions: reflected.functions,
                     elapsedMs,
                 });
             } catch (err) {
@@ -296,7 +345,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
                     ok: false,
                     error: serializeError(err),
                     globals: reflected.globals,
-                    functionNames: reflected.functionNames,
+                    functions: reflected.functions,
                 });
             } finally {
                 opts.delete();

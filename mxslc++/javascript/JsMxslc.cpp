@@ -449,16 +449,40 @@ namespace
         return object;
     }
 
+    ems::val to_js_object(const mxslc::reflection::TypeInfo& type)
+    {
+        ems::val object = ems::val::object();
+        object.set("name", type.name);
+        object.set("scope", type.scope);
+        return object;
+    }
+
+    ems::val to_js_object(const mxslc::reflection::FunctionInfo& func)
+    {
+        ems::val object = ems::val::object();
+        object.set("name", func.name);
+        object.set("scope", func.scope);
+        return object;
+    }
+
     ems::val to_js_object(const mxslc::reflection::Reflection& reflection)
     {
         ems::val globals = ems::val::array();
         for (const mxslc::reflection::GlobalInfo& global : reflection.globals())
             globals.call<void>("push", to_js_object(global));
 
+        ems::val types = ems::val::array();
+        for (const mxslc::reflection::TypeInfo& type : reflection.types())
+            types.call<void>("push", to_js_object(type));
+
+        ems::val functions = ems::val::array();
+        for (const mxslc::reflection::FunctionInfo& func : reflection.functions())
+            functions.call<void>("push", to_js_object(func));
+
         ems::val object = ems::val::object();
         object.set("globals", globals);
-        object.set("typeNames", ems::val::array(reflection.type_names()));
-        object.set("functionNames", ems::val::array(reflection.function_names()));
+        object.set("types", types);
+        object.set("functions", functions);
         return object;
     }
 

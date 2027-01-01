@@ -39,6 +39,16 @@ export interface ReflectedGlobal {
     defaultValue: unknown;
 }
 
+export interface ReflectedType {
+    name: string;
+    scope: string;
+}
+
+export interface ReflectedFunction {
+    name: string;
+    scope: string;
+}
+
 export interface GlobalOverride {
     name: string;
     type: string;
@@ -64,7 +74,7 @@ export interface EngineCapabilities {
 export interface CompileResponse {
     mtlx: string;
     globals: ReflectedGlobal[];
-    functionNames: string[];
+    functions: ReflectedFunction[];
     elapsedMs: number;
 }
 

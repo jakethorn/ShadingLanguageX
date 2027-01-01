@@ -58,11 +58,12 @@ The functions are synchronous and throw an `Error` if the source has errors (see
 - `mx.compileSlxToMtlx(slx, opts)` → MTLX string.
 - `mx.decompileMtlxToSlx(mtlx)` → SLX string.
 - `mx.getKeywords()` → array of the SLX keywords.
-- `mx.reflect()` / `mx.reflect(opts)` → `{ globals, typeNames, functionNames }` of an empty program: the
+- `mx.reflect()` / `mx.reflect(opts)` → `{ globals, types, functions }` of an empty program: the
   types and functions every program can use.
-- `mx.reflectFromString(slx)` / `mx.reflectFromString(slx, opts)` → `{ globals, typeNames, functionNames }`
-  of the source. `globals` is an array of `{ name, type, defaultValue }`, and `typeNames` and
-  `functionNames` are sorted arrays of strings.
+- `mx.reflectFromString(slx)` / `mx.reflectFromString(slx, opts)` → `{ globals, types, functions }`
+  of the source. `globals` is an array of `{ name, type, defaultValue }`, and `types` and
+  `functions` are sorted arrays of `{ name, scope }` (where `scope` is e.g. `'mtlx_stdlib'`,
+  `'mxsl_stdlib'`, or `'global'`).
 
 ### CompileOptions
 

@@ -96,10 +96,11 @@ path = mxslc.compile_string_to_file(src, "out.mtlx")            # or (src, opts)
 gs = mxslc.reflect_from_file("a.mxsl", opts).globals           # also _from_string; each has .name, .type ("color3"),
                                                                 # .default_value (opts' value, else initializer or type
                                                                 # default; None if runtime)
-r = mxslc.reflect_from_string(src)                              # r.type_names, r.function_names: list[str], sorted,
-                                                                # unique, with the program's own; types include aliases
-                                                                # and void/auto/T; functions are nodes + stdlib +
-                                                                # methods, without keyword nodes or __ops__
+r = mxslc.reflect_from_string(src)                              # r.types (list[TypeInfo]), r.functions (list[FunctionInfo]):
+                                                                # sorted, unique per (name, scope), each with .name and .scope
+                                                                # ("mtlx_stdlib", "mxsl_stdlib", "global"); types include aliases
+                                                                # and void/auto/T; functions are nodes + stdlib + methods,
+                                                                # without keyword nodes or __ops__
 r = mxslc.reflect(opts)                                         # an empty program: what every program can use (opts optional)
 kws: list[str] = mxslc.get_keywords()                           # sorted
 
@@ -229,9 +230,9 @@ opts.addSource('utils.mxsl', code);    // also clearSources, addSearchDirectory,
 const mtlx = mx.compileSlxToMtlx(src, opts);     // throws an Error named 'CompileError', see below
 const slx = mx.decompileMtlxToSlx(mtlx);
 const keywords = mx.getKeywords();               // array of strings
-const { typeNames, functionNames } = mx.reflect(opts);  // arrays of strings, as in Python, for an empty
-                                                        // program; opts optional
-const { globals } = mx.reflectFromString(src, opts);  // also typeNames, functionNames; opts optional; globals are
+const { types, functions } = mx.reflect(opts);        // arrays of { name, scope }, as in Python, for an empty
+                                                      // program; opts optional
+const { globals } = mx.reflectFromString(src, opts);  // also types, functions; opts optional; globals are
                                                       // { name, type, defaultValue }, with vectors/colors
                                                       // as arrays, matrices as arrays of rows, runtime as null
 opts.delete();

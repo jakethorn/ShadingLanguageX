@@ -699,16 +699,18 @@ mxslc.get_keywords() -> list[str]
 
 ```python
 Reflection.globals: list[mxslc.GlobalInfo]
-Reflection.type_names: list[str]
-Reflection.function_names: list[str]
+Reflection.types: list[mxslc.TypeInfo]
+Reflection.functions: list[mxslc.FunctionInfo]
 ```
 
 The fields are read-only. A `Reflection` is only returned by the `reflect` functions; it has no constructor.
 
-`type_names` and `function_names` are the names of the types and functions the program declares: those of the MaterialX 
-standard libraries, the ShadingLanguageX standard library (i.e., `libraries/stdlib.mxsl`) and the program itself.
-`type_names` includes the aliases as well as `void`, `auto` and `T`. `function_names` includes class methods,
-but leaves out the nodes named after keywords, such as `and` and `or`, and the operator overload functions, such as `__add__`.
+`types` and `functions` describe the types and functions the program declares across its scopes: the MaterialX
+standard libraries (`"mtlx_stdlib"`), the ShadingLanguageX standard library (`"mxsl_stdlib"`, i.e.,
+`libraries/stdlib.mxsl`) and the program itself (`"global"`). Overloads in the same scope collapse to a single
+entry, while declarations in different scopes appear as separate entries.
+`types` includes aliases as well as `void`, `auto` and `T` (in `"mxsl_stdlib"`). `functions` includes class methods,
+but leaves out nodes named after keywords, such as `and` and `or`, and operator overload functions, such as `__add__`.
 
 ### GlobalInfo
 
@@ -720,6 +722,24 @@ GlobalInfo.default_value: Any
 
 The fields are read-only. `type` is the variable's type name, e.g., `"float"` or `"color3"`. `default_value` is `None` 
 if the initializer isn't known at compile time, e.g., `global color3 c = randomcolor()`.
+
+### TypeInfo
+
+```python
+TypeInfo.name: str
+TypeInfo.scope: str
+```
+
+The fields are read-only. `scope` is the name of the defining scope (e.g., `"mtlx_stdlib"`, `"mxsl_stdlib"`, or `"global"`).
+
+### FunctionInfo
+
+```python
+FunctionInfo.name: str
+FunctionInfo.scope: str
+```
+
+The fields are read-only. `scope` is the name of the defining scope (e.g., `"mtlx_stdlib"`, `"mxsl_stdlib"`, or `"global"`).
 
 ### Python Example
 
@@ -742,20 +762,20 @@ for g in reflection.globals:
 
 reflection = mxslc.reflect_from_file("example.mxsl")
 
-type_names = mxslc.reflect().type_names
+type_names = {t.name for t in mxslc.reflect().types}
 print("vec3" in type_names, "Light" in type_names)
 
 # True False
 
 reflection = mxslc.reflect_from_string("class Light { vec3 pos; }")
-print("Light" in reflection.type_names)
+print([(t.name, t.scope) for t in reflection.types if t.scope == "global"])
 
-# True
+# [('Light', 'global')]
 ```
 
 ## C++
 
-The `reflect` and `get_keywords` functions, `Reflection` and `GlobalInfo` are in the `mxslc::reflection` namespace.
+The `reflect` and `get_keywords` functions, `Reflection`, `GlobalInfo`, `TypeInfo` and `FunctionInfo` are in the `mxslc::reflection` namespace.
 
 ### reflect
 
@@ -786,8 +806,8 @@ class Reflection
 {
 public:
     const vector<GlobalInfo>& globals() const;
-    const vector<string>& type_names() const;
-    const vector<string>& function_names() const;
+    const vector<TypeInfo>& types() const;
+    const vector<FunctionInfo>& functions() const;
 };
 ```
 
@@ -802,6 +822,26 @@ struct GlobalInfo
 };
 ```
 
+### TypeInfo
+
+```c++
+struct TypeInfo
+{
+    string name;
+    string scope;
+};
+```
+
+### FunctionInfo
+
+```c++
+struct FunctionInfo
+{
+    string name;
+    string scope;
+};
+```
+
 ### C++ Example
 
 ```c++
@@ -812,7 +852,7 @@ struct GlobalInfo
 #include "runtime/Type.h"
 #include "runtime/variables/Variable.h"
 
-using namesapce mxslc;
+using namespace mxslc;
 using namespace mxslc::reflection;
 
 Reflection reflection = reflect("example.mxsl");
@@ -827,11 +867,11 @@ for (const GlobalInfo& global : reflection.globals())
     std::cout << "\n";
 }
 
-for (const string& type_name : reflection.type_names())
-    std:: cout << type_name << "\n";
+for (const TypeInfo& type : reflection.types())
+    std::cout << type.name << " (" << type.scope << ")\n";
 
-for (const string& func_name : reflection.function_names())
-    std:: cout << func_name << "\n";
+for (const FunctionInfo& func : reflection.functions())
+    std::cout << func.name << " (" << func.scope << ")\n";
 ```
 
 ---

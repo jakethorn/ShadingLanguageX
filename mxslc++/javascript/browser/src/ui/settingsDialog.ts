@@ -5,6 +5,7 @@ import {
     type FunctionBehaviourName,
     type GlobalOverride,
     type MacroDefinition,
+    type ReflectedFunction,
     type ReflectedGlobal,
 } from '../types';
 
@@ -105,8 +106,7 @@ export class SettingsDialog {
     private funcBehaviourSelect: HTMLSelectElement;
     private reduceCheck: HTMLInputElement;
     private validateCheck: HTMLInputElement;
-    private entryFuncInput: HTMLInputElement;
-    private entryFuncList: HTMLDataListElement;
+    private entryFuncSelect: HTMLSelectElement;
     private globalsContainer: HTMLElement;
     private macrosContainer: HTMLElement;
     private globalsCapNotice: HTMLElement;
@@ -137,8 +137,7 @@ export class SettingsDialog {
         this.funcBehaviourSelect = modalEl.querySelector('#opt-func-behaviour')!;
         this.reduceCheck = modalEl.querySelector('#opt-reduce-graph')!;
         this.validateCheck = modalEl.querySelector('#opt-validate-graph')!;
-        this.entryFuncInput = modalEl.querySelector('#opt-entry-function')!;
-        this.entryFuncList = modalEl.querySelector('#opt-entry-function-list')!;
+        this.entryFuncSelect = modalEl.querySelector('#opt-entry-function')!;
         this.globalsContainer = modalEl.querySelector('#globals-list')!;
         this.macrosContainer = modalEl.querySelector('#macros-list')!;
         this.globalsCapNotice = modalEl.querySelector('#globals-capability-notice')!;
@@ -168,7 +167,7 @@ export class SettingsDialog {
                 errorOnMissingGlobals: false,
                 errorOnUnusedGlobals: false,
                 decompileHints: false,
-                entryFunction: this.entryFuncInput.value.trim(),
+                entryFunction: this.entryFuncSelect.value.trim(),
             };
             this.updateBadge();
             this.callbacks.onSettingsChange({ ...this.settings });
@@ -178,7 +177,7 @@ export class SettingsDialog {
         this.funcBehaviourSelect.addEventListener('change', bindOptions);
         this.reduceCheck.addEventListener('change', bindOptions);
         this.validateCheck.addEventListener('change', bindOptions);
-        this.entryFuncInput.addEventListener('change', bindOptions);
+        this.entryFuncSelect.addEventListener('change', bindOptions);
 
         modalEl.querySelector('#opt-reset-btn')?.addEventListener('click', () => {
             this.settings = { ...DEFAULT_COMPILE_SETTINGS };
@@ -262,17 +261,12 @@ export class SettingsDialog {
         return this.macros.map((m) => ({ ...m }));
     }
 
-    updateReflected(globals: ReflectedGlobal[], functionNames: string[]): void {
+    updateReflected(globals: ReflectedGlobal[], functions: ReflectedFunction[]): void {
         this.reflectedGlobals = globals;
-        this.reflectedFunctions = functionNames;
-
-        // Populate entry function suggestions
-        this.entryFuncList.innerHTML = '';
-        for (const fn of functionNames.slice(0, 100)) {
-            const opt = document.createElement('option');
-            opt.value = fn;
-            this.entryFuncList.appendChild(opt);
-        }
+        this.reflectedFunctions = [
+            ...new Set(functions.filter((f) => f.scope === 'global').map((f) => f.name)),
+        ].sort();
+        this.populateEntryFunctionOptions();
 
         // Keep globals strictly synced to the globals declared in the current shader
         const nextMap = new Map<string, GlobalOverride>();
@@ -312,18 +306,44 @@ export class SettingsDialog {
         }
     }
 
+    private populateEntryFunctionOptions(): void {
+        const current = this.settings.entryFunction.trim();
+        this.entryFuncSelect.innerHTML = '';
+
+        const noneOpt = document.createElement('option');
+        noneOpt.value = '';
+        noneOpt.textContent = '(None — top-level)';
+        this.entryFuncSelect.appendChild(noneOpt);
+
+        for (const fn of this.reflectedFunctions) {
+            const opt = document.createElement('option');
+            opt.value = fn;
+            opt.textContent = fn;
+            this.entryFuncSelect.appendChild(opt);
+        }
+
+        if (current && !this.reflectedFunctions.includes(current)) {
+            const missingOpt = document.createElement('option');
+            missingOpt.value = current;
+            missingOpt.textContent = `${current} (not found)`;
+            this.entryFuncSelect.appendChild(missingOpt);
+        }
+
+        this.entryFuncSelect.value = current;
+    }
+
     private syncOptionsInputs(): void {
         this.versionSelect.value = this.settings.version;
         this.funcBehaviourSelect.value = this.settings.defaultFunctionBehaviour;
         this.reduceCheck.checked = this.settings.reduceGraph;
         this.validateCheck.checked = this.settings.validateGraph;
-        this.entryFuncInput.value = this.settings.entryFunction;
+        this.populateEntryFunctionOptions();
     }
 
     private syncCapabilities(): void {
         const caps = this.callbacks.getCapabilities();
         this.validateCheck.disabled = !caps.validateGraph;
-        this.entryFuncInput.disabled = !caps.entryFunction;
+        this.entryFuncSelect.disabled = !caps.entryFunction;
         this.globalsCapNotice.classList.toggle('hidden', caps.globals);
         this.macrosCapNotice.classList.toggle('hidden', caps.macros);
     }

@@ -100,8 +100,8 @@ for (const version of versions) {
     const opts = new mx.CompileOptions();
     opts.version = version;
     const reflection = mx.reflect(opts);
-    names.types[version] = reflection.typeNames;
-    names.functions[version] = reflection.functionNames;
+    names.types[version] = [...new Set(reflection.types.map((t) => t.name))].sort();
+    names.functions[version] = [...new Set(reflection.functions.map((f) => f.name))].sort();
     opts.delete();
 }
 process.stdout.write(JSON.stringify(names));

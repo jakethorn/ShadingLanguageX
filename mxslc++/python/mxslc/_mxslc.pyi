@@ -6,7 +6,7 @@ import collections.abc
 import os
 import pathlib
 import typing
-__all__: list[str] = ['CompileOptions', 'Decompiler', 'ErrorInfo', 'FunctionBehaviour', 'GlobalInfo', 'Macro', 'Reflection', 'ShadingLanguageXError', 'Variable', 'compile_file_to_file', 'compile_file_to_string', 'compile_string_to_file', 'compile_string_to_string', 'create_variable', 'decompile_file_to_file', 'decompile_file_to_string', 'decompile_string_to_file', 'decompile_string_to_string', 'get_keywords', 'reflect', 'reflect_from_file', 'reflect_from_string']
+__all__: list[str] = ['CompileOptions', 'Decompiler', 'ErrorInfo', 'FunctionBehaviour', 'FunctionInfo', 'GlobalInfo', 'Macro', 'Reflection', 'ShadingLanguageXError', 'TypeInfo', 'Variable', 'compile_file_to_file', 'compile_file_to_string', 'compile_string_to_file', 'compile_string_to_string', 'create_variable', 'decompile_file_to_file', 'decompile_file_to_string', 'decompile_string_to_file', 'decompile_string_to_string', 'get_keywords', 'reflect', 'reflect_from_file', 'reflect_from_string']
 class ErrorInfo:
     def __str__(self) -> str:
         ...
@@ -161,6 +161,17 @@ class CompileOptions:
     @sources.setter
     def sources(self, arg1: collections.abc.Mapping[str, str]) -> None:
         ...
+class FunctionInfo:
+    def __eq__(self, arg0: FunctionInfo) -> bool:
+        ...
+    def __repr__(self) -> str:
+        ...
+    @property
+    def name(self) -> str:
+        ...
+    @property
+    def scope(self) -> str:
+        ...
 class GlobalInfo:
     def __repr__(self) -> str:
         ...
@@ -173,15 +184,26 @@ class GlobalInfo:
     @property
     def type(self) -> str:
         ...
+class TypeInfo:
+    def __eq__(self, arg0: TypeInfo) -> bool:
+        ...
+    def __repr__(self) -> str:
+        ...
+    @property
+    def name(self) -> str:
+        ...
+    @property
+    def scope(self) -> str:
+        ...
 class Reflection:
     @property
-    def function_names(self) -> list[str]:
+    def functions(self) -> list[FunctionInfo]:
         ...
     @property
     def globals(self) -> list[GlobalInfo]:
         ...
     @property
-    def type_names(self) -> list[str]:
+    def types(self) -> list[TypeInfo]:
         ...
 class Decompiler:
     @typing.overload
