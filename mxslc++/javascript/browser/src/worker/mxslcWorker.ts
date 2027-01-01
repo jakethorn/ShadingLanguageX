@@ -62,6 +62,7 @@ const TYPED_PRIMITIVES = new Set([
 ]);
 
 let mx: MxslcModule | null = null;
+let errorReporterDirty = false;
 let capabilities: EngineCapabilities = {
     macros: false,
     globals: false,
@@ -69,6 +70,19 @@ let capabilities: EngineCapabilities = {
     decompileHints: false,
     entryFunction: false,
 };
+
+function flushErrorReporter(mod: MxslcModule): void {
+    if (!errorReporterDirty) return;
+    const clearOpts = new mod.CompileOptions();
+    try {
+        mod.compileSlxToMtlx('', clearOpts);
+    } catch {
+        // ignore
+    } finally {
+        clearOpts.delete();
+        errorReporterDirty = false;
+    }
+}
 
 function detectCapabilities(mod: MxslcModule): EngineCapabilities {
     const probe = new mod.CompileOptions();
@@ -92,54 +106,65 @@ function buildOptions(
     globals: GlobalOverride[],
     includeGlobals: boolean,
 ): MxslcCompileOptions {
+    const hasValueMacro = macros.some((m) => m.enabled && m.name.trim() && m.body.trim());
+    if (hasValueMacro) {
+        flushErrorReporter(mod);
+    }
+
     const opts = new mod.CompileOptions();
-    opts.version = settings.version;
-    opts.reduceGraph = settings.reduceGraph;
-    opts.errorOnMissingGlobals = false;
-    opts.errorOnUnusedGlobals = false;
-    if (mod.FunctionBehaviour) {
-        opts.defaultFunctionBehaviour =
-            mod.FunctionBehaviour[settings.defaultFunctionBehaviour] ?? mod.FunctionBehaviour.Inline;
-    }
+    try {
+        opts.version = settings.version;
+        opts.reduceGraph = settings.reduceGraph;
+        opts.errorOnMissingGlobals = false;
+        opts.errorOnUnusedGlobals = false;
+        if (mod.FunctionBehaviour) {
+            opts.defaultFunctionBehaviour =
+                mod.FunctionBehaviour[settings.defaultFunctionBehaviour] ?? mod.FunctionBehaviour.Inline;
+        }
 
-    if (capabilities.validateGraph) {
-        opts.validateGraph = settings.validateGraph;
-    }
-    if (capabilities.decompileHints) {
-        opts.decompileHints = false;
-    }
-    if (capabilities.entryFunction && settings.entryFunction.trim()) {
-        opts.entryFunction = settings.entryFunction.trim();
-    }
+        if (capabilities.validateGraph) {
+            opts.validateGraph = settings.validateGraph;
+        }
+        if (capabilities.decompileHints) {
+            opts.decompileHints = false;
+        }
+        if (capabilities.entryFunction && settings.entryFunction.trim()) {
+            opts.entryFunction = settings.entryFunction.trim();
+        }
 
-    if (capabilities.macros && opts.addMacro) {
-        for (const macro of macros) {
-            if (!macro.enabled) continue;
-            const name = macro.name.trim();
-            if (!name) continue;
-            const body = macro.body.trim();
-            if (body) {
-                opts.addMacro(name, body);
-            } else {
-                opts.addMacro(name);
+        if (capabilities.macros && opts.addMacro) {
+            for (const macro of macros) {
+                if (!macro.enabled) continue;
+                const name = macro.name.trim();
+                if (!name) continue;
+                const body = macro.body.trim();
+                if (body) {
+                    opts.addMacro(name, body);
+                } else {
+                    opts.addMacro(name);
+                }
             }
         }
-    }
 
-    if (includeGlobals && capabilities.globals && opts.addGlobal) {
-        for (const g of globals) {
-            if (g.modified === false) continue;
-            const name = g.name.trim();
-            if (!name) continue;
-            if (TYPED_PRIMITIVES.has(g.type)) {
-                opts.addGlobal(name, g.type, g.value);
-            } else {
-                opts.addGlobal(name, g.value);
+        if (includeGlobals && capabilities.globals && opts.addGlobal) {
+            for (const g of globals) {
+                if (g.modified === false) continue;
+                const name = g.name.trim();
+                if (!name) continue;
+                if (TYPED_PRIMITIVES.has(g.type)) {
+                    opts.addGlobal(name, g.type, g.value);
+                } else {
+                    opts.addGlobal(name, g.value);
+                }
             }
         }
-    }
 
-    return opts;
+        return opts;
+    } catch (err) {
+        errorReporterDirty = true;
+        opts.delete();
+        throw err;
+    }
 }
 
 function serializeError(err: unknown): {
@@ -182,23 +207,26 @@ function tryReflect(
     if (typeof mod.reflectFromString !== 'function') {
         return { globals: [], functionNames: [] };
     }
-    const reflectOpts = buildOptions(
-        mod,
-        { ...settings, errorOnMissingGlobals: false, errorOnUnusedGlobals: false },
-        macros,
-        globals,
-        false,
-    );
+    let reflectOpts: MxslcCompileOptions | null = null;
     try {
+        reflectOpts = buildOptions(
+            mod,
+            { ...settings, errorOnMissingGlobals: false, errorOnUnusedGlobals: false },
+            macros,
+            globals,
+            false,
+        );
         const info = mod.reflectFromString(source, reflectOpts);
+        errorReporterDirty = false;
         return {
             globals: info.globals ?? [],
             functionNames: info.functionNames ?? [],
         };
     } catch {
+        errorReporterDirty = true;
         return { globals: [], functionNames: [] };
     } finally {
-        reflectOpts.delete();
+        reflectOpts?.delete();
     }
 }
 
@@ -251,6 +279,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
             const opts = buildOptions(mx, req.settings, req.macros, syncedGlobals, true);
             try {
                 const mtlx = mx.compileSlxToMtlx(req.source, opts);
+                errorReporterDirty = false;
                 const elapsedMs = performance.now() - t0;
                 self.postMessage({
                     id: req.id,
@@ -261,6 +290,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
                     elapsedMs,
                 });
             } catch (err) {
+                errorReporterDirty = true;
                 self.postMessage({
                     id: req.id,
                     ok: false,

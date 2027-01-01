@@ -666,7 +666,7 @@ export class SettingsDialog {
             nameInput.className = 'input-text mono macro-name-input';
             nameInput.placeholder = 'MACRO_NAME';
             nameInput.value = macro.name;
-            nameInput.addEventListener('change', () => {
+            nameInput.addEventListener('input', () => {
                 macro.name = nameInput.value.trim();
                 this.emitMacros();
             });
@@ -680,7 +680,7 @@ export class SettingsDialog {
             bodyInput.className = 'input-text mono macro-body-input';
             bodyInput.placeholder = '(optional value, empty = flag)';
             bodyInput.value = macro.body;
-            bodyInput.addEventListener('change', () => {
+            bodyInput.addEventListener('input', () => {
                 macro.body = bodyInput.value;
                 this.emitMacros();
             });
