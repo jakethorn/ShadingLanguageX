@@ -122,12 +122,38 @@
         <!-- Main Workspace + Bottom Panel -->
         <div id="app-main">
             <div id="workspace">
-                <!-- Left: SLX Monaco Editor -->
+                <!-- Left: SLX Input (Code / Globals / Macros) -->
                 <section id="editor-pane" class="pane">
                     <div class="pane-header">
                         <span class="pane-title pane-title-normal">Input</span>
+                        <div class="pane-actions">
+                            <div class="btn-group" role="group" aria-label="Input view mode">
+                                <button id="btn-input-code" class="btn active" data-input-tab="code">Code</button>
+                                <button id="btn-input-globals" class="btn" data-input-tab="globals">Globals</button>
+                                <button id="btn-input-macros" class="btn" data-input-tab="macros">Macros</button>
+                            </div>
+                        </div>
                     </div>
-                    <div id="slx-editor-host" class="editor-host"></div>
+                    <div class="input-body">
+                        <div id="slx-code-pane" class="input-tab-pane" data-input-pane="code">
+                            <div id="slx-editor-host" class="editor-host"></div>
+                        </div>
+                        <div id="slx-globals-pane" class="input-tab-pane input-scroll-pane hidden" data-input-pane="globals">
+                            <div id="globals-capability-notice" class="notice-banner hidden">
+                                The loaded WebAssembly compiler build does not expose <code>addGlobal</code> yet. Rebuild WASM via CI to activate global overrides.
+                            </div>
+                            <div id="globals-list"></div>
+                        </div>
+                        <div id="slx-macros-pane" class="input-tab-pane input-scroll-pane hidden" data-input-pane="macros">
+                            <div id="macros-capability-notice" class="notice-banner hidden">
+                                The loaded WebAssembly compiler build does not expose <code>addMacro</code> yet. Rebuild WASM via CI to activate preprocessor macros.
+                            </div>
+                            <div id="macros-list"></div>
+                            <div class="modal-footer-row">
+                                <button id="btn-add-macro" class="btn btn-primary">+ Add Macro</button>
+                            </div>
+                        </div>
+                    </div>
                 </section>
 
                 <div id="main-splitter" class="splitter-v" title="Drag to resize"></div>
@@ -226,41 +252,44 @@
                     <div id="bottom-about" class="bottom-scroll-pane hidden">
                         <div class="about-layout">
                             <div class="about-section">
-                                <h3>About ShadingLanguageX</h3>
+                                <h3>ShadingLanguageX</h3>
                                 <p>
-                                    This browser workspace compiles <strong>ShadingLanguageX (SLX)</strong> shaders into
-                                    <strong>MaterialX (.mtlx)</strong> documents completely client-side using the
-                                    <code>mxslc</code> WebAssembly compiler, and previews the compiled material live in 3D via
+                                    Write <strong>ShadingLanguageX (SLX)</strong> materials, export <strong>MaterialX (.mtlx)</strong> files, and preview them live in 3D via
                                     <a href="https://github.com/joaovbs96/MaterialXPlayground" target="_blank" rel="noopener noreferrer">MaterialX Playground</a>.
-                                    You can also decompile MaterialX XML back into SLX code.
+                                    Everything runs in your browser — your shaders and textures stay on your machine.
                                 </p>
 
-                                <h4>Getting Started</h4>
-                                <ul>
-                                    <li>Write SLX code in the <strong>Input</strong> editor — autocomplete, hover documentation, parameter hints, and syntax/runtime diagnostics update as you type.</li>
-                                    <li>View the live 3D render under <strong>Output → 3D Preview</strong>, or inspect/edit the compiled XML under <strong>Output → MaterialX XML</strong>.</li>
-                                    <li>Click <strong>Examples</strong> in the top bar to load ready-made procedural shaders.</li>
-                                    <li>Browse language guides and node signatures in the <strong>SLX Docs</strong> and <strong>MaterialX Reference</strong> tabs below.</li>
-                                </ul>
+                                <h4>Using Your Own Textures</h4>
+                                <p>
+                                    Drag and drop image files (PNG, JPG, WebP, EXR, HDR, TIF) anywhere onto the window, or use
+                                    <strong>File → Upload Textures...</strong>. Once uploaded, reference them by filename — e.g.
+                                    <code>image("albedo.png")</code> — or click <strong>Insert</strong> in the Textures dialog to paste the snippet straight into your shader.
+                                </p>
 
-                                <h4>Files &amp; Textures</h4>
-                                <ul>
-                                    <li><strong>Open</strong> (<code>File → Open...</code> or drag-and-drop): loads <code>.mxsl</code> or <code>.mtlx</code> files. Opening a <code>.mtlx</code> file automatically decompiles it into SLX in the Input editor.</li>
-                                    <li><strong>Save</strong> (<code>File → Save .mxsl...</code> / <code>Save .mtlx...</code>): saves your SLX source or compiled MaterialX document to disk.</li>
-                                    <li><strong>Textures</strong> (<code>File → Upload Textures...</code> or drag-and-drop PNG, JPEG, WebP, EXR, HDR, TIF images): supplies local textures to <code>image(...)</code> nodes in the 3D preview.</li>
-                                </ul>
+                                <h4>Converting MaterialX Back to SLX</h4>
+                                <p>
+                                    Drag and drop any <code>.mtlx</code> file onto the page (or open it via <strong>File → Open...</strong>) to automatically convert it into SLX code. You can also paste XML into the <strong>MaterialX XML</strong> view and choose <strong>Compile → Decompile</strong>.
+                                </p>
 
-                                <h4>Compile Options, Globals &amp; Macros</h4>
+                                <h4>Tweaking Shaders with Globals &amp; Macros</h4>
                                 <ul>
-                                    <li>Open <strong>Compile → Compile Options...</strong> (<code>Ctrl+,</code>) to adjust the target MaterialX version, default function behaviour (<code>Inline</code>, <code>NodeDef</code>, <code>NodeGraph</code>, <code>Comptime</code>), graph reduction/validation, and entry function.</li>
-                                    <li><strong>Globals</strong>: automatically stays in sync with <code>global</code> variables declared in your shader and provides live inputs (color pickers, numbers, vectors, matrices, texture pickers) that recompile immediately.</li>
-                                    <li><strong>Macros</strong>: define preprocessor flag macros (for <code>#ifdef</code>) or value macros without editing the source.</li>
-                                    <li>Use <strong>Compile → Auto-compile</strong> to toggle live compilation while typing, or run <strong>Compile → Compile</strong> / <strong>Decompile</strong> manually.</li>
+                                    <li>
+                                        <strong>Globals</strong> (artist controls): Putting <code>global</code> in front of a variable — like
+                                        <code>global color3 base = color3{0.8, 0.2, 0.1};</code> — turns it into an editable control (color picker, number, vector, or texture picker) under the
+                                        <strong>Globals</strong> tab in the Input panel, so you can dial in values live next to the 3D preview without editing code.
+                                    </li>
+                                    <li>
+                                        <strong>Macros</strong> (switches &amp; presets): Named flags or values set under the
+                                        <strong>Macros</strong> tab in the Input panel that let you turn shader features on or off (using <code>#ifdef</code>) or swap shared settings across a shader.
+                                    </li>
+                                    <li>
+                                        <strong>Manual vs. Auto-compile</strong>: Changes preview automatically as you type. Turn off <strong>Compile → Auto-compile</strong> for heavier shaders, or click the green <strong>▶</strong> button (<code>Ctrl+Enter</code>) anytime to force a fresh render.
+                                    </li>
                                 </ul>
                             </div>
 
                             <div class="about-section">
-                                <h3>Keyboard Shortcuts</h3>
+                                <h3>Shortcuts</h3>
                                 <table class="about-shortcuts-table">
                                     <thead>
                                         <tr>
@@ -270,14 +299,14 @@
                                     </thead>
                                     <tbody>
                                         <tr><td><kbd>Ctrl</kbd> + <kbd>O</kbd></td><td>Open <code>.mxsl</code> or <code>.mtlx</code> file</td></tr>
-                                        <tr><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>Save <code>.mxsl</code> source file</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>Save <code>.mxsl</code> file</td></tr>
                                         <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd></td><td>Save compiled <code>.mtlx</code> file</td></tr>
-                                        <tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Compile SLX → MaterialX</td></tr>
-                                        <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>Open Compile Options (Options / Globals / Macros)</td></tr>
-                                        <tr><td><kbd>Ctrl</kbd> + <kbd>Space</kbd></td><td>Trigger autocomplete suggestions</td></tr>
-                                        <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd></td><td>Show parameter hints inside a call</td></tr>
-                                        <tr><td><kbd>Ctrl</kbd> + <kbd>/</kbd></td><td>Toggle line comment</td></tr>
-                                        <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>Ctrl</kbd> + <kbd>H</kbd></td><td>Find / Replace in editor</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Compile &amp; refresh 3D preview</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>Open Compile Options</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>Space</kbd></td><td>Autocomplete suggestions</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd></td><td>Parameter hints inside a call</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>/</kbd></td><td>Toggle comment</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>Find / Replace</td></tr>
                                         <tr><td><kbd>Esc</kbd></td><td>Close open menu or dialog</td></tr>
                                     </tbody>
                                 </table>
@@ -289,81 +318,54 @@
         </div>
     </div>
 
-    <!-- Compile Options, Globals & Macros Dialog -->
+    <!-- Compile Options Dialog -->
     <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Compile Options">
         <div class="modal-card">
             <div class="modal-header">
                 <h2>Compile Options</h2>
                 <button id="settings-close-btn" class="btn btn-ghost btn-xs">✕ Close</button>
             </div>
-            <div class="modal-tabs">
-                <button class="tab-btn active" data-settings-tab="options">Compile Options</button>
-                <button class="tab-btn" data-settings-tab="globals">Globals</button>
-                <button class="tab-btn" data-settings-tab="macros">Macros</button>
-            </div>
             <div class="modal-body">
-                <!-- Options Tab -->
-                <div data-settings-pane="options">
-                    <div class="options-grid">
-                        <div class="field-group">
-                            <label for="opt-version">MaterialX Version</label>
-                            <select id="opt-version" class="input-select">
-                                <option value="1.39.6">1.39.6</option>
-                                <option value="1.39.5">1.39.5</option>
-                                <option value="1.39.4">1.39.4</option>
-                                <option value="1.38.10">1.38.10</option>
-                            </select>
-                        </div>
-                        <div class="field-group">
-                            <label for="opt-func-behaviour">Default Function Behaviour</label>
-                            <select id="opt-func-behaviour" class="input-select">
-                                <option value="Inline" selected>Inline</option>
-                                <option value="NodeDef">NodeDef</option>
-                                <option value="NodeGraph">NodeGraph</option>
-                                <option value="Comptime">Comptime</option>
-                            </select>
-                        </div>
-                        <div class="field-group">
-                            <label for="opt-entry-function">Entry Function (optional)</label>
-                            <select id="opt-entry-function" class="input-select mono">
-                                <option value="">(None — top-level)</option>
-                            </select>
-                        </div>
+                <div class="options-grid">
+                    <div class="field-group">
+                        <label for="opt-version">MaterialX Version</label>
+                        <select id="opt-version" class="input-select">
+                            <option value="1.39.6">1.39.6</option>
+                            <option value="1.39.5">1.39.5</option>
+                            <option value="1.39.4">1.39.4</option>
+                            <option value="1.38.10">1.38.10</option>
+                        </select>
                     </div>
-
-                    <div class="options-checks">
-                        <label class="checkbox-inline">
-                            <input type="checkbox" id="opt-reduce-graph" checked />
-                            <span>Reduce graph</span>
-                        </label>
-                        <label class="checkbox-inline">
-                            <input type="checkbox" id="opt-validate-graph" checked />
-                            <span>Validate graph</span>
-                        </label>
+                    <div class="field-group">
+                        <label for="opt-func-behaviour">Default Function Behaviour</label>
+                        <select id="opt-func-behaviour" class="input-select">
+                            <option value="Inline" selected>Inline</option>
+                            <option value="NodeDef">NodeDef</option>
+                            <option value="NodeGraph">NodeGraph</option>
+                            <option value="Comptime">Comptime</option>
+                        </select>
                     </div>
-
-                    <div class="modal-footer-row">
-                        <button id="opt-reset-btn" class="btn btn-ghost">Reset Options to Defaults</button>
+                    <div class="field-group">
+                        <label for="opt-entry-function">Entry Function (optional)</label>
+                        <select id="opt-entry-function" class="input-select mono">
+                            <option value="">(None — top-level)</option>
+                        </select>
                     </div>
                 </div>
 
-                <!-- Globals Tab -->
-                <div data-settings-pane="globals" class="hidden">
-                    <div id="globals-capability-notice" class="notice-banner hidden">
-                        The loaded WebAssembly compiler build does not expose <code>addGlobal</code> yet. Rebuild WASM via CI to activate global overrides.
-                    </div>
-                    <div id="globals-list"></div>
+                <div class="options-checks">
+                    <label class="checkbox-inline">
+                        <input type="checkbox" id="opt-reduce-graph" checked />
+                        <span>Reduce graph</span>
+                    </label>
+                    <label class="checkbox-inline">
+                        <input type="checkbox" id="opt-validate-graph" checked />
+                        <span>Validate graph</span>
+                    </label>
                 </div>
 
-                <!-- Macros Tab -->
-                <div data-settings-pane="macros" class="hidden">
-                    <div id="macros-capability-notice" class="notice-banner hidden">
-                        The loaded WebAssembly compiler build does not expose <code>addMacro</code> yet. Rebuild WASM via CI to activate preprocessor macros.
-                    </div>
-                    <div id="macros-list"></div>
-                    <div class="modal-footer-row">
-                        <button id="btn-add-macro" class="btn btn-primary">+ Add Macro</button>
-                    </div>
+                <div class="modal-footer-row">
+                    <button id="opt-reset-btn" class="btn btn-ghost">Reset Options to Defaults</button>
                 </div>
             </div>
         </div>

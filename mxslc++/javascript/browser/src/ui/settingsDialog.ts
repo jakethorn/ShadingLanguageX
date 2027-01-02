@@ -9,10 +9,13 @@ import {
     type ReflectedGlobal,
 } from '../types';
 
+export type InputTab = 'code' | 'globals' | 'macros';
+
 export interface SettingsDialogCallbacks {
     onSettingsChange: (settings: CompileSettings) => void;
     onGlobalsChange: (globals: GlobalOverride[]) => void;
     onMacrosChange: (macros: MacroDefinition[]) => void;
+    onInputTabChange?: (tab: InputTab) => void;
     getTexturePaths: () => string[];
     getCapabilities: () => EngineCapabilities;
 }
@@ -84,16 +87,27 @@ function hexToRgb(hex: string): [number, number, number] {
     ];
 }
 
+function cleanFloat32(v: number): number {
+    if (!Number.isFinite(v) || Number.isInteger(v)) return v;
+    return Number(v.toPrecision(7));
+}
+
+function normalizeReflectedValue(val: unknown): unknown {
+    if (typeof val === 'number') return cleanFloat32(val);
+    if (Array.isArray(val)) return val.map(normalizeReflectedValue);
+    return val;
+}
+
 function cloneValue(val: unknown): unknown {
     try {
-        return JSON.parse(JSON.stringify(val));
+        return normalizeReflectedValue(JSON.parse(JSON.stringify(val)));
     } catch {
-        return val;
+        return normalizeReflectedValue(val);
     }
 }
 
 export class SettingsDialog {
-    private activeTab: 'options' | 'globals' | 'macros' = 'options';
+    private activeInputTab: InputTab = 'code';
     private settings: CompileSettings;
     private reflectedGlobals: ReflectedGlobal[] = [];
     private globalOverrides = new Map<string, GlobalOverride>();
@@ -115,6 +129,7 @@ export class SettingsDialog {
 
     constructor(
         private readonly modalEl: HTMLElement,
+        private readonly inputPaneEl: HTMLElement,
         badgeEl: HTMLElement | null,
         initialSettings: CompileSettings,
         initialGlobals: GlobalOverride[],
@@ -138,10 +153,10 @@ export class SettingsDialog {
         this.reduceCheck = modalEl.querySelector('#opt-reduce-graph')!;
         this.validateCheck = modalEl.querySelector('#opt-validate-graph')!;
         this.entryFuncSelect = modalEl.querySelector('#opt-entry-function')!;
-        this.globalsContainer = modalEl.querySelector('#globals-list')!;
-        this.macrosContainer = modalEl.querySelector('#macros-list')!;
-        this.globalsCapNotice = modalEl.querySelector('#globals-capability-notice')!;
-        this.macrosCapNotice = modalEl.querySelector('#macros-capability-notice')!;
+        this.globalsContainer = inputPaneEl.querySelector('#globals-list')!;
+        this.macrosContainer = inputPaneEl.querySelector('#macros-list')!;
+        this.globalsCapNotice = inputPaneEl.querySelector('#globals-capability-notice')!;
+        this.macrosCapNotice = inputPaneEl.querySelector('#macros-capability-notice')!;
 
         // Modal close
         modalEl.querySelector('#settings-close-btn')?.addEventListener('click', () => this.close());
@@ -149,11 +164,11 @@ export class SettingsDialog {
             if (e.target === modalEl) this.close();
         });
 
-        // Tabs
-        modalEl.querySelectorAll<HTMLButtonElement>('[data-settings-tab]').forEach((btn) => {
+        // Input pane tabs (Code / Globals / Macros)
+        inputPaneEl.querySelectorAll<HTMLButtonElement>('[data-input-tab]').forEach((btn) => {
             btn.addEventListener('click', () => {
-                const tab = btn.dataset.settingsTab as 'options' | 'globals' | 'macros';
-                this.setTab(tab);
+                const tab = btn.dataset.inputTab as InputTab;
+                this.setInputTab(tab);
             });
         });
 
@@ -186,8 +201,19 @@ export class SettingsDialog {
             this.callbacks.onSettingsChange({ ...this.settings });
         });
 
+        // Unfocus active global input on plain Enter
+        this.globalsContainer.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                const target = e.target as HTMLElement | null;
+                if (target && (target.tagName === 'INPUT' || target.tagName === 'SELECT')) {
+                    e.preventDefault();
+                    target.blur();
+                }
+            }
+        });
+
         // Add macro button
-        modalEl.querySelector('#btn-add-macro')?.addEventListener('click', () => {
+        inputPaneEl.querySelector('#btn-add-macro')?.addEventListener('click', () => {
             this.macros.push({
                 id: `macro-${Date.now()}-${this.nextMacroId++}`,
                 name: '',
@@ -223,11 +249,8 @@ export class SettingsDialog {
         }
     }
 
-    open(tab?: 'options' | 'globals' | 'macros'): void {
-        if (tab) this.setTab(tab);
+    open(): void {
         this.syncCapabilities();
-        this.renderGlobals();
-        this.renderMacros();
         this.modalEl.classList.remove('hidden');
     }
 
@@ -235,14 +258,30 @@ export class SettingsDialog {
         this.modalEl.classList.add('hidden');
     }
 
-    setTab(tab: 'options' | 'globals' | 'macros'): void {
-        this.activeTab = tab;
-        this.modalEl.querySelectorAll<HTMLButtonElement>('[data-settings-tab]').forEach((btn) => {
-            btn.classList.toggle('active', btn.dataset.settingsTab === tab);
+    setInputTab(tab: InputTab): void {
+        this.activeInputTab = tab;
+        this.inputPaneEl.querySelectorAll<HTMLButtonElement>('[data-input-tab]').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.inputTab === tab);
         });
-        this.modalEl.querySelectorAll<HTMLElement>('[data-settings-pane]').forEach((pane) => {
-            pane.classList.toggle('hidden', pane.dataset.settingsPane !== tab);
+        this.inputPaneEl.querySelectorAll<HTMLElement>('[data-input-pane]').forEach((pane) => {
+            pane.classList.toggle('hidden', pane.dataset.inputPane !== tab);
         });
+        if (tab === 'globals') {
+            this.syncCapabilities();
+            this.renderGlobals();
+        } else if (tab === 'macros') {
+            this.syncCapabilities();
+            this.renderMacros();
+        }
+        this.callbacks.onInputTabChange?.(tab);
+    }
+
+    syncCapabilities(): void {
+        const caps = this.callbacks.getCapabilities();
+        this.validateCheck.disabled = !caps.validateGraph;
+        this.entryFuncSelect.disabled = !caps.entryFunction;
+        this.globalsCapNotice.classList.toggle('hidden', caps.globals);
+        this.macrosCapNotice.classList.toggle('hidden', caps.macros);
     }
 
     getSettings(): CompileSettings {
@@ -269,6 +308,15 @@ export class SettingsDialog {
         this.populateEntryFunctionOptions();
 
         // Keep globals strictly synced to the globals declared in the current shader
+        const prevSignature = JSON.stringify(
+            [...this.globalOverrides.values()].map((g) => ({
+                name: g.name,
+                type: g.type,
+                modified: g.modified,
+                value: g.modified ? null : g.value,
+            })),
+        );
+
         const nextMap = new Map<string, GlobalOverride>();
         for (const rg of globals) {
             const defaultVal =
@@ -276,13 +324,11 @@ export class SettingsDialog {
                     ? cloneValue(rg.defaultValue)
                     : defaultValueForType(rg.type);
             const existing = this.globalOverrides.get(rg.name);
-            if (existing && existing.type === rg.type && existing.modified) {
-                nextMap.set(rg.name, {
-                    name: rg.name,
-                    type: rg.type,
-                    value: existing.value,
-                    modified: true,
-                });
+            if (existing && existing.type === rg.type) {
+                if (!existing.modified) {
+                    existing.value = defaultVal;
+                }
+                nextMap.set(rg.name, existing);
             } else {
                 nextMap.set(rg.name, {
                     name: rg.name,
@@ -294,14 +340,27 @@ export class SettingsDialog {
         }
         this.globalOverrides = nextMap;
 
+        const nextSignature = JSON.stringify(
+            [...this.globalOverrides.values()].map((g) => ({
+                name: g.name,
+                type: g.type,
+                modified: g.modified,
+                value: g.modified ? null : g.value,
+            })),
+        );
+
         this.updateBadge();
-        if (!this.modalEl.classList.contains('hidden') && this.activeTab === 'globals') {
+        // Avoid rebuilding DOM while the user is actively editing an existing global control
+        if (
+            this.activeInputTab === 'globals' &&
+            (prevSignature !== nextSignature || !this.globalsContainer.contains(document.activeElement))
+        ) {
             this.renderGlobals();
         }
     }
 
     refreshTextures(): void {
-        if (!this.modalEl.classList.contains('hidden') && this.activeTab === 'globals') {
+        if (this.activeInputTab === 'globals') {
             this.renderGlobals();
         }
     }
@@ -338,14 +397,6 @@ export class SettingsDialog {
         this.reduceCheck.checked = this.settings.reduceGraph;
         this.validateCheck.checked = this.settings.validateGraph;
         this.populateEntryFunctionOptions();
-    }
-
-    private syncCapabilities(): void {
-        const caps = this.callbacks.getCapabilities();
-        this.validateCheck.disabled = !caps.validateGraph;
-        this.entryFuncSelect.disabled = !caps.entryFunction;
-        this.globalsCapNotice.classList.toggle('hidden', caps.globals);
-        this.macrosCapNotice.classList.toggle('hidden', caps.macros);
     }
 
     private updateBadge(): void {
@@ -392,18 +443,10 @@ export class SettingsDialog {
             const row = document.createElement('div');
             row.className = 'global-row';
 
-            const header = document.createElement('div');
-            header.className = 'global-row-header';
-
             const nameSpan = document.createElement('span');
             nameSpan.className = 'global-name mono';
             nameSpan.textContent = item.name;
-
-            const typeBadge = document.createElement('span');
-            typeBadge.className = 'pill pill-type mono';
-            typeBadge.textContent = item.type;
-
-            header.append(nameSpan, typeBadge);
+            nameSpan.title = `${item.name} (${item.type})`;
 
             const rightActions = document.createElement('div');
             rightActions.className = 'global-row-actions';
@@ -414,17 +457,17 @@ export class SettingsDialog {
             resetBtn.title = 'Reset to shader default value';
             resetBtn.classList.toggle('hidden', !item.modified);
             resetBtn.addEventListener('click', () => {
-                item.value =
-                    reflected && reflected.defaultValue !== null && reflected.defaultValue !== undefined
-                        ? cloneValue(reflected.defaultValue)
-                        : defaultValueForType(item.type);
-                item.modified = false;
+                const live = this.globalOverrides.get(item.name) ?? item;
+                const latestReflected = this.reflectedGlobals.find((g) => g.name === item.name) ?? reflected;
+                live.value =
+                    latestReflected && latestReflected.defaultValue !== null && latestReflected.defaultValue !== undefined
+                        ? cloneValue(latestReflected.defaultValue)
+                        : defaultValueForType(live.type);
+                live.modified = false;
                 this.renderGlobals();
                 this.emitGlobals();
             });
             rightActions.appendChild(resetBtn);
-
-            header.appendChild(rightActions);
 
             const editorWrap = document.createElement('div');
             editorWrap.className = 'global-value-editor';
@@ -438,7 +481,7 @@ export class SettingsDialog {
                 }),
             );
 
-            row.append(header, editorWrap);
+            row.append(nameSpan, editorWrap, rightActions);
             this.globalsContainer.appendChild(row);
         }
     }
@@ -472,6 +515,7 @@ export class SettingsDialog {
             input.step = type === 'float' ? '0.05' : '1';
             input.value = String(typeof item.value === 'number' ? item.value : 0);
             input.addEventListener('input', () => {
+                if (input.value.trim() === '') return;
                 const n = Number(input.value);
                 if (!Number.isFinite(n)) return;
                 item.value = type === 'float' ? n : Math.trunc(n);
@@ -507,6 +551,7 @@ export class SettingsDialog {
                 inp.className = 'input-text input-num-sm';
                 inp.value = String(arr[i] ?? 0);
                 inp.addEventListener('input', () => {
+                    if (inp.value.trim() === '') return;
                     const n = Number(inp.value);
                     if (!Number.isFinite(n)) return;
                     (item.value as number[])[i] = n;
@@ -554,6 +599,7 @@ export class SettingsDialog {
                 inp.className = 'input-text input-num-sm';
                 inp.value = String(arr[i] ?? 0);
                 inp.addEventListener('input', () => {
+                    if (inp.value.trim() === '') return;
                     const n = Number(inp.value);
                     if (!Number.isFinite(n)) return;
                     (item.value as number[])[i] = n;
@@ -586,6 +632,7 @@ export class SettingsDialog {
                     inp.className = 'input-text input-num-xs';
                     inp.value = String(mat[r][c] ?? 0);
                     inp.addEventListener('input', () => {
+                        if (inp.value.trim() === '') return;
                         const n = Number(inp.value);
                         if (!Number.isFinite(n)) return;
                         mat[r][c] = n;

@@ -151,6 +151,7 @@ async function bootstrap(): Promise<void> {
 
     let slxEditor: monaco.editor.IStandaloneCodeEditor | null = null;
     let outputPaneRef: OutputPane | null = null;
+    let settingsDialogRef: SettingsDialog | null = null;
     const persist = () => {
         savePersistedState({
             code: slxEditor?.getValue(),
@@ -168,6 +169,7 @@ async function bootstrap(): Promise<void> {
         document.getElementById('bottom-panel')!,
         (line) => {
             if (!slxEditor) return;
+            settingsDialogRef?.setInputTab('code');
             slxEditor.revealLineInCenter(line);
             slxEditor.setPosition({ lineNumber: line, column: 1 });
             slxEditor.focus();
@@ -287,6 +289,7 @@ async function bootstrap(): Promise<void> {
 
     const insertAtCursor = (snippet: string) => {
         if (!slxEditor) return;
+        settingsDialogRef?.setInputTab('code');
         const selection = slxEditor.getSelection();
         if (!selection) return;
         slxEditor.executeEdits('slx-ide', [{ range: selection, text: snippet, forceMoveMarkers: true }]);
@@ -355,9 +358,10 @@ async function bootstrap(): Promise<void> {
         }
     };
 
-    // Settings dialog (Compile Options + Globals + Macros)
+    // Compile Options dialog + Input pane Globals/Macros tabs
     const settingsDialog = new SettingsDialog(
         document.getElementById('settings-modal')!,
+        document.getElementById('editor-pane')!,
         null,
         settings,
         globals,
@@ -384,10 +388,16 @@ async function bootstrap(): Promise<void> {
                 persist();
                 scheduleCompile(80);
             },
+            onInputTabChange: (tab) => {
+                if (tab === 'code') {
+                    requestAnimationFrame(() => slxEditor?.layout());
+                }
+            },
             getTexturePaths: () => textureManager.getPaths(),
             getCapabilities: () => engine.capabilities,
         },
     );
+    settingsDialogRef = settingsDialog;
     settingsDialog.setAvailableVersions(language.versions);
     outputPane.setMaterialXVersion(settings.version);
 
@@ -395,6 +405,7 @@ async function bootstrap(): Promise<void> {
     const docsDrawer = new DocsDrawer(document.getElementById('bottom-panel')!, language, docs, {
         getVersion: () => settings.version,
         onTryCode: (code) => {
+            settingsDialog.setInputTab('code');
             slxEditor!.setValue(code);
             scheduleCompile(60);
         },
@@ -841,6 +852,7 @@ async function bootstrap(): Promise<void> {
     problemsPanel.log('info', 'Initializing SLX WebAssembly compiler...');
     try {
         const info = await engine.init(libUrl);
+        settingsDialog.syncCapabilities();
         problemsPanel.log(
             'success',
             `SLX WASM compiler ready (${info.keywords.length} keywords, ${info.types.length} types, ${info.functions.length} functions).`,

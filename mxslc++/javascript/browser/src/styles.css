@@ -511,6 +511,17 @@ body.resizing-row * {
     border-color: var(--accent);
 }
 
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+input[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
 .input-num {
     width: 110px;
 }
@@ -694,12 +705,25 @@ body.resizing-row * {
     background: var(--accent);
 }
 
-/* Output pane subviews */
+/* Input & Output pane subviews */
+.input-body,
 .output-body {
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
     flex-direction: column;
+}
+
+.input-tab-pane {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.input-scroll-pane {
+    overflow-y: auto;
+    padding: 14px 16px;
 }
 
 #preview-pane {
@@ -1135,33 +1159,39 @@ body.resizing-row * {
 
 /* Globals & Macros */
 .global-row {
-    padding: 10px 12px;
-    margin-bottom: 8px;
-    border-radius: 8px;
+    display: grid;
+    grid-template-columns: minmax(110px, 150px) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    margin-bottom: 6px;
+    border-radius: 6px;
     border: 1px solid var(--border);
     background: var(--bg-raised);
 }
 
-.global-row-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
-}
-
 .global-name {
     font-weight: 600;
-    font-size: 12.5px;
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .global-row-actions {
-    margin-left: auto;
     display: flex;
+    align-items: center;
     gap: 4px;
 }
 
 .global-value-editor {
-    padding-left: 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+}
+
+.global-value-editor > .input-text:not(.input-num):not(.input-num-sm):not(.input-num-xs) {
+    width: 100%;
 }
 
 .color-control,
