@@ -246,7 +246,8 @@ async function bootstrap(): Promise<void> {
         examplesGrid.appendChild(card);
     }
 
-    const initialCode = persisted.code ?? examples[0]?.code ?? DEFAULT_FALLBACK_CODE;
+    const defaultExample = examples.find((e) => e.id === '02_marble') ?? examples[0];
+    const initialCode = persisted.code ?? defaultExample?.code ?? DEFAULT_FALLBACK_CODE;
 
     slxEditor = monaco.editor.create(document.getElementById('slx-editor-host')!, {
         value: initialCode,
@@ -845,6 +846,9 @@ async function bootstrap(): Promise<void> {
         () => {
             slxEditor?.layout();
             outputPane.layout();
+        },
+        (collapsed) => {
+            problemsPanel.setCollapsed(collapsed);
         },
     );
 

@@ -183,6 +183,18 @@ body.resizing-row * {
     font-family: var(--font-mono);
 }
 
+.brand-text {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.brand-sub {
+    color: var(--fg-muted);
+    font-weight: 500;
+    font-size: 12px;
+}
+
 /* Topbar Menus */
 .menubar {
     display: flex;

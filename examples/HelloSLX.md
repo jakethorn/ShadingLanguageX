@@ -19,14 +19,11 @@ Okay, let's develop our first shader using SLX. We'll create something very basi
 
 ### Setup
 
-Before we start, I assume you already have a way to render `.mtlx` files. If not, you can use [MaterialXPlayground](https://joaovbs96.github.io/MaterialXPlayground/),
-which not only renders `.mtlx`, but has built-in support for SLX, so can you follow this tutorial entirely in your browser.
+Before we start, I assume you already have a way to render `.mtlx` files. If not, you can use the [SLX Online Editor](https://jakethorn.github.io/ShadingLanguageX/) or [MaterialXPlayground](https://joaovbs96.github.io/MaterialXPlayground/),
+both of which can render `.mtlx` and have built-in support for SLX, so can you follow this tutorial entirely in your browser.
 
 Otherwise, to write and compile your SLX code, I recommend using the [VS Code extension](https://github.com/jakethorn/ShadingLanguageX/tree/main/tools/vscode_extension), which comes with many useful features
-for writing SLX code. If you don't have VS Code, or don't want to install another extension, you can also use the 
-[SLX to MTLX Converter](https://jakethorn.github.io/ShadingLanguageX/) directly from this repo.
-
-If you are using Houdini, you can also use the [SLX Houdini plugin](https://github.com/jakethorn/ShadingLanguageX/tree/main/tools/houdini) which allows you to drop an SLX Material node
+for writing SLX code. If you are using Houdini, you can also use the [SLX Houdini plugin](https://github.com/jakethorn/ShadingLanguageX/tree/main/tools/houdini) which allows you to drop an SLX Material node
 right into your Solaris scene.
 
 Finally, for the more tech-savvy users, you can install the compiler locally using PyPI and run it with a short Python script.

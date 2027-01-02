@@ -1500,11 +1500,11 @@ float b = switch(i)
 };
 ```
 
-# Compile Time Evaluation
+# Compile-Time Evaluation
 
 Some expressions can be evaluated at compile time, given that: 
 1. All of its arguments are known at compile time.
-2. Either the shader was compiled with the `reduce_graph` option, or the expression is marked as `comptime` or is inside a `comptime` function.
+2. Either the shader was compiled with the `reduce_graph` option, or the expression is marked as `comptime` or is inside a `comptime` function or block.
 
 For example, instead of `1 + 1` evaluating to an `add` node, it will simply evaluate to `2`. On the other hand, evaluating `geompropvalue<float>("x") + 1.0`
 is not possible at compile-time because the geometric property is not known until render time. The following list shows the MaterialX Nodes that
@@ -2884,6 +2884,9 @@ float a = 7.0;
           > "8.0"
 }
 ```
+
+Similar to functions, block statements can be marked as `comptime` which tells the compiler to calculate as much as it
+can at compile time instead of creating MaterialX nodes, e.g., evaluating `1 + 1` to `2` instead of an `add` node.
 
 # Preprocessor Directives
 

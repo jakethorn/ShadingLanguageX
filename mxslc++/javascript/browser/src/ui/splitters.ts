@@ -38,12 +38,16 @@ export function initVerticalSplitter(
     minPx = 70,
     maxRatio = 0.55,
     onResize?: () => void,
+    onCollapseChange?: (collapsed: boolean) => void,
 ): void {
     let dragging = false;
+    let isCollapsed = false;
+    let startY = 0;
 
     splitterEl.addEventListener('pointerdown', (e) => {
-        if (bottomPane.classList.contains('collapsed')) return;
         dragging = true;
+        isCollapsed = bottomPane.classList.contains('collapsed');
+        startY = e.clientY;
         splitterEl.setPointerCapture(e.pointerId);
         document.body.classList.add('resizing-row');
     });
@@ -51,9 +55,23 @@ export function initVerticalSplitter(
     splitterEl.addEventListener('pointermove', (e) => {
         if (!dragging) return;
         const rect = containerEl.getBoundingClientRect();
+        const rawHeight = rect.bottom - e.clientY;
+
+        if (isCollapsed) {
+            // Only uncollapse once the user drags upward past a small threshold.
+            if (startY - e.clientY < 8 || rawHeight < 56) return;
+            isCollapsed = false;
+            onCollapseChange?.(false);
+        } else if (rawHeight < 48) {
+            isCollapsed = true;
+            startY = e.clientY;
+            onCollapseChange?.(true);
+            return;
+        }
+
         const availableMax = Math.max(minPx, rect.height - splitterEl.offsetHeight);
         const maxPx = Math.max(minPx, Math.min(availableMax, rect.height * maxRatio));
-        const height = Math.min(maxPx, Math.max(minPx, rect.bottom - e.clientY));
+        const height = Math.min(maxPx, Math.max(minPx, rawHeight));
         bottomPane.style.height = `${Math.round(height)}px`;
         onResize?.();
     });

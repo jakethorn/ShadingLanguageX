@@ -42,7 +42,7 @@ namespace mxslc
     {
         if (empty())
             return;
-        
+
         if (size() == 1)
         {
             ShadingLanguageXError error = errors_.front();

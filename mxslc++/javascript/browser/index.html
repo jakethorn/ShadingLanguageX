@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ShadingLanguageX</title>
+    <title>ShadingLanguageX Online Editor</title>
     <script>
         (function () {
             const theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
@@ -20,7 +20,7 @@
             <div class="topbar-left">
                 <div class="brand">
                     <span class="brand-mark">SLX</span>
-                    <span>ShadingLanguageX</span>
+                    <span class="brand-text">ShadingLanguageX <span class="brand-sub">Online Editor</span></span>
                 </div>
 
                 <nav class="menubar" aria-label="Application menu">
@@ -181,7 +181,7 @@
                             </div>
                             <materialx-viewer
                                 eager
-                                geometry="shaderball-scene"
+                                geometry="buffer2d"
                                 controls="geometry,material,screenshot,record,fullscreen"
                                 version="1.39.6"
                                 theme="dark"
@@ -252,16 +252,17 @@
                     <div id="bottom-about" class="bottom-scroll-pane hidden">
                         <div class="about-layout">
                             <div class="about-section">
-                                <h3>ShadingLanguageX</h3>
+                                <h3>ShadingLanguageX <span class="brand-sub">Online Editor</span></h3>
                                 <p>
-                                    Write <strong>ShadingLanguageX (SLX)</strong> materials, export <strong>MaterialX (.mtlx)</strong> files, and preview them live in 3D via
-                                    <a href="https://github.com/joaovbs96/MaterialXPlayground" target="_blank" rel="noopener noreferrer">MaterialX Playground</a>.
-                                    Everything runs in your browser — your shaders and textures stay on your machine.
+                                    Write your SLX shaders right here, preview them live using the
+                                    <a href="https://github.com/joaovbs96/MaterialXPlayground" target="_blank" rel="noopener noreferrer">MaterialX Playground</a>
+                                    renderer and download them as a <code>.mtlx</code> using
+                                    <strong>File → Save (.mtlx)</strong> or <code>Ctrl+Shift+S</code>.
                                 </p>
 
                                 <h4>Using Your Own Textures</h4>
                                 <p>
-                                    Drag and drop image files (PNG, JPG, WebP, EXR, HDR, TIF) anywhere onto the window, or use
+                                    Drag and drop image files anywhere onto the window, or use
                                     <strong>File → Upload Textures...</strong>. Once uploaded, reference them by filename — e.g.
                                     <code>image("albedo.png")</code> — or click <strong>Insert</strong> in the Textures dialog to paste the snippet straight into your shader.
                                 </p>

@@ -26,6 +26,8 @@ It is free, open-source and available for Windows, Linux, macOS and web applicat
 
 There are several editors and plugins that support ShadingLanguageX.
 
+[SLX Online Editor](https://jakethorn.github.io/ShadingLanguageX/) (by Bernard Kwok). Hosted on this repo, it provides a basic interface for compiling SLX code.
+
 [Houdini SLX Plugin](https://github.com/jakethorn/ShadingLanguageX/tree/main/tools/houdini) is the official SLX plugin for Houdini.
 It provides an SLX Material node, decompilation tools and allows users to create a library of nodes using SLX which can
 be re-used in other MaterialX material builders. Follow the link to see the full documentation.
@@ -43,8 +45,6 @@ and documentation links for standard library functions.
 [ShadingLanguageX Playground](https://raccoon.website/shadinglanguagex/) (by Mejval5) allows users to write SLX
 shaders and save them as projects between sessions. Projects can also be shared publicly via the [gallery](https://raccoon.website/shadinglanguagex/gallery/) 
 (think Shadertoy for SLX). The code editor provides syntax highlighting and gives examples to base your own shaders off of.
-
-[SLX to MTLX Converter](https://jakethorn.github.io/ShadingLanguageX/) (by Bernard Kwok). Hosted on this repo, it provides a basic interface for compiling SLX code.
 
 ## Installation
 
