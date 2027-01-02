@@ -783,6 +783,7 @@ body.resizing-row * {
 /* Bottom panel (Problems & Log) */
 #bottom-panel {
     height: 148px;
+    max-height: calc(100% - 5px);
     flex: none;
     display: flex;
     flex-direction: column;

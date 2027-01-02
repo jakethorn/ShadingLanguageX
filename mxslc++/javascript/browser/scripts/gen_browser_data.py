@@ -70,12 +70,6 @@ SLX_DOCS = [
         "description": "Compiler usage, options, globals, macros, and error categories.",
         "path": "docs/UserGuide.md",
     },
-    {
-        "id": "basic-examples",
-        "title": "Basic Examples",
-        "description": "Walkthrough of common shading patterns in SLX.",
-        "path": "docs/BasicExamples.md",
-    },
 ]
 
 HOUDINI_EXAMPLES_DIR = REPO_ROOT / "tools" / "houdini" / "slx" / "examples"

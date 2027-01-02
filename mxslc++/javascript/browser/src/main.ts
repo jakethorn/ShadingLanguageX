@@ -830,7 +830,7 @@ async function bootstrap(): Promise<void> {
         document.getElementById('bottom-panel')!,
         document.getElementById('app-main')!,
         76,
-        0.78,
+        1,
         () => {
             slxEditor?.layout();
             outputPane.layout();

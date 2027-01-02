@@ -51,7 +51,8 @@ export function initVerticalSplitter(
     splitterEl.addEventListener('pointermove', (e) => {
         if (!dragging) return;
         const rect = containerEl.getBoundingClientRect();
-        const maxPx = Math.max(minPx, rect.height * maxRatio);
+        const availableMax = Math.max(minPx, rect.height - splitterEl.offsetHeight);
+        const maxPx = Math.max(minPx, Math.min(availableMax, rect.height * maxRatio));
         const height = Math.min(maxPx, Math.max(minPx, rect.bottom - e.clientY));
         bottomPane.style.height = `${Math.round(height)}px`;
         onResize?.();
