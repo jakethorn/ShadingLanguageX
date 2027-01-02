@@ -24,7 +24,7 @@ namespace mxslc::statements
 
     }
 
-    const ModifierList &VariableDefinition::modifiers() const
+    const ModifierList& VariableDefinition::modifiers() const
     {
         return mods_;
     }

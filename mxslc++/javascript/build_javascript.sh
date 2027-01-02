@@ -107,26 +107,49 @@ npx playwright install chromium || true
 npm run test
 
 echo "--------------------- Browser Setup ---------------------"
-# Refresh the self-contained browser app with the freshly built WASM artifacts.
+# Refresh the browser Mini-IDE with the freshly built WASM artifacts,
+# regenerate language-data/docs/examples, and build the static bundle into dist/.
 BROWSER_DIR="$ROOT_DIR/javascript/browser"
-mkdir -p "$BROWSER_DIR/lib"
+mkdir -p "$BROWSER_DIR/public/lib"
 cp "$BUILD_DIR/mxslc/javascript/bin/JsMxslc.js" \
    "$BUILD_DIR/mxslc/javascript/bin/JsMxslc.wasm" \
    "$BUILD_DIR/mxslc/javascript/bin/JsMxslc.data" \
-   "$BROWSER_DIR/lib/"
-echo "Copied WASM artifacts into $BROWSER_DIR/lib/"
+   "$BROWSER_DIR/public/lib/"
+echo "Copied WASM artifacts into $BROWSER_DIR/public/lib/"
+
+PYTHON_BIN=""
+if command -v python3 > /dev/null 2>&1; then
+    PYTHON_BIN="python3"
+elif command -v python > /dev/null 2>&1; then
+    PYTHON_BIN="python"
+fi
+if [ -z "$PYTHON_BIN" ]; then
+    echo "Error: Python 3 is required to generate browser IDE language data and docs." >&2
+    exit 1
+fi
+"$PYTHON_BIN" "$BROWSER_DIR/scripts/gen_browser_data.py" --js-build-dir "$BROWSER_DIR/public/lib"
+
+echo "--------------------- Build Browser Mini-IDE ---------------------"
+cd "$BROWSER_DIR"
+if [ -f package-lock.json ]; then
+    npm ci
+else
+    npm install
+fi
+npm run build
+cp "$BROWSER_DIR/serve.js" "$BROWSER_DIR/dist/serve.js"
 
 echo "--------------------- Browser Information ---------------------"
-# The server is NOT started automatically. Serve the app manually when ready
+# The server is NOT started automatically. Serve the built app manually when ready
 # (WASM fetches .wasm/.data over HTTP, so it cannot be opened via file://).
-echo "To run the browser app, from: $BROWSER_DIR"
+echo "To run the browser Mini-IDE, from: $BROWSER_DIR"
 echo "    node serve.js # -> http://localhost:8080"
 echo "  or:"
-echo "    python3 -m http.server 8080"
+echo "    python3 -m http.server 8080 --directory dist"
 
 echo "--------------------- Done ---------------------"
 echo "The WebAssembly module was written to:"
 echo "  $BUILD_DIR/mxslc/javascript/bin/JsMxslc.js"
 echo "  $BUILD_DIR/mxslc/javascript/bin/JsMxslc.wasm"
 echo "  $BUILD_DIR/mxslc/javascript/bin/JsMxslc.data"
-echo "Browser app can be found here: $BROWSER_DIR/index.html (run 'node serve.js' from $BROWSER_DIR)"
+echo "Browser Mini-IDE built to: $BROWSER_DIR/dist/index.html (run 'node serve.js' from $BROWSER_DIR)"

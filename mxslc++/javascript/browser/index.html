@@ -1,201 +1,418 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MXSL &#x2194; MTLX Converter</title>
-
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ShadingLanguageX Online Editor</title>
     <script>
-        // Detect OS color scheme preference before page renders
-        if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-            document.documentElement.setAttribute('data-bs-theme', 'dark');
-        } else {
-            document.documentElement.setAttribute('data-bs-theme', 'light');
-        }
-        // Listen for changes
-        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
-            document.documentElement.setAttribute('data-bs-theme', e.matches ? 'dark' : 'light');
-        });
+        (function () {
+            const theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+            document.documentElement.dataset.theme = theme;
+        })();
     </script>
-
-    <!-- Bootstrap 5 -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-
-    <!-- CodeMirror 5 (via CDN) -->
-    <link href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/theme/dracula.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/theme/monokai.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/theme/darcula.min.css" rel="stylesheet">
-
-    <style>
-        :root { --editor-height: 55vh; }
-        @media (max-width: 767.98px) { :root { --editor-height: 40vh; } }
-
-        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: .7rem; }
-        .CodeMirror { height: var(--editor-height) !important; font-size: .65rem; }
-        .CodeMirror .cm-function { color: #0699ed; }
-
-        .log-area {
-            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
-            font-size: .65rem; line-height: 1.5;
-            resize: vertical; min-height: 80px; max-height: 200px;
-            outline: none;
-        }
-        .log-area:focus { box-shadow: inset 0 0 0 1px #89b4fa; }
-
-        .btn-convert-mtlx { --bs-btn-color: #a6e3a1; --bs-btn-border-color: #a6e3a1;
-            --bs-btn-hover-color: #000; --bs-btn-hover-bg: #a6e3a1; }
-        .btn-convert-mxsl { --bs-btn-color: #89b4fa; --bs-btn-border-color: #89b4fa;
-            --bs-btn-hover-color: #000; --bs-btn-hover-bg: #89b4fa; }
-        .btn-load { --bs-btn-color: #6c757d; --bs-btn-border-color: #6c757d;
-            --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #6c757d; }
-
-        .server-status {
-            font-size: .75rem; cursor: pointer; user-select: none;
-        }
-    </style>
+    <!-- MaterialX Playground embedded 3D Web Component -->
+    <script defer src="https://joaovbs96.github.io/MaterialXPlayground/embed/mtlx-viewer.js"></script>
 </head>
-<body class="min-vh-100">
+<body>
+    <div id="app-shell">
+        <!-- Top Toolbar -->
+        <header class="topbar">
+            <div class="topbar-left">
+                <div class="brand">
+                    <span class="brand-mark">SLX</span>
+                    <span class="brand-text">ShadingLanguageX <span class="brand-sub">Online Editor</span></span>
+                </div>
 
-    <!-- ── Header ──────────────────────────────────────────────── -->
-    <header class="border-bottom py-3">
-        <div class="container d-flex align-items-center justify-content-between">
-            <h1 class="fs-5 fw-bold m-0">
-                <i class="bi bi-arrow-left-right me-2" style="color:#89b4fa;"></i>
-                MXSL <span class="text-body-secondary">&#x2194;</span> MTLX Converter
-                <!-- <span class="badge ms-2 align-middle" style="font-size:.65rem;">Converter</span> -->
-            </h1>
-            <div>
-                <span class="text-body-secondary small me-2">powered by</span>
-                <strong>ShadingLanguageX</strong>
+                <nav class="menubar" aria-label="Application menu">
+                    <!-- File Menu -->
+                    <div class="menu-container" data-menu="file">
+                        <button class="menu-trigger" aria-haspopup="true" aria-expanded="false">File</button>
+                        <div class="menu-dropdown hidden" role="menu">
+                            <button id="menu-open-slx" class="menu-item" role="menuitem">
+                                <span>Open...</span>
+                                <span class="menu-shortcut">Ctrl+O</span>
+                            </button>
+                            <button id="menu-export-slx" class="menu-item" role="menuitem">
+                                <span>Save .mxsl...</span>
+                                <span class="menu-shortcut">Ctrl+S</span>
+                            </button>
+                            <button id="menu-export-mtlx" class="menu-item" role="menuitem">
+                                <span>Save .mtlx...</span>
+                                <span class="menu-shortcut">Ctrl+Shift+S</span>
+                            </button>
+                            <div class="menu-divider" role="separator"></div>
+                            <button id="menu-upload-textures" class="menu-item" role="menuitem">
+                                <span>Upload Textures...</span>
+                                <span id="textures-badge" class="badge-count hidden">0</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Compile Menu -->
+                    <div class="menu-container" data-menu="compile">
+                        <button class="menu-trigger" aria-haspopup="true" aria-expanded="false">Compile</button>
+                        <div class="menu-dropdown hidden" role="menu">
+                            <button id="menu-compile-now" class="menu-item" role="menuitem">
+                                <span>Compile</span>
+                                <span class="menu-shortcut">Ctrl+Enter</span>
+                            </button>
+                            <button id="menu-decompile-now" class="menu-item" role="menuitem">
+                                <span>Decompile</span>
+                            </button>
+                            <div class="menu-divider" role="separator"></div>
+                            <button id="menu-settings" class="menu-item" role="menuitem">
+                                <span>Compile Options...</span>
+                                <span class="menu-shortcut">Ctrl+,</span>
+                            </button>
+                            <button id="menu-auto-compile" class="menu-item" role="menuitemcheckbox" aria-checked="true">
+                                <span class="menu-check-wrap">
+                                    <span id="menu-auto-compile-check" class="menu-check">✓</span>
+                                    <span>Auto-compile</span>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Help Menu -->
+                    <div class="menu-container" data-menu="help">
+                        <button class="menu-trigger" aria-haspopup="true" aria-expanded="false">Help</button>
+                        <div class="menu-dropdown hidden" role="menu">
+                            <button id="menu-docs-about" class="menu-item" role="menuitem">
+                                <span>About</span>
+                            </button>
+                            <button id="menu-docs-slx" class="menu-item" role="menuitem">
+                                <span>SLX Documentation</span>
+                            </button>
+                            <button id="menu-docs-mtlx" class="menu-item" role="menuitem">
+                                <span>MaterialX Node Reference</span>
+                            </button>
+                            <div class="menu-divider" role="separator"></div>
+                            <a
+                                id="menu-mtlx-playground"
+                                class="menu-credit"
+                                href="https://github.com/joaovbs96/MaterialXPlayground"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                role="menuitem"
+                            >
+                                <span class="menu-credit-title">MaterialX Playground ↗</span>
+                                <span class="menu-credit-desc">3D preview rendering is powered by MaterialX Playground.</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="menubar-sep menubar-sep-after-menu" aria-hidden="true"></div>
+
+                    <div class="topbar-icon-actions">
+                        <button id="btn-quick-settings" class="icon-btn" title="Compile Options (Ctrl+,)" aria-label="Compile Options">
+                            <span class="codicon codicon-settings-gear" aria-hidden="true"></span>
+                        </button>
+                        <button id="btn-quick-compile" class="icon-btn icon-btn-compile" title="Compile (Ctrl+Enter)" aria-label="Compile">
+                            <span class="codicon codicon-play" aria-hidden="true"></span>
+                        </button>
+                    </div>
+
+                    <div class="menubar-sep menubar-sep-before-examples" aria-hidden="true"></div>
+
+                    <button id="btn-examples" class="btn-examples" title="Browse example shaders">Examples</button>
+                </nav>
             </div>
-        </div>
-    </header>
+        </header>
 
-    <!-- Main -->
-    <main class="container-fluid py-3">
-        <div class="row g-3">
+        <!-- Main Workspace + Bottom Panel -->
+        <div id="app-main">
+            <div id="workspace">
+                <!-- Left: SLX Input (Code / Globals / Macros) -->
+                <section id="editor-pane" class="pane">
+                    <div class="pane-header">
+                        <span class="pane-title pane-title-normal">Input</span>
+                        <div class="pane-actions">
+                            <div class="btn-group" role="group" aria-label="Input view mode">
+                                <button id="btn-input-code" class="btn active" data-input-tab="code">Code</button>
+                                <button id="btn-input-globals" class="btn" data-input-tab="globals">Globals</button>
+                                <button id="btn-input-macros" class="btn" data-input-tab="macros">Macros</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="input-body">
+                        <div id="slx-code-pane" class="input-tab-pane" data-input-pane="code">
+                            <div id="slx-editor-host" class="editor-host"></div>
+                        </div>
+                        <div id="slx-globals-pane" class="input-tab-pane input-scroll-pane hidden" data-input-pane="globals">
+                            <div id="globals-capability-notice" class="notice-banner hidden">
+                                The loaded WebAssembly compiler build does not expose <code>addGlobal</code> yet. Rebuild WASM via CI to activate global overrides.
+                            </div>
+                            <div id="globals-list"></div>
+                        </div>
+                        <div id="slx-macros-pane" class="input-tab-pane input-scroll-pane hidden" data-input-pane="macros">
+                            <div id="macros-capability-notice" class="notice-banner hidden">
+                                The loaded WebAssembly compiler build does not expose <code>addMacro</code> yet. Rebuild WASM via CI to activate preprocessor macros.
+                            </div>
+                            <div id="macros-list"></div>
+                            <div class="modal-footer-row">
+                                <button id="btn-add-macro" class="btn btn-primary">+ Add Macro</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
 
-            <!-- Left: MTLX -->
-            <div class="col-md-6 d-flex">
-                <div class="border rounded-3 overflow-hidden w-100 d-flex flex-column">
-                    <div class="px-3 py-2 border-bottom d-flex align-items-center gap-2 fw-semibold small text-uppercase">
-                        <i class="bi bi-filetype-xml"></i>
-                        <span>MaterialX (MTLX)</span>
-                        <span class="badge bg-success ms-auto">XML</span>
+                <div id="main-splitter" class="splitter-v" title="Drag to resize"></div>
+
+                <!-- Right: 3D Preview & MaterialX Output -->
+                <section id="output-pane" class="pane" data-output-mode="preview">
+                    <div class="pane-header">
+                        <span class="pane-title pane-title-normal">Output</span>
+                        <div class="pane-actions">
+                            <div class="btn-group" role="group" aria-label="Output view mode">
+                                <button id="btn-mode-preview" class="btn active">3D Preview</button>
+                                <button id="btn-mode-xml" class="btn">MaterialX XML</button>
+                            </div>
+                        </div>
                     </div>
-                    <div class="flex-fill position-relative">
-                        <textarea id="editor-mtlx" placeholder="Paste MTLX XML here, or load a file..."></textarea>
+
+                    <div class="output-body">
+                        <!-- 3D MaterialX Viewer -->
+                        <div id="preview-pane">
+                            <div class="preview-overlay-stack">
+                                <div id="preview-stale-banner" class="preview-banner warn hidden">
+                                    Showing last valid render — fix compiler errors to update.
+                                </div>
+                                <div id="preview-version-banner" class="preview-banner hidden"></div>
+                            </div>
+                            <materialx-viewer
+                                eager
+                                geometry="buffer2d"
+                                controls="geometry,material,screenshot,record,fullscreen"
+                                version="1.39.6"
+                                theme="dark"
+                                accent="#4c8dff"
+                                surface="#1e2430"
+                                text="#e2e8f0"
+                                radius="6px"
+                            ></materialx-viewer>
+                            <a
+                                class="preview-attribution"
+                                href="https://github.com/joaovbs96/MaterialXPlayground"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="3D rendering powered by MaterialX Playground"
+                            >
+                                Powered by MaterialX Playground
+                            </a>
+                        </div>
+
+                        <!-- MaterialX XML Pane -->
+                        <div id="xml-pane" class="hidden">
+                            <div id="xml-editor-host" class="editor-host"></div>
+                        </div>
                     </div>
-                    <div class="px-3 py-2 border-top d-flex gap-2 flex-wrap">
-                        <button class="btn btn-sm btn-load" onclick="loadFile('mtlx')">
-                            <i class="bi bi-folder2-open me-1"></i> Load File
-                        </button>
-                        <button class="btn btn-sm btn-convert-mtlx ms-auto" onclick="convertMtlxToMxsl()">
-                            <i class="bi bi-arrow-right-short me-1"></i> To MXSL
-                        </button>
+                </section>
+            </div>
+
+            <div id="bottom-splitter" class="splitter-h" title="Drag to resize panel"></div>
+
+            <!-- Collapsible Bottom Panel -->
+            <section id="bottom-panel">
+                <div class="bottom-header">
+                    <button id="tab-problems" class="tab-btn active">
+                        Problems <span id="problems-count">0</span>
+                    </button>
+                    <button id="tab-log" class="tab-btn">Console</button>
+                    <button id="tab-slx-docs" class="tab-btn">SLX Docs</button>
+                    <button id="tab-mtlx-docs" class="tab-btn">MaterialX Reference</button>
+                    <button id="tab-about" class="tab-btn">About</button>
+                    <div class="pane-actions">
+                        <button id="clear-log-btn" class="btn btn-ghost btn-xs hidden" title="Clear console log">Clear</button>
+                        <button id="bottom-collapse-btn" class="btn btn-ghost btn-xs" title="Collapse panel">▼</button>
                     </div>
                 </div>
-            </div>
+                <div class="bottom-body">
+                    <div id="problems-list" class="bottom-scroll-pane"></div>
+                    <div id="log-list" class="bottom-scroll-pane hidden"></div>
 
-            <!-- Right: MXSL -->
-            <div class="col-md-6 d-flex">
-                <div class="border rounded-3 overflow-hidden w-100 d-flex flex-column">
-                    <div class="px-3 py-2 border-bottom d-flex align-items-center gap-2 fw-semibold small text-uppercase">
-                        <i class="bi bi-file-earmark-code"></i>
-                        <span>MXSL Shading Language</span>
-                        <span class="badge bg-primary ms-auto">MXSL</span>
+                    <!-- Docked SLX Docs -->
+                    <div id="bottom-slx-docs" class="docs-pane hidden">
+                        <aside class="docs-sidebar">
+                            <input id="docs-slx-search" class="input-text" placeholder="Find in current doc..." />
+                            <div id="docs-slx-nav" class="docs-scroll-list"></div>
+                        </aside>
+                        <div id="docs-slx-content" class="docs-content"></div>
                     </div>
-                    <div class="flex-fill position-relative">
-                        <textarea id="editor-mxsl" placeholder="Paste MXSL code here, or load a file..."></textarea>
+
+                    <!-- Docked MaterialX Node Reference -->
+                    <div id="bottom-mtlx-docs" class="docs-pane hidden">
+                        <aside class="docs-sidebar">
+                            <input id="docs-mtlx-search" class="input-text" placeholder="Search nodes..." />
+                            <div id="docs-mtlx-list" class="docs-scroll-list"></div>
+                        </aside>
+                        <div id="docs-mtlx-detail" class="docs-content"></div>
                     </div>
-                    <div class="px-3 py-2 border-top d-flex gap-2 flex-wrap">
-                        <button class="btn btn-sm btn-load" onclick="loadFile('mxsl')">
-                            <i class="bi bi-folder2-open me-1"></i> Load File
-                        </button>
-                        <button class="btn btn-sm btn-convert-mxsl ms-auto" onclick="convertMxslToMtlx()">
-                            To MTLX <i class="bi bi-arrow-left-short me-0 ms-1"></i>
-                        </button>
-                    </div>
-                    <!-- Compile Options (MXSL → MTLX) -->
-                    <div class="border-top">
-                        <div class="px-3 py-1 d-flex align-items-center gap-2 small cursor-pointer" onclick="toggleOptions()" style="cursor:pointer; user-select:none;">
-                            <i class="bi bi-gear" style="color:#89b4fa; font-size:.75rem;"></i>
-                            <span class="text-body-secondary">Compile Options</span>
-                            <span class="ms-auto text-body-secondary" id="options-toggle-label" style="font-size:.7rem;">show</span>
-                        </div>
-                        <div class="px-3 py-2 d-none border-top" id="options-body">
-                            <div class="d-flex flex-wrap gap-3 align-items-end">
-                                <div id="version_select">
-                                    <label class="form-label small mb-0">MTLX Version</label>
-                                    <select class="form-select form-select-sm" id="opt-version" style="width:auto;">
-                                        <option value="1.39.6" selected>1.39.6</option>
-                                        <option value="1.39.5">1.39.5</option>
-                                        <option value="1.39.4">1.39.4</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="form-label small mb-0">Default function behaviour</label>
-                                    <select class="form-select form-select-sm" id="opt-default-function-behaviour" style="width:auto;">
-                                        <option value="NodeDef" selected>NodeDef</option>
-                                        <option value="NodeGraph">NodeGraph</option>
-                                        <option value="Inline">Inline</option>
-                                        <option value="Comptime">Comptime</option>
-                                    </select>
-                                </div>
-                                <div class="form-check mb-0">
-                                    <input class="form-check-input" type="checkbox" id="opt-reduce-graph" checked>
-                                    <label class="form-check-label small" for="opt-reduce-graph">Reduce graph</label>
-                                </div>
-                                <div class="form-check mb-0">
-                                    <input class="form-check-input" type="checkbox" id="opt-error-missing" checked>
-                                    <label class="form-check-label small" for="opt-error-missing">Error on missing globals</label>
-                                </div>
-                                <div class="form-check mb-0">
-                                    <input class="form-check-input" type="checkbox" id="opt-error-unused" checked>
-                                    <label class="form-check-label small" for="opt-error-unused">Error on unused globals</label>
-                                </div>
+
+                    <!-- About Tab -->
+                    <div id="bottom-about" class="bottom-scroll-pane hidden">
+                        <div class="about-layout">
+                            <div class="about-section">
+                                <h3>ShadingLanguageX <span class="brand-sub">Online Editor</span></h3>
+                                <p>
+                                    Write your SLX shaders right here, preview them live using the
+                                    <a href="https://github.com/joaovbs96/MaterialXPlayground" target="_blank" rel="noopener noreferrer">MaterialX Playground</a>
+                                    renderer and download them as a <code>.mtlx</code> using
+                                    <strong>File → Save (.mtlx)</strong> or <code>Ctrl+Shift+S</code>.
+                                </p>
+
+                                <h4>Using Your Own Textures</h4>
+                                <p>
+                                    Drag and drop image files anywhere onto the window, or use
+                                    <strong>File → Upload Textures...</strong>. Once uploaded, reference them by filename — e.g.
+                                    <code>image("albedo.png")</code> — or click <strong>Insert</strong> in the Textures dialog to paste the snippet straight into your shader.
+                                </p>
+
+                                <h4>Converting MaterialX Back to SLX</h4>
+                                <p>
+                                    Drag and drop any <code>.mtlx</code> file onto the page (or open it via <strong>File → Open...</strong>) to automatically convert it into SLX code. You can also paste XML into the <strong>MaterialX XML</strong> view and choose <strong>Compile → Decompile</strong>.
+                                </p>
+
+                                <h4>Tweaking Shaders with Globals &amp; Macros</h4>
+                                <ul>
+                                    <li>
+                                        <strong>Globals</strong> (artist controls): Putting <code>global</code> in front of a variable — like
+                                        <code>global color3 base = color3{0.8, 0.2, 0.1};</code> — turns it into an editable control (color picker, number, vector, or texture picker) under the
+                                        <strong>Globals</strong> tab in the Input panel, so you can dial in values live next to the 3D preview without editing code.
+                                    </li>
+                                    <li>
+                                        <strong>Macros</strong> (switches &amp; presets): Named flags or values set under the
+                                        <strong>Macros</strong> tab in the Input panel that let you turn shader features on or off (using <code>#ifdef</code>) or swap shared settings across a shader.
+                                    </li>
+                                    <li>
+                                        <strong>Manual vs. Auto-compile</strong>: Changes preview automatically as you type. Turn off <strong>Compile → Auto-compile</strong> for heavier shaders, or click the green <strong>▶</strong> button (<code>Ctrl+Enter</code>) anytime to force a fresh render.
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <div class="about-section">
+                                <h3>Shortcuts</h3>
+                                <table class="about-shortcuts-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Shortcut</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>O</kbd></td><td>Open <code>.mxsl</code> or <code>.mtlx</code> file</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>Save <code>.mxsl</code> file</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd></td><td>Save compiled <code>.mtlx</code> file</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Compile &amp; refresh 3D preview</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>Open Compile Options</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>Space</kbd></td><td>Autocomplete suggestions</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd></td><td>Parameter hints inside a call</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>/</kbd></td><td>Toggle comment</td></tr>
+                                        <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>Find / Replace</td></tr>
+                                        <tr><td><kbd>Esc</kbd></td><td>Close open menu or dialog</td></tr>
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
-
-        </div>
-    </main>
-
-    <!-- Log / Message Area -->
-    <div class="container-fluid pb-4">
-        <div class="border rounded-3 overflow-hidden">
-            <div class="px-3 py-2 border-bottom d-flex align-items-center gap-2 fw-semibold small text-uppercase">
-                <i class="bi bi-terminal me-1" style="color:#89b4fa;"></i>
-                <span>Log</span>
-                <span id="server-status" class="server-status text-body-secondary">
-                    <i class="bi bi-cpu me-1"></i>Server loading...
-                </span>
-                <button class="btn btn-sm btn-link text-body-secondary ms-auto p-0" onclick="clearLog()" title="Clear log">
-                    <i class="bi bi-trash3"></i>
-                </button>
-            </div>
-            <textarea id="message-log" class="log-area w-100 border-0 px-3 py-2" placeholder=""></textarea>
+            </section>
         </div>
     </div>
 
-    <!-- Hidden file input -->
-    <input type="file" id="file-input" accept=".mtlx,.mxsl,.xml,.txt" style="display:none;">
+    <!-- Compile Options Dialog -->
+    <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Compile Options">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>Compile Options</h2>
+                <button id="settings-close-btn" class="btn btn-ghost btn-xs">✕ Close</button>
+            </div>
+            <div class="modal-body">
+                <div class="options-grid">
+                    <div class="field-group">
+                        <label for="opt-version">MaterialX Version</label>
+                        <select id="opt-version" class="input-select">
+                            <option value="1.39.6">1.39.6</option>
+                            <option value="1.39.5">1.39.5</option>
+                            <option value="1.39.4">1.39.4</option>
+                            <option value="1.38.10">1.38.10</option>
+                        </select>
+                    </div>
+                    <div class="field-group">
+                        <label for="opt-func-behaviour">Default Function Behaviour</label>
+                        <select id="opt-func-behaviour" class="input-select">
+                            <option value="Inline" selected>Inline</option>
+                            <option value="NodeDef">NodeDef</option>
+                            <option value="NodeGraph">NodeGraph</option>
+                            <option value="Comptime">Comptime</option>
+                        </select>
+                    </div>
+                    <div class="field-group">
+                        <label for="opt-entry-function">Entry Function (optional)</label>
+                        <select id="opt-entry-function" class="input-select mono">
+                            <option value="">(None — top-level)</option>
+                        </select>
+                    </div>
+                </div>
 
-    <!-- Scripts -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/xml/xml.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/clike/clike.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/edit/matchbrackets.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/selection/active-line.min.js"></script>
+                <div class="options-checks">
+                    <label class="checkbox-inline">
+                        <input type="checkbox" id="opt-reduce-graph" checked />
+                        <span>Reduce graph</span>
+                    </label>
+                    <label class="checkbox-inline">
+                        <input type="checkbox" id="opt-validate-graph" checked />
+                        <span>Validate graph</span>
+                    </label>
+                </div>
 
-    <!-- App logic (ES module): loads keywords and wires up editors and conversion -->
-    <script type="module" src="app.js"></script>
+                <div class="modal-footer-row">
+                    <button id="opt-reset-btn" class="btn btn-ghost">Reset Options to Defaults</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
+    <!-- Local Textures Modal -->
+    <div id="textures-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Local Textures">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>Local Textures</h2>
+                <button id="textures-close-btn" class="btn btn-ghost btn-xs">✕ Close</button>
+            </div>
+            <div class="modal-body">
+                <div id="textures-dropzone" class="dropzone">
+                    <p style="margin:0 0 8px 0;">Drop image files here (PNG, JPEG, WebP, EXR, HDR, TIF) or choose files.</p>
+                    <button id="textures-add-btn" class="btn btn-primary">Upload Images</button>
+                    <button id="textures-clear-btn" class="btn btn-ghost">Clear All</button>
+                </div>
+                <div id="textures-list"></div>
+                <input
+                    id="texture-file-input"
+                    type="file"
+                    accept="image/*,.exr,.hdr,.tif,.tiff,.tga,.ktx2"
+                    multiple
+                    class="hidden"
+                />
+            </div>
+        </div>
+    </div>
+
+    <!-- Examples Gallery Dialog -->
+    <div id="examples-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Examples">
+        <div class="modal-card modal-card-lg">
+            <div class="modal-header">
+                <h2>Examples</h2>
+                <button id="examples-close-btn" class="btn btn-ghost btn-xs">✕ Close</button>
+            </div>
+            <div class="modal-body">
+                <div id="examples-grid" class="examples-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden file input for .mxsl / .mtlx -->
+    <input id="code-file-input" type="file" class="hidden" />
+
+    <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

@@ -1,6 +1,5 @@
 // Finds preprocessor macros: the names defined with #define, and where they are used.
-import { blankComments } from './includes';
-import type { LexedText } from './lexer';
+import { blankComments, type LexedText } from './lexer';
 
 /** Macros the compiler defines itself. */
 export const PREDEFINED_MACROS = ['__MAIN__', '__INCLUDE__', '__FILE__', '__LINE__'];

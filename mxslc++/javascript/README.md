@@ -58,11 +58,12 @@ The functions are synchronous and throw an `Error` if the source has errors (see
 - `mx.compileSlxToMtlx(slx, opts)` → MTLX string.
 - `mx.decompileMtlxToSlx(mtlx)` → SLX string.
 - `mx.getKeywords()` → array of the SLX keywords.
-- `mx.reflect()` / `mx.reflect(opts)` → `{ globals, typeNames, functionNames }` of an empty program: the
+- `mx.reflect()` / `mx.reflect(opts)` → `{ globals, types, functions }` of an empty program: the
   types and functions every program can use.
-- `mx.reflectFromString(slx)` / `mx.reflectFromString(slx, opts)` → `{ globals, typeNames, functionNames }`
-  of the source. `globals` is an array of `{ name, type, defaultValue }`, and `typeNames` and
-  `functionNames` are sorted arrays of strings.
+- `mx.reflectFromString(slx)` / `mx.reflectFromString(slx, opts)` → `{ globals, types, functions }`
+  of the source. `globals` is an array of `{ name, type, defaultValue }`, and `types` and
+  `functions` are sorted arrays of `{ name, scope }` (where `scope` is e.g. `'mtlx_stdlib'`,
+  `'mxsl_stdlib'`, or `'global'`).
 
 ### CompileOptions
 
@@ -70,13 +71,22 @@ The functions are synchronous and throw an `Error` if the source has errors (see
 
 - `version` (string) - the MaterialX library version to load.
 - `reduceGraph` (boolean)
+- `validateGraph` (boolean)
+- `decompileHints` (boolean)
 - `errorOnMissingGlobals` (boolean)
 - `errorOnUnusedGlobals` (boolean)
 - `defaultFunctionBehaviour` (`mx.FunctionBehaviour.NodeDef`, `NodeGraph`, `Inline` or `Comptime`) - how
   functions without one of these modifiers compile. Defaults to `NodeDef`.
+- `entryFunction` (string) - optional entry function to invoke instead of top-level statements.
 
 and these methods:
 
+- `addMacro(name)` / `addMacro(name, body)` / `removeMacro(name)` / `clearMacros()` - define or remove
+  preprocessor macros (flag macros or value macros).
+- `addGlobal(name, value)` / `addGlobal(name, type, value)` / `clearGlobals()` - supply compile-time
+  values for `global` variables. The 3-argument form accepts an explicit MaterialX/SLX type name
+  (`bool`/`boolean`, `int`/`integer`, `float`, `string`, `filename`, `vec2`/`vector2`, `vec3`/`vector3`,
+  `vec4`/`vector4`, `color3`, `color4`, `mat3`/`matrix33`, `mat4`/`matrix44`).
 - `addSource(name, source)` / `clearSources()` - in-memory files that `#include` and `#library` can
   name, e.g. `opts.addSource('noise.mxsl', 'float grain(float s) { ... }')` for `#include "noise.mxsl"`.
 - `addSearchDirectory(dir)` / `clearSearchDirectories()` / `searchDirectories()` - folders of the

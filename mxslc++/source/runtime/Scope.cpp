@@ -250,24 +250,30 @@ namespace mxslc::runtime
         throw type_undefined_error(name);
     }
 
-    vector<string> Scope::get_all_function_names() const
+    vector<reflection::FunctionInfo> Scope::get_all_functions() const
     {
-        vector<string> names = get_keys(functions_);
+        vector<reflection::FunctionInfo> functions;
+        functions.reserve(functions_.size());
+        for (const auto& [name, _] : functions_)
+            functions.push_back(reflection::FunctionInfo{name, name_});
 
         if (parent_)
-            extend(names, parent_->get_all_function_names());
+            extend(functions, parent_->get_all_functions());
 
-        return names;
+        return functions;
     }
 
-    vector<string> Scope::get_all_type_names() const
+    vector<reflection::TypeInfo> Scope::get_all_types() const
     {
-        vector<string> names = get_keys(types_);
+        vector<reflection::TypeInfo> types;
+        types.reserve(types_.size());
+        for (const auto& [name, _] : types_)
+            types.push_back(reflection::TypeInfo{name, name_});
 
         if (parent_)
-            extend(names, parent_->get_all_type_names());
+            extend(types, parent_->get_all_types());
 
-        return names;
+        return types;
     }
 
     void Scope::resolve_template_type(const TypePtr& type) const

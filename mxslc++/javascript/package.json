@@ -5,10 +5,9 @@
   "type": "module",
   "scripts": {
     "build": "bash build_javascript.sh",
-    "test": "cd tests && npm test",
-    "sync": "bash ../sync_browser.sh",
-    "sync:check": "bash ../sync_browser.sh --check",
-    "prebuild": "bash ../sync_browser.sh"
+    "build:browser": "cd browser && npm run gen:data && npm run build",
+    "dev:browser": "cd browser && npm run dev",
+    "test": "cd tests && npm test"
   },
   "keywords": [
     "mxslc",

@@ -107,6 +107,10 @@ namespace mxslc::preprocess
 
     void Preprocessor::process_define()
     {
+        // TODO handle macro functions
+        // TODO cont.: this is a macro function: #define FOO(x) x*2
+        // TODO cont.: this is not a macro function: #define FOO (x) x*2
+        // TODO cont.: the space matters, check for it using the tokens column index
         const string name = match_macro();
         vector<Token> body = consume_until(TokenType::Newline);
         define_macro(name, std::move(body));

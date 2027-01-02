@@ -6,7 +6,9 @@
 #define MXSLC_REFLECTION_H
 
 #include "common.h"
+#include "FunctionInfo.h"
 #include "GlobalInfo.h"
+#include "TypeInfo.h"
 #include "runtime/utils/RuntimeAware.h"
 
 namespace mxslc::reflection
@@ -18,16 +20,16 @@ namespace mxslc::reflection
         void collect_info();
 
         const vector<GlobalInfo>& globals() const { return globals_; }
-        const vector<string>& type_names() const { return type_names_; }
-        const vector<string>& function_names() const { return function_names_; }
+        const vector<TypeInfo>& types() const { return types_; }
+        const vector<FunctionInfo>& functions() const { return functions_; }
 
     private:
-        void collect_type_names();
-        void collect_function_names();
+        void collect_types();
+        void collect_functions();
 
         vector<GlobalInfo> globals_;
-        vector<string> type_names_;
-        vector<string> function_names_;
+        vector<TypeInfo> types_;
+        vector<FunctionInfo> functions_;
     };
 }
 

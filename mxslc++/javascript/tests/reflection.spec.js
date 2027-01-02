@@ -20,47 +20,58 @@ test.describe('Keywords and reflection', () =>
         expect(keywords).toContain('xor');
     });
 
-    test('reflects the type names', () =>
+    test('reflects the types', () =>
     {
-        const typeNames = mx.reflect().typeNames;
+        const types = mx.reflect().types;
 
-        expect(typeNames).toContain('vector3');
-        expect(typeNames).toContain('vec3');
-        expect(typeNames).toContain('void');
-        expect(typeNames).not.toContain('float3');
+        expect(types).toContainEqual({ name: 'vector3', scope: 'mtlx_stdlib' });
+        expect(types).toContainEqual({ name: 'vec3', scope: 'mxsl_stdlib' });
+        expect(types).toContainEqual({ name: 'void', scope: 'mxsl_stdlib' });
+        expect(types.map((t) => t.name)).not.toContain('float3');
     });
 
-    test('reflects the function names', () =>
+    test('reflects the functions', () =>
     {
-        const functionNames = mx.reflect().functionNames;
+        const functions = mx.reflect().functions;
+        const keys = functions.map((f) => `${f.name}:${f.scope}`);
 
-        expect(new Set(functionNames).size).toBe(functionNames.length);
-        expect(functionNames).toContain('add');
-        expect(functionNames).toContain('standard_surface');
-        expect(functionNames).toContain('combine');
-        expect(functionNames).not.toContain('and');
-        expect(functionNames).not.toContain('__add__');
+        expect(new Set(keys).size).toBe(keys.length);
+        expect(functions).toContainEqual({ name: 'add', scope: 'mtlx_stdlib' });
+        expect(functions).toContainEqual({ name: 'standard_surface', scope: 'mtlx_stdlib' });
+        expect(functions).toContainEqual({ name: 'combine', scope: 'mxsl_stdlib' });
+        expect(functions.map((f) => f.name)).not.toContain('and');
+        expect(functions.map((f) => f.name)).not.toContain('__add__');
     });
 
-    test('reflects the function names of a MaterialX version', () =>
+    test('reflects the functions of a MaterialX version', () =>
     {
         const opts = new mx.CompileOptions();
         opts.version = '1.38.10';
-        const functionNames = mx.reflect(opts).functionNames;
+        const functions = mx.reflect(opts).functions;
         opts.delete();
 
-        expect(functionNames).toContain('add');
-        expect(functionNames).not.toContain('hextiledimage');
+        expect(functions).toContainEqual({ name: 'add', scope: 'mtlx_stdlib' });
+        expect(functions.map((f) => f.name)).not.toContain('hextiledimage');
     });
 
-    test('reflects the type and function names of a source', () =>
+    test('reflects the types and functions of a source', () =>
     {
-        const source = 'class Light\n{\n    vec3 pos;\n}\n\nfloat brighten(float x)\n{\n    return x * 2.0;\n}\n';
+        const source = [
+            'class Light { vec3 pos; }',
+            'using vector3 = float;',
+            'float add(float a, float b) { return a - b; }',
+            'float brighten(float x) { return x * 2.0; }',
+            'float brighten(float x, float s) { return x * s; }',
+        ].join('\n');
         const reflection = mx.reflectFromString(source);
 
-        expect(reflection.typeNames).toContain('Light');
-        expect(reflection.functionNames).toContain('brighten');
-        expect(reflection.functionNames).toContain('add');
+        expect(reflection.types).toContainEqual({ name: 'Light', scope: 'global' });
+        expect(reflection.types).toContainEqual({ name: 'vector3', scope: 'global' });
+        expect(reflection.types).toContainEqual({ name: 'vector3', scope: 'mtlx_stdlib' });
+        expect(reflection.functions).toContainEqual({ name: 'brighten', scope: 'global' });
+        expect(reflection.functions.filter((f) => f.name === 'brighten')).toHaveLength(1);
+        expect(reflection.functions).toContainEqual({ name: 'add', scope: 'global' });
+        expect(reflection.functions).toContainEqual({ name: 'add', scope: 'mtlx_stdlib' });
     });
 
     test('reflects no globals without source', () =>

@@ -16,6 +16,9 @@
 // Keys use POSIX path rules because the WebAssembly runtime does.
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { blankComments } from './lexer';
+
+export { blankComments };
 
 export type DirectiveKind = 'include' | 'library';
 
@@ -65,37 +68,6 @@ const MAX_INCLUDE_DEPTH = 64;
 const MAX_SOURCES = 1000;
 
 const DIRECTIVE = /^(\s*#\s*(include|library)\s+)("([^"]*)")/;
-
-/** Replaces comments with spaces, keeping line breaks so positions stay the same. */
-export function blankComments(text: string): string {
-    const chars = text.split('');
-    let i = 0;
-    while (i < chars.length) {
-        const c = chars[i];
-        const next = chars[i + 1];
-        if (c === '"') {
-            i++;
-            while (i < chars.length && chars[i] !== '"' && chars[i] !== '\n') i++;
-            i++;
-        } else if (c === '/' && next === '/') {
-            while (i < chars.length && chars[i] !== '\n' && chars[i] !== '\r') chars[i++] = ' ';
-        } else if (c === '/' && next === '*') {
-            chars[i++] = ' ';
-            chars[i++] = ' ';
-            while (i < chars.length && !(chars[i] === '*' && chars[i + 1] === '/')) {
-                if (chars[i] !== '\n' && chars[i] !== '\r') chars[i] = ' ';
-                i++;
-            }
-            if (i < chars.length) {
-                chars[i++] = ' ';
-                chars[i++] = ' ';
-            }
-        } else {
-            i++;
-        }
-    }
-    return chars.join('');
-}
 
 export function findDirectives(text: string): Directive[] {
     const directives: Directive[] = [];

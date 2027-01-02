@@ -22,7 +22,7 @@
 * Added Python stubs. IDEs should now give code completion suggestions.
 * Added more compile-time node evaluations.
 * Updated to MaterialX 1.39.6.
-* Updated official VS Code and Houdini extensions to use the new reflection and error reporting APIs.
+* Updated SLX Online Editor (link).
 
 ### Bug Fixes
 
@@ -31,6 +31,7 @@
 * Fixed `fract` and `modulo` to give the same result as MaterialX.
 * Fixed divide by zero crash in the preprocessor.
 * And more...
+
 
 # (mxslc++) Version 0.4.0
 

@@ -5,6 +5,8 @@ pybind11_add_module(_mxslc
         CompileOptions_bindings.cpp
         Variable_bindings.cpp
         GlobalInfo_bindings.cpp
+        TypeInfo_bindings.cpp
+        FunctionInfo_bindings.cpp
         Reflection_bindings.cpp
         compile_bindings.cpp
         reflect_bindings.cpp

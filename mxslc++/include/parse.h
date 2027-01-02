@@ -38,7 +38,7 @@ namespace mxslc
         StmtPtr using_declaration();
         StmtPtr for_loop();
         StmtPtr expression_statement(ExprPtr expr);
-        StmtPtr block_statement();
+        StmtPtr block_statement(ModifierList mods = {}, bool scoped = false);
         StmtPtr if_statement();
         StmtPtr document_attribute();
 

@@ -1,0 +1,12 @@
+float a = 1 + 1;
+dot(a);
+
+comptime {
+    float a = 2 + 2;
+    dot(a);
+}
+
+{
+    float a = 3 + 3;
+    dot(a);
+}

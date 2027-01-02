@@ -44,9 +44,17 @@ namespace mxslc
             return;
 
         if (size() == 1)
-            throw errors_.front();
+        {
+            ShadingLanguageXError error = errors_.front();
+            errors_.clear();
+            throw error;
+        }
         else
-            throw AggregateError{errors_};
+        {
+            AggregateError error{errors_};
+            errors_.clear();
+            throw error;
+        }
     }
 
     void ErrorReporter::clear()

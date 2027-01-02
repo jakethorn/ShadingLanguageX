@@ -8,6 +8,8 @@
 #include <MaterialXCore/Node.h>
 
 #include "common.h"
+#include "reflection/FunctionInfo.h"
+#include "reflection/TypeInfo.h"
 
 namespace mxslc::runtime
 {
@@ -76,8 +78,8 @@ namespace mxslc::runtime
          * reflection api
          */
 
-        vector<string> get_all_function_names() const;
-        vector<string> get_all_type_names() const;
+        vector<reflection::FunctionInfo> get_all_functions() const;
+        vector<reflection::TypeInfo> get_all_types() const;
 
     private:
         void resolve_template_type(const TypePtr& type) const;

@@ -39,6 +39,7 @@ namespace mxslc
     private:
         SharedPathPtr path_;
         size_t line_{0};
+        size_t column_{0};
 
         bool is_stdlib_{false};
     };

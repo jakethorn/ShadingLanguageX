@@ -20,10 +20,11 @@ namespace mxslc::reflection
 
     namespace
     {
-        void sort_and_remove_duplicates(vector<string>& names)
+        template<typename T>
+        void sort_and_remove_duplicates(vector<T>& items)
         {
-            std::sort(names.begin(), names.end());
-            names.erase(std::unique(names.begin(), names.end()), names.end());
+            std::sort(items.begin(), items.end());
+            items.erase(std::unique(items.begin(), items.end()), items.end());
         }
 
         bool is_callable_function_name(const string& name)
@@ -43,26 +44,30 @@ namespace mxslc::reflection
 
     void Reflection::collect_info()
     {
-        collect_type_names();
-        collect_function_names();
+        collect_types();
+        collect_functions();
     }
 
-    void Reflection::collect_type_names()
+    void Reflection::collect_types()
     {
-        type_names_ = scope().get_all_type_names();
-        extend(type_names_, {TypeName::Auto, TypeName::Void, TypeName::T});
-        sort_and_remove_duplicates(type_names_);
+        types_ = scope().get_all_types();
+        extend(types_, {
+            TypeInfo{TypeName::Auto, "mxsl_stdlib"},
+            TypeInfo{TypeName::Void, "mxsl_stdlib"},
+            TypeInfo{TypeName::T, "mxsl_stdlib"},
+        });
+        sort_and_remove_duplicates(types_);
     }
 
-    void Reflection::collect_function_names()
+    void Reflection::collect_functions()
     {
-        function_names_.clear();
-        for (string& name : scope().get_all_function_names())
+        functions_.clear();
+        for (FunctionInfo& func : scope().get_all_functions())
         {
-            if (is_callable_function_name(name))
-                function_names_.push_back(std::move(name));
+            if (is_callable_function_name(func.name))
+                functions_.push_back(std::move(func));
         }
 
-        sort_and_remove_duplicates(function_names_);
+        sort_and_remove_duplicates(functions_);
     }
 }
